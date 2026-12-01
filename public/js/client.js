@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.3.87
+ * @version 2.3.88
  *
  */
 
@@ -22176,29 +22176,32 @@ function setupWhiteboardShortcuts() {
     document.addEventListener('keydown', (event) => {
         if (!wbIsOpen) return;
 
+        // Alt+Ctrl/Cmd combos create objects (handled below), so the general shortcuts must exclude Alt
+        const isCmdOrCtrl = (event.ctrlKey || event.metaKey) && !event.altKey;
+
         // Whiteboard clone shortcut: Cmd+C/Ctrl+C
-        if ((event.key === 'c' || event.key === 'C') && (event.ctrlKey || event.metaKey)) {
+        if ((event.key === 'c' || event.key === 'C') && isCmdOrCtrl) {
             whiteboardCloneObject();
             event.preventDefault();
             return;
         }
         // Whiteboard erase shortcut: Cmd+X/Ctrl+X
-        if ((event.key === 'x' || event.key === 'X') && (event.ctrlKey || event.metaKey)) {
+        if ((event.key === 'x' || event.key === 'X') && isCmdOrCtrl) {
             whiteboardEraseObject();
             event.preventDefault();
             return;
         }
 
         // Whiteboard undo shortcuts: Cmd+Z/Ctrl+Z
-        if ((event.key === 'z' || event.key === 'Z') && (event.ctrlKey || event.metaKey) && !event.shiftKey) {
+        if ((event.key === 'z' || event.key === 'Z') && isCmdOrCtrl && !event.shiftKey) {
             whiteboardAction(getWhiteboardAction('undo'));
             event.preventDefault();
             return;
         }
         // Whiteboard Redo shortcuts: Cmd+Shift+Z/Ctrl+Shift+Z or Cmd+Y/Ctrl+Y
         if (
-            ((event.key === 'z' || event.key === 'Z') && (event.ctrlKey || event.metaKey) && event.shiftKey) ||
-            ((event.key === 'y' || event.key === 'Y') && (event.ctrlKey || event.metaKey))
+            ((event.key === 'z' || event.key === 'Z') && isCmdOrCtrl && event.shiftKey) ||
+            ((event.key === 'y' || event.key === 'Y') && isCmdOrCtrl)
         ) {
             whiteboardAction(getWhiteboardAction('redo'));
             event.preventDefault();
@@ -22234,7 +22237,7 @@ function setupWhiteboardShortcuts() {
                     whiteboardAddObj('rect');
                     event.preventDefault();
                     break;
-                case 'KeyG': // Triangle (G for Geometry)
+                case 'KeyK': // Triangle (Alt+Ctrl+G is reserved by Chrome on Windows for Gemini)
                     whiteboardAddObj('triangle');
                     event.preventDefault();
                     break;
@@ -23715,7 +23718,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.3.87',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.3.88',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
