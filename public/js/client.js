@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.3.86
+ * @version 2.3.87
  *
  */
 
@@ -12945,6 +12945,13 @@ function handleShortcuts() {
                     }
                     fileShareBtn.click();
                     break;
+                case 'm':
+                    if (notPresenter && !buttons.main.showShareMediaBtn) {
+                        toastMessage('warning', 'The presenter has disabled your ability to share media');
+                        break;
+                    }
+                    shareMediaBtn.click();
+                    break;
                 //...
                 default:
                     console.log(`Unhandled shortcut key: ${key}`);
@@ -23708,7 +23715,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.3.86',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.3.87',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
