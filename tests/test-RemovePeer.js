@@ -57,6 +57,7 @@ describe('handleRemovePeer', () => {
             function scheduleParticipantViewRestore() {}
             function playSound() {}
             function applyOutputVolume() {}
+            function updateConnectivityStatus() {}
             const blockedAudioElements = new Set();
             ${screenAudioSource}
             ${source}
