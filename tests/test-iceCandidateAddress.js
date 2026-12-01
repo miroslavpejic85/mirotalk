@@ -78,3 +78,55 @@ describe('Connectivity IP from ICE candidates', () => {
         assert.equal(getIceCandidateDisplayAddress(info).address, '203.0.113.9');
     });
 });
+
+describe('Connectivity path in use', () => {
+    let getSelectedCandidatePair;
+    let getIcePathType;
+
+    before(() => {
+        const context = vm.createContext({});
+        vm.runInContext(extractFunction('getSelectedCandidatePair'), context);
+        vm.runInContext(extractFunction('getIcePathType'), context);
+        getSelectedCandidatePair = context.getSelectedCandidatePair;
+        getIcePathType = context.getIcePathType;
+    });
+
+    const report = (entries) => new Map(entries.map((entry) => [entry.id, entry]));
+    const candidates = [
+        { id: 'L1', type: 'local-candidate', candidateType: 'host' },
+        { id: 'L2', type: 'local-candidate', candidateType: 'relay' },
+        { id: 'R1', type: 'remote-candidate', candidateType: 'host' },
+    ];
+
+    it('uses the transport selected pair, not just any gathered candidate', () => {
+        const stats = report([
+            ...candidates,
+            { id: 'P1', type: 'candidate-pair', localCandidateId: 'L1', remoteCandidateId: 'R1', state: 'succeeded' },
+            { id: 'P2', type: 'candidate-pair', localCandidateId: 'L2', remoteCandidateId: 'R1', state: 'succeeded' },
+            { id: 'T1', type: 'transport', selectedCandidatePairId: 'P1' },
+        ]);
+        const pair = getSelectedCandidatePair(stats);
+        assert.equal(pair.local.id, 'L1');
+        assert.equal(getIcePathType(pair.local, pair.remote), 'host');
+    });
+
+    it('falls back to the selected/nominated pair without transport stats (Firefox)', () => {
+        const stats = report([
+            ...candidates,
+            { id: 'P2', type: 'candidate-pair', localCandidateId: 'L2', remoteCandidateId: 'R1', selected: true },
+        ]);
+        const pair = getSelectedCandidatePair(stats);
+        assert.equal(getIcePathType(pair.local, pair.remote), 'relay');
+        assert.equal(getSelectedCandidatePair(report(candidates)), null);
+    });
+
+    it('classifies host, STUN and TURN routes', () => {
+        const path = (local, remote) => getIcePathType({ candidateType: local }, { candidateType: remote });
+        assert.equal(path('host', 'host'), 'host');
+        assert.equal(path('host', 'prflx'), 'host');
+        assert.equal(path('srflx', 'host'), 'srflx');
+        assert.equal(path('prflx', 'srflx'), 'srflx');
+        assert.equal(path('host', 'relay'), 'relay');
+        assert.equal(path('relay', 'srflx'), 'relay');
+    });
+});

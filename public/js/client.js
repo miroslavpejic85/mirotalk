@@ -797,7 +797,10 @@ let signalingSocket; // socket.io connection to our webserver
 let peerConnections = {}; // keep track of our peer connections, indexed by peer_id == socket.io id
 let chatDataChannels = {}; // keep track of our peer chat data channels
 let fileDataChannels = {}; // keep track of our peer file sharing data channels
-let networkIPPriority = 0; // rank of the address shown in Settings > Connectivity (see getIceCandidateDisplayAddress)
+let networkGatheredIP = { address: '', priority: 0 }; // best own address from gathered ICE candidates (see getIceCandidateDisplayAddress)
+let networkGatheredIPv4 = {}; // first own IPv4 address gathered per ICE candidate type (host/srflx/relay)
+let networkActiveIP = ''; // own address of the ICE path in use, shown in Settings > Connectivity when known
+let connectivityStatusSeq = 0; // drops stale async updateConnectivityStatus results
 let allPeers = {}; // keep track of all peers in the room, indexed by peer_id == socket.io id
 let pendingIceCandidates = {}; // keep track of pending ICE candidates before the peer connection is ready, indexed by peer_id == socket.io id
 
@@ -4701,6 +4704,7 @@ async function handlePeersConnectionStatus(peer_id) {
             connectionStatus: connectionStatus,
             signalingState: signalingState,
         });
+        updateConnectivityStatus();
     };
 }
 
@@ -4726,30 +4730,15 @@ async function handleOnIceCandidate(peer_id) {
             },
         });
 
+        // Fallback IP until the path in use is known: the client's own address, never the TURN server's relay address
         const candidateInfo = parseIceCandidate(event.candidate);
-        const { type } = candidateInfo;
-
-        // Show the client's own public address, never the TURN server's relay address
         const displayAddress = getIceCandidateDisplayAddress(candidateInfo);
-        if (displayAddress && displayAddress.priority >= networkIPPriority) {
-            networkIPPriority = displayAddress.priority;
-            networkIP.innerText = displayAddress.address;
+        if (displayAddress && isIPv4DisplayAddress(displayAddress) && !networkGatheredIPv4[candidateInfo.type]) {
+            networkGatheredIPv4[candidateInfo.type] = displayAddress;
         }
-
-        // Display network information based on candidate type
-        switch (type) {
-            case 'host':
-                networkHost.innerText = '🟢';
-                break;
-            case 'srflx':
-                networkStun.innerText = '🟢';
-                break;
-            case 'relay':
-                networkTurn.innerText = '🟢';
-                break;
-            default:
-                console.warn(`[ICE candidate] unknown type: ${type}`, candidate);
-                break;
+        if (displayAddress && displayAddress.priority >= networkGatheredIP.priority) {
+            networkGatheredIP = displayAddress;
+            if (!networkActiveIP) networkIP.innerText = displayAddress.address;
         }
     };
 
@@ -4757,8 +4746,8 @@ async function handleOnIceCandidate(peer_id) {
     peerConnections[peer_id].onicecandidateerror = (event) => {
         const { url, errorText } = event;
 
-        // Statuses start red and turn green once a candidate of that type is gathered. An error from
-        // one server/interface (e.g. unreachable IPv6) must not mark an already working path as failed.
+        // Gathering errors from one server/interface (e.g. unreachable IPv6) don't break the path in use,
+        // which is what Settings > Connectivity shows (see updateConnectivityStatus).
         console.warn('[ICE candidate] error', { url, error: errorText });
 
         //msgPopup('warning', `${url}: ${errorText}`, 'top-end', 6000);
@@ -4798,6 +4787,100 @@ function getIceCandidateDisplayAddress({ type, address, relatedAddress }) {
     if (!isUsable(candidateAddress)) return null;
     const isIPv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(candidateAddress);
     return { address: candidateAddress, priority: typeRank + (isIPv4 ? 3 : 0) };
+}
+
+/**
+ * @param {{address: string, priority: number}} displayAddress result of getIceCandidateDisplayAddress
+ * @returns {boolean} true for IPv4 (getIceCandidateDisplayAddress ranks every IPv4 above 3)
+ */
+function isIPv4DisplayAddress(displayAddress) {
+    return displayAddress.priority > 3;
+}
+
+/**
+ * Find the ICE candidate pair a peer connection is currently using
+ * @param {RTCStatsReport} stats from RTCPeerConnection.getStats()
+ * @returns {{local: object, remote: object}|null} local and remote candidate stats
+ */
+function getSelectedCandidatePair(stats) {
+    let pair = null;
+    stats.forEach((report) => {
+        if (!pair && report.type === 'transport' && report.selectedCandidatePairId) {
+            pair = stats.get(report.selectedCandidatePairId) || null;
+        }
+    });
+    // Firefox has no transport stats: it flags the pair itself
+    if (!pair) {
+        stats.forEach((report) => {
+            if (
+                !pair &&
+                report.type === 'candidate-pair' &&
+                (report.selected || (report.nominated && report.state === 'succeeded'))
+            ) {
+                pair = report;
+            }
+        });
+    }
+    const local = pair && stats.get(pair.localCandidateId);
+    const remote = pair && stats.get(pair.remoteCandidateId);
+    return local && remote ? { local, remote } : null;
+}
+
+/**
+ * Classify the route of a selected candidate pair: 'relay' (TURN) if either side is relayed, 'srflx' (STUN)
+ * if NAT traversal was needed, otherwise 'host' (direct). A remote prflx alone stays 'host': that is also how a
+ * remote host candidate shows up before its mDNS name is resolved.
+ * @param {object} local local candidate stats
+ * @param {object} remote remote candidate stats
+ * @returns {'host'|'srflx'|'relay'}
+ */
+function getIcePathType(local, remote) {
+    const localType = local?.candidateType;
+    const remoteType = remote?.candidateType;
+    if (localType === 'relay' || remoteType === 'relay') return 'relay';
+    if (localType === 'srflx' || localType === 'prflx' || remoteType === 'srflx') return 'srflx';
+    return 'host';
+}
+
+/**
+ * Settings > Connectivity: green only for the ICE path(s) the connected peers are actually using
+ */
+async function updateConnectivityStatus() {
+    const seq = ++connectivityStatusSeq;
+    const activePaths = new Set();
+    let activeIP = null;
+
+    await Promise.all(
+        Object.values(peerConnections).map(async (peerConnection) => {
+            if (peerConnection.connectionState !== 'connected') return;
+            try {
+                const pair = getSelectedCandidatePair(await peerConnection.getStats());
+                if (!pair) return;
+                activePaths.add(getIcePathType(pair.local, pair.remote));
+                const localType = pair.local.candidateType;
+                let ip = getIceCandidateDisplayAddress({
+                    type: localType,
+                    address: pair.local.address || pair.local.ip,
+                    relatedAddress: pair.local.relatedAddress,
+                });
+                // Prefer IPv4: if the path runs over IPv6, show this device's IPv4 address of the same kind
+                if ((!ip || !isIPv4DisplayAddress(ip)) && networkGatheredIPv4[localType]) {
+                    ip = networkGatheredIPv4[localType];
+                }
+                if (ip && (!activeIP || ip.priority > activeIP.priority)) activeIP = ip;
+            } catch (err) {
+                console.warn('[Connectivity] getStats failed', err);
+            }
+        })
+    );
+
+    if (seq !== connectivityStatusSeq) return;
+
+    networkHost.innerText = activePaths.has('host') ? '🟢' : '🔴';
+    networkStun.innerText = activePaths.has('srflx') ? '🟢' : '🔴';
+    networkTurn.innerText = activePaths.has('relay') ? '🟢' : '🔴';
+    networkActiveIP = activeIP ? activeIP.address : '';
+    networkIP.innerText = networkActiveIP || networkGatheredIP.address;
 }
 
 /**
@@ -5357,6 +5440,7 @@ function handleRemovePeer(config) {
     delete fileDataChannels[peer_id];
     delete peerConnections[peer_id];
     delete pendingIceCandidates[peer_id];
+    updateConnectivityStatus();
     delete peerScreenMediaElements[peerScreenId];
     delete peerVideoMediaElements[peerVideoId];
     delete peerAudioMediaElements[peerAudioId];
@@ -18346,6 +18430,8 @@ function openTab(evt, tabName) {
     elemDisplay(tabN, true, 'block');
     evt.currentTarget.className += ' active';
     closeMobileSettingsNav();
+    // The selected ICE pair can change without a connection state change
+    if (tabName === 'tabConnectivity') updateConnectivityStatus();
 }
 
 function setMobileSettingsNavState(open) {
