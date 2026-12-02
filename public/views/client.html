@@ -3089,6 +3089,47 @@ Note</textarea>
             </div>
         </template>
 
+        <template id="tpl-share-media-modal">
+            <div class="share-media-popup">
+                <p class="share-media-popup__intro" data-template-text="intro"></p>
+                <div class="share-media-popup__card">
+                    <label for="shareMediaPopupUrl" class="share-media-popup__card-title">
+                        <i class="fab fa-youtube" aria-hidden="true"></i>
+                        <span>Video or audio URL</span>
+                    </label>
+                    <div id="shareMediaPopupField" class="share-media-popup__field">
+                        <i class="fas fa-link" aria-hidden="true"></i>
+                        <input
+                            id="shareMediaPopupUrl"
+                            type="url"
+                            placeholder="Paste a video or audio URL..."
+                            autocomplete="off"
+                            spellcheck="false"
+                            maxlength="2048"
+                        />
+                    </div>
+                    <p id="shareMediaPopupStatus" class="share-media-popup__status" aria-live="polite" hidden>
+                        <i id="shareMediaPopupStatusIcon" aria-hidden="true"></i>
+                        <span id="shareMediaPopupStatusText"></span>
+                    </p>
+                    <p class="share-media-popup__hint">Supported: YouTube links, .mp4, .mp3, .webm, .ogg</p>
+                </div>
+                <button type="button" id="shareMediaPopupFile" class="share-media-popup__card share-media-popup__file">
+                    <span class="share-media-popup__file-icon"
+                        ><i class="fas fa-file-video" aria-hidden="true"></i
+                    ></span>
+                    <span class="share-media-popup__file-meta">
+                        <strong>Video or audio file</strong>
+                        <span>Streams a file from your device to everyone, using your screen share.</span>
+                    </span>
+                    <span class="share-media-popup__file-cta">
+                        <i class="fas fa-folder-open" aria-hidden="true"></i>
+                        <span>Choose file</span>
+                    </span>
+                </button>
+            </div>
+        </template>
+
         <template id="tpl-kicked-out-modal">
             <div class="kicked-out-modal">
                 <p class="kicked-out-modal-text">

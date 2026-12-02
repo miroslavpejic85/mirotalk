@@ -7352,6 +7352,182 @@ html body.swal2-toast-shown .swal2-container.swal2-top-end > .swal2-popup {
     background: rgba(255, 255, 255, 0.16);
 }
 
+/* Share video or audio popup */
+.share-media-popup {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(100%, 420px);
+    margin: 0 auto;
+    text-align: left;
+}
+
+.share-media-popup__intro {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.share-media-popup__card {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    text-align: left;
+}
+
+.share-media-popup__card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.share-media-popup__card-title i {
+    color: #ff4e45;
+}
+
+.share-media-popup__field {
+    position: relative;
+}
+
+.share-media-popup__field i {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    color: rgba(255, 255, 255, 0.6);
+    pointer-events: none;
+    transform: translateY(-50%);
+}
+
+.share-media-popup__field input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px 0 40px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+    outline: none;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.2);
+    font-size: 0.95rem;
+}
+
+.share-media-popup__field input::placeholder {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.share-media-popup__field input:hover,
+.share-media-popup__field input:focus {
+    border-color: var(--dd-color, #e8e8ec);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dd-color, #e8e8ec) 20%, transparent);
+}
+
+.share-media-popup__field.is-valid input {
+    border-color: rgba(90, 209, 127, 0.7);
+}
+
+.share-media-popup__field.is-invalid input {
+    border-color: rgba(255, 193, 7, 0.7);
+}
+
+.share-media-popup__status,
+.share-media-popup__hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.share-media-popup__status[hidden] {
+    display: none;
+}
+
+.share-media-popup__status.is-valid {
+    color: #5ad17f;
+}
+
+.share-media-popup__status.is-invalid {
+    color: #ffc107;
+}
+
+.share-media-popup__file {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    border-style: dashed;
+    border-color: rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    transition:
+        border-color 0.18s ease,
+        background 0.18s ease;
+}
+
+.share-media-popup__file:hover,
+.share-media-popup__file:focus-visible,
+.share-media-popup__file.is-dragover {
+    outline: none;
+    border-color: var(--dd-color, #e8e8ec);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--dd-color, #e8e8ec) 12%, transparent);
+}
+
+.share-media-popup__file-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 1.1rem;
+}
+
+.share-media-popup__file-meta {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.share-media-popup__file-meta strong {
+    font-size: 0.95rem;
+}
+
+.share-media-popup__file-meta span {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.share-media-popup__file-cta {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 @media (max-width: 640px) {
     .mirotalk-file-dropzone {
         padding: 20px 16px;
@@ -7362,6 +7538,15 @@ html body.swal2-toast-shown .swal2-container.swal2-top-end > .swal2-popup {
     }
 
     .mirotalk-file-preview-remove {
+        width: 100%;
+    }
+
+    .share-media-popup__file {
+        flex-wrap: wrap;
+    }
+
+    .share-media-popup__file-cta {
+        justify-content: center;
         width: 100%;
     }
 }
