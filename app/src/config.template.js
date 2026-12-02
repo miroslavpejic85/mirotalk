@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.3.92 - Configuration File
+ * MiroTalk P2P v.2.3.93 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -333,6 +333,8 @@ module.exports = {
         // Reasoning models only (none|low|medium|high|xhigh|max), empty for non-reasoning models.
         // temperature is only sent when reasoning_effort is 'none' or empty.
         reasoning_effort: process.env.CHATGPT_REASONING_EFFORT ?? 'none',
+        // Max time to wait for a reply in ms. Raise it for slow local models (Ollama, LM Studio).
+        timeout: parseInt(process.env.CHATGPT_TIMEOUT) || 120000,
     },
 
     // ==========================================

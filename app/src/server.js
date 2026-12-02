@@ -42,7 +42,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.3.92
+ * @version 2.3.93
  *
  */
 
@@ -468,8 +468,9 @@ if (configChatGPT.enabled) {
     if (configChatGPT.apiKey) {
         const { OpenAI } = require('openai');
         const configuration = {
-            basePath: configChatGPT.basePath,
+            baseURL: configChatGPT.basePath || undefined,
             apiKey: configChatGPT.apiKey,
+            timeout: configChatGPT.timeout || 120000,
         };
         chatGPT = new OpenAI(configuration);
     } else {
