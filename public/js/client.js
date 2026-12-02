@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.3.88
+ * @version 2.3.89
  *
  */
 
@@ -15744,13 +15744,12 @@ function chatCenter() {
 }
 
 /**
- * Check if the element can be pinned based of viewport size
+ * Check if the element can be pinned based on viewport width
+ * (pinned panels are full height and 25% wide, so only the width limits them)
  * @returns boolean
  */
 function canBePinned() {
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    return viewportWidth >= 1024 && viewportHeight >= 768;
+    return window.innerWidth >= 1024;
 }
 
 /**
@@ -23804,7 +23803,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.3.88',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.3.89',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
