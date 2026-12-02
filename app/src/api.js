@@ -1,7 +1,7 @@
 'use strict';
 
 const jwt = require('jsonwebtoken');
-const CryptoJS = require('crypto-js');
+const { encryptPayload } = require('./tokenPayload');
 
 const { v4: uuidV4 } = require('uuid');
 
@@ -126,9 +126,9 @@ module.exports = class ServerApi {
             presenter: String(presenter),
         };
 
-        // Encrypt payload using AES encryption
+        // Encrypt payload (AES-256-GCM)
         const payloadString = JSON.stringify(payload);
-        const encryptedPayload = CryptoJS.AES.encrypt(payloadString, jwtKeys.encrypt).toString();
+        const encryptedPayload = encryptPayload(payloadString, jwtKeys.encrypt);
 
         // Constructing JWT token
         const jwtToken = jwt.sign({ data: encryptedPayload }, jwtKeys.sign, { expiresIn: expireValue });

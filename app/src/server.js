@@ -16,7 +16,6 @@ dependencies: {
     colors                  : https://www.npmjs.com/package/colors
     compression             : https://www.npmjs.com/package/compression
     cors                    : https://www.npmjs.com/package/cors
-    crypto-js               : https://www.npmjs.com/package/crypto-js
     dompurify               : https://www.npmjs.com/package/dompurify
     dotenv                  : https://www.npmjs.com/package/dotenv
     express                 : https://www.npmjs.com/package/express
@@ -43,7 +42,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.3.90
+ * @version 2.3.91
  *
  */
 
@@ -66,6 +65,7 @@ const fs = require('fs');
 const checkXSS = require('./xss.js');
 const ServerApi = require('./api');
 const { getJwtKeys } = require('./jwtSecret');
+const { encryptPayload, decryptPayload } = require('./tokenPayload');
 const MattermostController = require('./mattermost');
 const Validate = require('./validate');
 const RoomPassword = require('./roomPassword');
@@ -413,10 +413,17 @@ const sentryDSN = config.sentry.dsn;
 const sentryTracesSampleRate = config.sentry.tracesSampleRate;
 
 // Slack API
-const CryptoJS = require('crypto-js');
+const nodeCrypto = require('crypto');
 const qS = require('qs');
 const slackEnabled = config.slack.enabled;
 const slackSigningSecret = config.slack.signingSecret;
+
+function safeCompareSecret(provided, expected) {
+    const a = Buffer.from(String(provided));
+    const b = Buffer.from(String(expected));
+    if (a.length !== b.length) return false;
+    return nodeCrypto.timingSafeEqual(a, b);
+}
 
 // Setup sentry client
 if (sentryEnabled && typeof sentryDSN === 'string' && sentryDSN.trim()) {
@@ -1458,10 +1465,10 @@ app.post('/slack', (req, res) => {
 
     // Get Signature to compare it later
     const sigBaseString = 'v0:' + timeStamp + ':' + requestBody;
-    const mySignature = 'v0=' + CryptoJS.HmacSHA256(sigBaseString, slackSigningSecret);
+    const mySignature = 'v0=' + nodeCrypto.createHmac('sha256', slackSigningSecret).update(sigBaseString).digest('hex');
 
     // Valid Signature return a meetingURL
-    if (mySignature == slackSignature) {
+    if (slackSignature && safeCompareSecret(slackSignature, mySignature)) {
         const host = req.headers.host;
         const meetingURL = getMeetingURL(host);
         log.debug('Slack', { meeting: meetingURL });
@@ -4807,9 +4814,9 @@ function encodeToken(token) {
         presenter: String(presenter),
     };
 
-    // Encrypt payload using AES encryption
+    // Encrypt payload (AES-256-GCM)
     const payloadString = JSON.stringify(payload);
-    const encryptedPayload = CryptoJS.AES.encrypt(payloadString, jwtKeys.encrypt).toString();
+    const encryptedPayload = encryptPayload(payloadString, jwtKeys.encrypt);
 
     // Constructing JWT token
     const jwtToken = jwt.sign({ data: encryptedPayload }, jwtKeys.sign, { expiresIn: expireValue });
@@ -4831,8 +4838,8 @@ function decodeToken(jwtToken) {
         throw new Error('Invalid token');
     }
 
-    // Decrypt the payload using AES decryption
-    const decryptedPayload = CryptoJS.AES.decrypt(decodedToken.data, jwtKeys.encrypt).toString(CryptoJS.enc.Utf8);
+    // Decrypt the payload (AES-256-GCM)
+    const decryptedPayload = decryptPayload(decodedToken.data, jwtKeys.encrypt);
 
     // Parse the decrypted payload as JSON
     const payload = JSON.parse(decryptedPayload);

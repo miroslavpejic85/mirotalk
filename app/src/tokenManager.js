@@ -1,7 +1,7 @@
 'use strict';
 
 const jwt = require('jsonwebtoken');
-const CryptoJS = require('crypto-js');
+const { encryptPayload, decryptPayload } = require('./tokenPayload');
 const Logger = require('./logs');
 
 /**
@@ -55,7 +55,7 @@ class JWTService {
 }
 
 /**
- * Handles AES encryption and decryption.
+ * Handles AES-256-GCM encryption and decryption.
  */
 class EncryptionService {
     /**
@@ -74,7 +74,7 @@ class EncryptionService {
     encrypt(payload, type = typeof payload) {
         const stringified = type === 'object' ? JSON.stringify(payload) : String(payload);
         return {
-            encrypted: CryptoJS.AES.encrypt(stringified, this.encryptionKey).toString(),
+            encrypted: encryptPayload(stringified, this.encryptionKey),
             type,
         };
     }
@@ -86,10 +86,12 @@ class EncryptionService {
      */
     decrypt(encryptedPayload) {
         const { encrypted, type } = encryptedPayload;
-        const bytes = CryptoJS.AES.decrypt(encrypted, this.encryptionKey);
-        const decrypted = bytes.toString(CryptoJS.enc.Utf8);
-
-        if (!decrypted) throw new Error('Decryption failed');
+        let decrypted;
+        try {
+            decrypted = decryptPayload(encrypted, this.encryptionKey);
+        } catch {
+            throw new Error('Decryption failed');
+        }
 
         switch (type) {
             case 'object':
