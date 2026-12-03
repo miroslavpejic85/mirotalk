@@ -11,6 +11,8 @@
         "lang": "node scripts/extract-ui-lang.js",
         "lang:translate": "node scripts/translate-missing-lang.js",
         "lang:auto": "npm run lang && npm run lang:translate",
+        "sync-env": "bash scripts/sync-env.sh",
+        "sync-env:dry": "bash scripts/sync-env.sh --dry-run",
         "lint": "npx prettier --write .",
         "mailpit:up": "docker-compose -f docker-compose-mailpit.yml up -d",
         "mailpit:down": "docker-compose -f docker-compose-mailpit.yml down",

@@ -9,6 +9,7 @@
 #   config.js  -> checked for syntax errors and compared with the new config.template.js.
 #
 # Run from the repository root with: ./scripts/sync-env.sh [--dry-run] [install_dir]
+# or: npm run sync-env (npm run sync-env:dry to preview)
 # install_dir defaults to this repository.
 
 set -Eeuo pipefail
