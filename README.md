@@ -131,6 +131,8 @@ Open [http://localhost:3000](http://localhost:3000) - done!
 > **Note:**
 > Edit `app/src/config.js`, `.env`, and `docker-compose.yml` to customize your setup.
 
+> **Updating?** No fresh install needed: `git pull`, run `./scripts/sync-env.sh` to add new options to your `.env`, then `docker-compose pull && docker-compose up -d` - see [Updates](https://docs.mirotalk.com/mirotalk-p2p/updates/).
+
 </details>
 
 <details>

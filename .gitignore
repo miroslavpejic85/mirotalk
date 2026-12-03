@@ -17,6 +17,7 @@ bun.lock
 # personal env
 .env
 config.js
+*.bak-[0-9]*
 docker-push.sh
 docker-compose.yml
 turnserver.conf
