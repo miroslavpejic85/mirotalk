@@ -45,6 +45,7 @@ const faqJsonLd = document.getElementById('faqJsonLd');
 const navAboutLink = document.getElementById('navAboutLink');
 const navFeaturesLink = document.getElementById('navFeaturesLink');
 const navFaqLink = document.getElementById('navFaqLink');
+const navSupportLink = document.getElementById('navSupportLink');
 const browsers = document.getElementById('browsers');
 const teams = document.getElementById('teams');
 const tryEasier = document.getElementById('tryEasier');
@@ -337,6 +338,7 @@ function handleBrand() {
     if (navAboutLink) navAboutLink.hidden = !brand.html?.about;
     if (navFeaturesLink) navFeaturesLink.hidden = !brand.html?.features;
     if (navFaqLink) navFaqLink.hidden = !brand.html?.faq;
+    if (navSupportLink) navSupportLink.hidden = !brand.html?.supportUs;
     if (appSwitcher) {
         appSwitcher.hidden = !brand.html?.appSwitcher;
         handleAppSwitcher();

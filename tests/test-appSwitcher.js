@@ -232,6 +232,25 @@ describe('MiroTalk app switcher visibility config', () => {
 
     const hrefs = (el) => [...el.shadowRoot.querySelectorAll('a[data-app]')].map((link) => link.href);
 
+    it('hides the Support nav link with the Support Us section', async () => {
+        const html = fs.readFileSync(path.join(root, 'public/views/landing.html'), 'utf8');
+        for (const supportUs of [true, false]) {
+            const dom = new JSDOM(html, { url: 'https://p2p.mirotalk.com/', runScripts: 'outside-only' });
+            try {
+                dom.window.sessionStorage.setItem('brandDataP2P', JSON.stringify({ html: { supportUs } }));
+                dom.window.console.log = () => {};
+                dom.window.eval(brandSource);
+                await new Promise((resolve) => setTimeout(resolve, 0));
+                const { document } = dom.window;
+                assert.equal(document.getElementById('navSupportLink').hidden, !supportUs);
+                assert.equal(document.getElementById('supportUs').style.display === 'none', !supportUs);
+                assert.equal(document.getElementById('navFaqLink').hidden, false);
+            } finally {
+                dom.window.close();
+            }
+        }
+    });
+
     it('is hidden by default, including for older config.js files without the key', async () => {
         assert.equal(await renderWithBrand({}), true);
         assert.equal(await renderWithBrand({ html: { faq: true } }), true);
