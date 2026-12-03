@@ -1,9 +1,9 @@
 #snow-container {
-    top: 0;
-    width: 100%;
-    height: 100vh;
-    position: absolute;
+    position: fixed;
+    inset: 0;
     overflow: hidden;
+    pointer-events: none;
+    z-index: 9999;
     transition: opacity 500ms;
 }
 
@@ -13,6 +13,7 @@
         fall ease-in infinite,
         sway ease-in-out infinite;
     color: skyblue;
+    user-select: none;
 }
 
 @keyframes fall {
@@ -43,5 +44,11 @@
     }
     100% {
         margin-left: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #snow-container {
+        display: none;
     }
 }
