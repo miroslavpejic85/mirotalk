@@ -174,6 +174,7 @@ module.exports = {
             issuerBaseURL: process.env.OIDC_ISSUER_BASE_URL,
             clientID: process.env.OIDC_CLIENT_ID,
             clientSecret: process.env.OIDC_CLIENT_SECRET,
+            idTokenSigningAlg: (process.env.OIDC_ID_TOKEN_SIGNING_ALG || '').trim() || 'RS256',
             baseURL: process.env.OIDC_BASE_URL,
             secret: process.env.SESSION_SECRET,
             authorizationParams: {
