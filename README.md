@@ -178,13 +178,13 @@ For detailed guides and references, visit the **[official documentation](https:/
 
 </details>
 
+> [!TIP]
+> **Recommended for production: [Netcup Root Server](https://www.netcup.com/en/?ref=309627)**. Dedicated CPU cores, plenty of RAM, and fast storage at the best price-to-performance. It's our top pick for running MiroTalk in production.
+
 <details open>
 <summary>☁️ Recommended Hosting Providers</summary>
 
 <br/>
-
-> [!TIP]
-> **Recommended for production: [Netcup Root Server](https://www.netcup.com/en/?ref=309627)**. Dedicated CPU cores, plenty of RAM, and fast storage at the best price-to-performance. It's our top pick for running MiroTalk in production.
 
 | Provider                                                                                       | Description                                                                                                                                             | Link                                                                |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
