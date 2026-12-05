@@ -7,6 +7,9 @@ services:
         # "node" user (1000:1000); set this to override with a different uid/gid.
         user: '1000:1000'
         restart: unless-stopped
+		# Increase Node.js header size to handle larger post-quantum OIDC signatures
+        environment:
+            - NODE_OPTIONS=--max-http-header-size=65536
         # Forward signals and reap child processes
         init: true
         # Allow the graceful shutdown (notify clients, close connections) to finish before SIGKILL
