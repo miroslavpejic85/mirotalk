@@ -6,9 +6,9 @@
 
 <h1 align="center">MiroTalk P2P - Open Source Self-Hosted WebRTC P2P Video Conferencing</h1>
 
-<h3 align="center">Open Source Peer-to-Peer Video Conferencing You Can Self-Host in Minutes</h3>
+<p align="center"><strong>Open Source Peer-to-Peer Video Conferencing You Can Self-Host in Minutes</strong></p>
 
-<h4 align="center">Free, Secure, Fast Real-Time Communication - up to 8K, 60fps. Works in All Browsers and Platforms.</h4>
+<p align="center"><em>Free, Secure, Fast Real-Time Communication - up to 8K, 60fps. Works in All Browsers and Platforms.</em></p>
 
 <br />
 
