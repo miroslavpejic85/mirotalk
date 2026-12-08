@@ -134,14 +134,41 @@ describe('test-api', () => {
             const result = serverApi.getActiveRooms(peers);
 
             result.should.deepEqual([
-                { id: 'main', peers: 1, join: `${serverApi.getProtocol()}${host}/main` },
+                { id: 'main', peers: 1, join: `${serverApi.getProtocol()}${host}/join/main` },
                 {
                     id: breakoutId,
                     name: 'Living Room',
                     peers: 2,
-                    join: `${serverApi.getProtocol()}${host}/${breakoutId}`,
+                    join: `${serverApi.getProtocol()}${host}/join/${breakoutId}`,
                 },
             ]);
+        });
+
+        it('returns a join link that keeps the room name intact', () => {
+            const rooms = ['Q&A', 'team #3', 'x?y', 'a/b', 'abc%'];
+            const peers = Object.fromEntries(rooms.map((room) => [room, { s1: {} }]));
+
+            const result = serverApi.getActiveRooms(peers);
+
+            result.map((room) => room.id).should.deepEqual(rooms);
+            result.forEach((room) => {
+                const url = new URL(room.join);
+                url.pathname.should.equal(`/join/${encodeURIComponent(room.id)}`);
+                url.search.should.equal('');
+                url.hash.should.equal('');
+            });
+        });
+
+        it('still lists every room when a name cannot be URL-encoded', () => {
+            const peers = { main: { s1: {} }, ['room\uD800#3']: { s2: {} } };
+
+            const result = serverApi.getActiveRooms(peers);
+
+            result.map((room) => room.id).should.deepEqual(['main', 'room\uD800#3']);
+            result[0].join.should.equal(`${serverApi.getProtocol()}${host}/join/main`);
+            const url = new URL(result[1].join);
+            url.pathname.should.equal('/join/room%EF%BF%BD%233');
+            url.hash.should.equal('');
         });
     });
 
