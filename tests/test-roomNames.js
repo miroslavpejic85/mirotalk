@@ -147,4 +147,30 @@ describe('room names', () => {
         timers.find((t) => t.ms === 800).fn();
         assert.equal(window.location.href, '/join/abc%25', 'not double-encoded to abc%2525');
     });
+
+    it('/:roomId redirect keeps # ? / % in the room name', () => {
+        const serverSource = fs.readFileSync(path.join(__dirname, '../app/src/server.js'), 'utf8');
+        const start = serverSource.indexOf("app.get('/:roomId'");
+        const routeSource = serverSource.slice(start, serverSource.indexOf('\n});\n', start) + 4);
+        let route;
+        const context = vm.createContext({
+            app: { get: (_path, handler) => (route = handler) },
+            checkXSS: (data) => data,
+            log: { debug() {}, warn() {} },
+        });
+        vm.runInContext(routeSource, context);
+        const redirect = (roomId) => {
+            let location;
+            route({ params: { roomId } }, { redirect: (url) => (location = url) });
+            return location;
+        };
+
+        for (const room of ['team #3', 'x?y', 'a/b', 'abc%', 'Q&A', 'café']) {
+            const location = redirect(room);
+            assert.equal(location, '/join/' + encodeURIComponent(room));
+            const { context: client, window } = setup();
+            assert.equal(readRoom(client, window, location), room);
+        }
+        assert.equal(redirect('room\uD800'), '/', 'a lone surrogate cannot be linked');
+    });
 });

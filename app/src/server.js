@@ -1274,7 +1274,7 @@ app.get('/brand', (req, res) => {
     res.status(200).json({ message: config.brand && brandHtmlInjection ? config.brand : false });
 });
 
-// Join roomId redirect to /join?room=roomId
+// Join roomId redirect to /join/roomId
 app.get('/:roomId', (req, res) => {
     const { roomId } = checkXSS(req.params);
 
@@ -1283,8 +1283,17 @@ app.get('/:roomId', (req, res) => {
         return res.redirect('/');
     }
 
-    log.debug('Detected roomId --> redirect to /join?room=roomId');
-    res.redirect(`/join/${roomId}`);
+    // req.params is decoded: re-encode so # ? / % in the name survive the redirect
+    let roomPath;
+    try {
+        roomPath = encodeURIComponent(roomId);
+    } catch (err) {
+        log.warn('/:roomId not encodable', roomId);
+        return res.redirect('/');
+    }
+
+    log.debug('Detected roomId --> redirect to /join/roomId');
+    res.redirect(`/join/${roomPath}`);
 });
 
 /**

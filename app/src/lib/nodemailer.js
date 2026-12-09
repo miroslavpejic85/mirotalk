@@ -146,7 +146,7 @@ function getJoinRoomBody(data) {
             </tr>
             <tr>
                 <td>Room</td>
-                <td>${room_join}${room_id}</td>
+                <td>${room_join}${encodeRoomPath(room_id)}</td>
             </tr>
             <tr>
                 <td>Date, Time</td>
@@ -154,6 +154,20 @@ function getJoinRoomBody(data) {
             </tr>
         </table>
     `;
+}
+
+/**
+ * Encode a room name for a /join/<room> link
+ * @param {string} roomId
+ * @returns string
+ */
+function encodeRoomPath(roomId) {
+    try {
+        return encodeURIComponent(roomId);
+    } catch (err) {
+        // A lone surrogate can't be URL-encoded: use the well-formed name instead
+        return encodeURIComponent(String(roomId).toWellFormed());
+    }
 }
 
 /**
