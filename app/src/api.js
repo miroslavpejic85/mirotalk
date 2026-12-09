@@ -51,9 +51,20 @@ module.exports = class ServerApi {
                 id: roomId,
                 ...(name ? { name } : {}),
                 peers: room && typeof room === 'object' ? Object.keys(room).filter((k) => !metaKeys.has(k)).length : 0,
-                join: this.getProtocol() + this._host + '/' + roomId,
+                // Same form as the client's getJoinRoomPath(), so # ? / % in the name survive
+                join: this.getProtocol() + this._host + '/join/' + this.encodeRoomPath(roomId),
             };
         });
+    }
+
+    encodeRoomPath(roomId) {
+        try {
+            return encodeURIComponent(roomId);
+        } catch (err) {
+            // A lone surrogate can't be URL-encoded, so no link can point to this room.
+            // Encode the well-formed name instead of failing the whole list.
+            return encodeURIComponent(roomId.toWellFormed());
+        }
     }
 
     getMeetings(peers) {
