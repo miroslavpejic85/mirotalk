@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.3.97
+ * @version 2.3.98
  *
  */
 
@@ -9155,17 +9155,21 @@ function handleVideoZoomInOut(statusId, videoWrapId, zoomInBtnId, zoomOutBtnId, 
     }
 
     if (!isMobileDevice) {
+        // Tilt-wheel / horizontal swipe (deltaY 0) must not zoom; leave it to native horizontal scrolling
+        const isHorizontalWheel = (e) => e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+
         // Zoom center
         if (ZOOM_CENTER_MODE) {
             video.addEventListener('wheel', (e) => {
+                if (isHorizontalWheel(e)) return;
                 e.preventDefault();
-                let delta = e.wheelDelta ? e.wheelDelta : -e.deltaY;
-                delta > 0 ? (zoom *= 1.2) : (zoom /= 1.2);
+                e.deltaY < 0 ? (zoom *= 1.2) : (zoom /= 1.2);
                 setTransform();
             });
         } else {
             // Zoom on cursor position
             video.addEventListener('wheel', (e) => {
+                if (isHorizontalWheel(e)) return;
                 e.preventDefault();
                 if (isVideoOf(id) || isVideoPrivacyMode(video)) return;
 
@@ -23880,7 +23884,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.3.97',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.3.98',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
