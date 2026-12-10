@@ -258,3 +258,41 @@ describe('native language picker', () => {
         assert.equal(window.document.documentElement.lang, 'it');
     });
 });
+
+describe('customize room page (native translation)', () => {
+    let dom;
+
+    afterEach(() => dom?.window.close());
+
+    it('translates the static page and runtime messages with the configured native language', async () => {
+        const html = fs.readFileSync(path.join(__dirname, '../public/views/customizeRoom.html'), 'utf8');
+        const pageScript = fs.readFileSync(path.join(__dirname, '../public/js/customizeRoom.js'), 'utf8');
+        assert.match(html, /<script defer src="\.\.\/js\/i18n\.js"><\/script>/);
+        assert.match(html, /<script defer src="\.\.\/js\/translate\.js"><\/script>/);
+
+        dom = new JSDOM(html, { url: 'https://example.test/customizeRoom', runScripts: 'outside-only' });
+        const { window } = dom;
+        const de = readLanguage('de');
+        window.console.log = () => {};
+        window.fetch = async (url) => ({ ok: true, json: async () => readLanguage(path.basename(url, '.json')) });
+        const context = dom.getInternalVMContext();
+        vm.runInContext(
+            `let brand = ${JSON.stringify({ app: { language: 'de', translationMode: 'native' } })};`,
+            context
+        );
+        window.brandReady = true;
+        vm.runInContext(source, context);
+        vm.runInContext(pageScript, context);
+        assert.equal(await window.i18n.ready, true);
+        await new Promise((resolve) => setImmediate(resolve));
+
+        const text = (selector) => window.document.querySelector(selector).textContent.trim();
+        assert.equal(text('.cr-eyebrow'), de.labels['Room setup']);
+        assert.equal(text('.cr-title'), de.labels['Make the room yours']);
+        assert.equal(text('#cr-summary-heading'), de.labels['Your room link']);
+        assert.equal(window.document.getElementById('room').placeholder, de.labels['Design sync']);
+
+        window.document.getElementById('customizeRoomForm').dispatchEvent(new window.Event('submit'));
+        assert.equal(text('#crError'), de.labels['Room name is required']);
+    });
+});

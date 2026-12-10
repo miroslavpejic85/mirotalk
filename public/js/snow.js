@@ -1,6 +1,7 @@
 'use strict';
 
 // Seasonal snowfall (December and January), based on https://codepen.io/tutsplus/pen/BaVqjvg
+// Disable with SHOW_SNOW=false: the server then strips the SNOW_START/END block from landing.html.
 // Needs <div id="snow-container" aria-hidden="true"></div> in the page and must load after it (defer).
 
 (() => {

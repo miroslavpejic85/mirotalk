@@ -40,6 +40,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (audioEl) audioEl.checked = true;
     if (videoEl) videoEl.checked = true;
 
+    // Native translation (i18n.js) for runtime messages; English when it is not active.
+    const t = (text) => window.i18n?.t?.(text, 'labels') ?? text;
+
     let qrCode = null;
 
     const setError = (msg) => {
@@ -86,11 +89,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const pad2 = (n) => String(n).padStart(2, '0');
 
-    const parseDurationPart = (raw, max, label) => {
+    const parseDurationPart = (raw, max, errorMessage) => {
         const value = (raw ?? '').toString().trim();
         if (!value) return 0;
         if (!/^\d+$/.test(value) || Number(value) > max) {
-            throw new Error(`Duration ${label} must be a whole number between 0 and ${max}`);
+            throw new Error(errorMessage);
         }
         return Number(value);
     };
@@ -101,10 +104,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (selected !== 'custom') {
             return /^\d{2}:\d{2}:\d{2}$/.test(selected) ? selected : 'unlimited';
         }
-        const hours = parseDurationPart(durationHoursEl?.value, 99, 'hours');
-        const minutes = parseDurationPart(durationMinutesEl?.value, 59, 'minutes');
+        const hours = parseDurationPart(
+            durationHoursEl?.value,
+            99,
+            t('Duration hours must be a whole number between 0 and 99')
+        );
+        const minutes = parseDurationPart(
+            durationMinutesEl?.value,
+            59,
+            t('Duration minutes must be a whole number between 0 and 59')
+        );
         if (hours === 0 && minutes === 0) {
-            throw new Error('Custom duration must be at least 1 minute');
+            throw new Error(t('Custom duration must be at least 1 minute'));
         }
         return `${pad2(hours)}:${pad2(minutes)}:00`;
     };
@@ -121,7 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const buildJoinUrl = () => {
         const room = safe(roomEl?.value);
         if (!room) {
-            throw new Error('Room name is required');
+            throw new Error(t('Room name is required'));
         }
 
         const name = safe(nameEl?.value) || 'random';
@@ -305,9 +316,9 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const joinUrl = buildJoinUrl();
                 await copyToClipboard(joinUrl.toString());
-                setStatus('Link copied to clipboard.');
+                setStatus(t('Link copied to clipboard.'));
             } catch (err) {
-                setError(err?.message || 'Unable to copy join URL');
+                setError(err?.message || t('Unable to copy join URL'));
             }
         });
     }
@@ -338,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const joinUrl = buildJoinUrl();
             window.location.href = joinUrl.toString();
         } catch (err) {
-            setError(err?.message || 'Unable to build join URL');
+            setError(err?.message || t('Unable to build join URL'));
         }
     });
 });

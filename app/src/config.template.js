@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.3.98 - Configuration File
+ * MiroTalk P2P v.2.3.99 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -568,6 +568,7 @@ module.exports = {
             footer: getEnvBoolean(process.env.SHOW_FOOTER, true),
             version: getEnvBoolean(process.env.SHOW_VERSION, true), // show app version in landing footer
             appSwitcher: getEnvBoolean(process.env.SHOW_APP_SWITCHER), // MiroTalk apps switcher in landing nav (default hidden)
+            snow: getEnvBoolean(process.env.SHOW_SNOW, true), // seasonal snow on the landing page in Dec/Jan (default on)
         },
         about: {
             imageUrl: process.env.ABOUT_IMAGE_URL || '../images/mirotalk-logo.gif',
