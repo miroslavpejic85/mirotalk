@@ -2466,6 +2466,12 @@
                 <canvas id="wbCanvas"></canvas>
                 <div id="whiteboardParticipantLabels" class="whiteboard-participant-labels" aria-live="polite"></div>
                 <div id="whiteboardAuthorLabel" class="whiteboard-author-label hidden" aria-live="polite"></div>
+                <div id="whiteboardZoomControls" class="whiteboard-zoom-controls" role="group" aria-label="Zoom">
+                    <button id="whiteboardZoomOutBtn" class="fas fa-minus" aria-label="Zoom out"></button>
+                    <button id="whiteboardZoomResetBtn" class="whiteboard-zoom-value" aria-label="Reset zoom"></button>
+                    <button id="whiteboardZoomInBtn" class="fas fa-plus" aria-label="Zoom in"></button>
+                    <button id="whiteboardZoomFitBtn" class="fas fa-expand" aria-label="Zoom to fit content"></button>
+                </div>
                 <div id="whiteboardShortcutsContent">
                     <div class="wb-shortcuts-container">
                         <h3 class="wb-shortcuts-title"><i class="fas fa-keyboard"></i> General Shortcuts</h3>
@@ -2481,6 +2487,21 @@
                                 <strong>Delete/Remove:</strong> <span class="wb-shortcut-key">Delete</span> or
                                 <span class="wb-shortcut-key">Backspace</span>
                             </li>
+                        </ul>
+
+                        <h3 class="wb-shortcuts-title"><i class="fas fa-up-down-left-right"></i> Navigation</h3>
+                        <ul class="wb-shortcuts-list">
+                            <li>
+                                <strong>Pan:</strong> <span class="wb-shortcut-key">Space + drag</span> or
+                                <span class="wb-shortcut-key">Mouse wheel</span>
+                            </li>
+                            <li>
+                                <strong>Zoom:</strong> <span class="wb-shortcut-key">⌘/Ctrl + wheel</span> or
+                                <span class="wb-shortcut-key">⌘/Ctrl + +/-</span>
+                            </li>
+                            <li><strong>Reset zoom:</strong> <span class="wb-shortcut-key">⌘/Ctrl + 0</span></li>
+                            <li><strong>Zoom to fit:</strong> <span class="wb-shortcut-key">Shift + 1</span></li>
+                            <li><strong>Touch:</strong> <span class="wb-shortcut-key">Pinch / two fingers</span></li>
                         </ul>
 
                         <h3 class="wb-shortcuts-title"><i class="fas fa-pencil-alt"></i> Create Objects</h3>

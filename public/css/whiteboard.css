@@ -73,6 +73,69 @@
     opacity: 0;
 }
 
+.whiteboard-zoom-controls {
+    position: absolute;
+    z-index: 101;
+    left: 10px;
+    bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background: var(--wb-toolbar-surface);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+    backdrop-filter: blur(14px);
+}
+
+.whiteboard-zoom-controls button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    border: none !important;
+    border-radius: 6px;
+    background: transparent;
+    color: #ffffff;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background 0.18s ease;
+}
+
+.whiteboard-zoom-controls .whiteboard-zoom-value {
+    min-width: 52px;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.whiteboard-zoom-controls button:hover {
+    background: rgba(255, 255, 255, 0.11);
+}
+
+.whiteboard-zoom-controls button:focus-visible {
+    outline: 2px solid var(--wb-accent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+    .whiteboard-zoom-controls {
+        left: 6px;
+        bottom: 6px;
+    }
+
+    .whiteboard-zoom-controls button {
+        min-width: 28px;
+        height: 28px;
+    }
+
+    .whiteboard-zoom-controls .whiteboard-zoom-value {
+        min-width: 44px;
+    }
+}
+
 .whiteboard-participant-label.is-active::before {
     display: inline-block;
     width: 6px;

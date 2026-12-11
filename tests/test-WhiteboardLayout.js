@@ -78,7 +78,7 @@ describe('whiteboard layout', () => {
             assert.deepEqual([second.center.x, second.center.y], [984, 564]);
         });
 
-        it('ignores non-interactive objects such as the grid when looking for a free spot', () => {
+        it('ignores non-interactive objects when looking for a free spot', () => {
             context.objects.push({ evented: false, getCenterPoint: () => new Point(960, 540) });
             const obj = makeObject(150, 100);
             context.wbPlaceObject(obj);
@@ -164,6 +164,70 @@ describe('whiteboard layout', () => {
             vm.createContext(context);
             vm.runInContext(`${extract('toggleWhiteboard')}\ntoggleWhiteboard();\ntoggleWhiteboard();`, context);
             assert.equal(context.sizes, 1);
+        });
+
+        function resize(isViewportCustom) {
+            const calls = [];
+            const size = { width: 1000, height: 600 };
+            const context = {
+                wbIsViewportCustom: isViewportCustom,
+                window: { innerWidth: 1220, innerHeight: 900 },
+                getWhiteboardChromeSize: () => ({ width: 20, height: 80 }),
+                setWhiteboardSize: () => {},
+                centerWhiteboard: () => {},
+                wbSetViewport: (vpt) => calls.push(['view', vpt]),
+                wbFitBoard: () => calls.push(['fit']),
+            };
+            context.wbCanvas = {
+                viewportTransform: [2, 0, 0, 2, -100, -50],
+                getWidth: () => size.width,
+                getHeight: () => size.height,
+                setDimensions: (dims) => Object.assign(size, dims),
+                calcOffset: () => {},
+            };
+            vm.createContext(context);
+            vm.runInContext(`${extract('setupWhiteboardCanvasSize')}\nsetupWhiteboardCanvasSize();`, context);
+            return { calls, size };
+        }
+
+        it('fills the popup and keeps the view center and zoom once the user zoomed or panned', () => {
+            const { calls, size } = resize(true);
+            // Canvas grows from 1000x600 to 1180x800: shift by half the growth, same zoom
+            assert.deepEqual(size, { width: 1180, height: 800 });
+            assert.deepEqual(calls, [['view', [2, 0, 0, 2, -10, 50]]]);
+        });
+
+        it('keeps fitting the board on resize until the user zooms or pans', () => {
+            assert.deepEqual(resize(false).calls, [['fit']]);
+        });
+    });
+
+    describe('viewport math', () => {
+        let context;
+
+        beforeEach(() => {
+            context = { wbMinZoom: 0.05, wbMaxZoom: 20 };
+            vm.createContext(context);
+            vm.runInContext(
+                ['wbClampZoom', 'wbGetFitTransform', 'wbGetZoomTransform'].map(extract).join('\n'),
+                context
+            );
+        });
+
+        it('zooms around a point, keeping the scene point under it fixed', () => {
+            const vpt = context.wbGetZoomTransform([0.5, 0, 0, 0.5, 10, 20], { x: 110, y: 70 }, 2);
+            // Scene (200, 100) was under (110, 70) and still is
+            assert.deepEqual([200 * vpt[0] + vpt[4], 100 * vpt[3] + vpt[5]], [110, 70]);
+            assert.equal(vpt[0], 2);
+        });
+
+        it('fits a scene rect centered in the canvas, within the zoom limits', () => {
+            const board = { left: 0, top: 0, width: 1920, height: 1080 };
+            assert.deepEqual(Array.from(context.wbGetFitTransform(board, 960, 1000)), [0.5, 0, 0, 0.5, 0, 230]);
+
+            const tiny = { left: 100, top: 100, width: 10, height: 10 };
+            assert.equal(context.wbGetFitTransform(tiny, 1000, 1000)[0], 20);
+            assert.equal(context.wbGetFitTransform(tiny, 1000, 1000, 0, 1)[0], 1);
         });
     });
 });
