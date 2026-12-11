@@ -123,8 +123,9 @@ const icons = {
 
 // Whiteboard and fileSharing
 const fileSharingInput = '*'; // allow all file extensions
-const Base64Prefix = 'data:application/pdf;base64,';
 const wbPdfInput = 'application/pdf';
+// Per-page image budget (data URL chars), well under the server's 2 MB whiteboard message cap
+const wbPdfMaxPageChars = 600_000;
 const wbImageInput = 'image/*';
 
 // Reference dimensions for whiteboard (16:9 aspect ratio)
@@ -20608,6 +20609,9 @@ function toggleCanvasGrid() {
  * Whiteboard: setup canvas
  */
 function setupWhiteboardCanvas() {
+    // Sync sends toObject(), which rounds numbers to NUM_FRACTION_DIGITS (2 by default):
+    // a scale like 0.6667 would arrive as 0.67 and objects would drift in size between peers
+    fabric.Object.NUM_FRACTION_DIGITS = 4;
     wbCanvas = new fabric.Canvas('wbCanvas');
     wbCanvas.freeDrawingBrush.color = '#FFFFFF';
     wbCanvas.freeDrawingBrush.width = 3;
@@ -21646,94 +21650,94 @@ function renderImageToCanvas(wbCanvasImg, point) {
 /**
  * Render PDF file to Canvas
  * @param {object} wbCanvasPdf
+ * @param {{x: number, y: number}} [point] scene position (drop point), defaults to the visible board center
  */
-async function renderPdfToCanvas(wbCanvasPdf) {
-    if (wbCanvasPdf && wbCanvasPdf.size > 0) {
-        let reader = new FileReader();
-        reader.onload = async function (event) {
-            wbCanvas.requestRenderAll();
-            await pdfToImage(event.target.result, wbCanvas);
-            whiteboardResetAllMode();
-            whiteboardIsObjectMode(false);
-        };
-        reader.readAsDataURL(wbCanvasPdf);
-    }
-}
-
-/**
- * Promisify the FileReader
- * @param {object} blob
- * @returns object Data URL
- */
-function readBlob(blob) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.addEventListener('load', () => resolve(reader.result));
-        reader.addEventListener('error', reject);
-        reader.readAsDataURL(blob);
-    });
-}
-
-/**
- * Load PDF and return an array of canvases
- * @param {object} pdfData
- * @param {object} pages
- * @returns canvas object
- */
-async function loadPDF(pdfData, pages) {
-    const pdfjsLib = window['pdfjs-dist/build/pdf'];
-    pdfData = pdfData instanceof Blob ? await readBlob(pdfData) : pdfData;
-    const data = atob(pdfData.startsWith(Base64Prefix) ? pdfData.substring(Base64Prefix.length) : pdfData);
+async function renderPdfToCanvas(wbCanvasPdf, point) {
+    if (!wbCanvasPdf || wbCanvasPdf.size === 0) return;
     try {
-        const pdf = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
-        const numPages = pdf.numPages;
-        const canvases = await Promise.all(
-            Array.from({ length: numPages }, (_, i) => {
-                const pageNumber = i + 1;
-                if (pages && pages.indexOf(pageNumber) === -1) return null;
-                return pdf.getPage(pageNumber).then(async (page) => {
-                    const viewport = page.getViewport({ scale: window.devicePixelRatio });
-                    const canvas = document.createElement('canvas');
-                    const context = canvas.getContext('2d');
-                    canvas.height = viewport.height;
-                    canvas.width = viewport.width;
-                    const renderContext = {
-                        canvasContext: context,
-                        viewport: viewport,
-                    };
-                    await page.render(renderContext).promise;
-                    return canvas;
-                });
-            })
-        );
-        return canvases.filter((canvas) => canvas !== null);
-    } catch (error) {
-        console.error('Error loading PDF:', error);
-        throw error;
-    }
-}
-
-/**
- * Convert PDF to fabric.js images and add to canvas
- * @param {object} pdfData
- * @param {object} canvas
- */
-async function pdfToImage(pdfData, canvas) {
-    const scale = 1 / window.devicePixelRatio;
-    try {
-        const canvases = await loadPDF(pdfData);
-        canvases.forEach(async (c) => {
-            canvas.add(
-                new fabric.Image(await c, {
-                    scaleX: scale,
-                    scaleY: scale,
-                })
-            );
-        });
+        const pages = await wbLoadPdfPages(wbCanvasPdf);
+        wbAddPdfPages(pages, point);
     } catch (error) {
         console.error('Error converting PDF to images:', error);
-        throw error;
     }
+}
+
+/**
+ * Load PDF pages as images sized in PDF points: the same on every device, whatever its pixel density
+ * @param {File|Blob} file
+ * @returns {Promise<object[]>} fabric.Image pages
+ */
+async function wbLoadPdfPages(file) {
+    const pdfjsLib = window['pdfjs-dist/build/pdf'];
+    const data = new Uint8Array(await file.arrayBuffer());
+    const pdf = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
+    const pages = [];
+    // One page at a time keeps memory flat and the order deterministic
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const { dataUrl, scale } = await wbRenderPdfPage(page);
+        const image = await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = dataUrl;
+        });
+        pages.push(new fabric.Image(image, { scaleX: 1 / scale, scaleY: 1 / scale }));
+    }
+    return pages;
+}
+
+/**
+ * Render a PDF page to a compact JPEG, stepping down until it fits a per-page budget
+ * well under the server's message cap
+ * @param {object} page pdf.js page
+ * @returns {Promise<{dataUrl: string, scale: number}>}
+ */
+async function wbRenderPdfPage(page) {
+    const attempts = [
+        { scale: 1.5, quality: 0.8 },
+        { scale: 1.25, quality: 0.7 },
+        { scale: 1, quality: 0.6 },
+    ];
+    let result;
+    for (const { scale, quality } of attempts) {
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: context, viewport }).promise;
+        result = { dataUrl: canvas.toDataURL('image/jpeg', quality), scale };
+        if (result.dataUrl.length <= wbPdfMaxPageChars) break;
+    }
+    return result;
+}
+
+/**
+ * Add PDF pages: page 1 centered on the point (or the visible board), the next pages stacked below it in order
+ * @param {object[]} pages fabric.Image pages
+ * @param {{x: number, y: number}} [point] scene position
+ */
+function wbAddPdfPages(pages, point) {
+    if (!pages.length) return;
+    const gap = 40;
+    const [first, ...rest] = pages;
+    wbPlaceObject(first, point);
+    let previous = first;
+    rest.forEach((page) => {
+        const center = previous.getCenterPoint();
+        const top = center.y + previous.getScaledHeight() / 2 + gap;
+        page.setPositionByOrigin(new fabric.Point(center.x, top + page.getScaledHeight() / 2), 'center', 'center');
+        page.setCoords();
+        previous = page;
+    });
+    pages.forEach((page) => wbCanvas.add(page));
+    wbCanvas.setActiveObject(pages.length > 1 ? new fabric.ActiveSelection(pages, { canvas: wbCanvas }) : first);
+    wbCanvas.requestRenderAll();
+    whiteboardResetAllMode();
+    whiteboardIsObjectMode(true);
 }
 
 /**
@@ -22676,7 +22680,7 @@ function handleWhiteboardDrop(e) {
             renderImageToCanvas(file, wbGetScenePointFromClient(e.clientX, e.clientY));
             break;
         case fileType === 'application/pdf':
-            renderPdfToCanvas(file);
+            renderPdfToCanvas(file, wbGetScenePointFromClient(e.clientX, e.clientY));
             break;
         default:
             userLog('warning', `Unsupported file type: ${fileType}. Please drop an image or PDF file.`, 6000);
