@@ -186,6 +186,7 @@ describe('whiteboard layout', () => {
             const context = {
                 sizes: 0,
                 wbIsOpen: false,
+                wbIsPinned: false,
                 wbIsBgTransparent: false,
                 isMobileDevice: false,
                 playSound() {},
@@ -201,13 +202,14 @@ describe('whiteboard layout', () => {
             assert.equal(context.sizes, 1);
         });
 
-        function resize(isViewportCustom) {
+        function resize(isViewportCustom, pinnedHost = null) {
             const calls = [];
             const size = { width: 1000, height: 600 };
             const context = {
                 wbIsViewportCustom: isViewportCustom,
                 window: { innerWidth: 1220, innerHeight: 900 },
                 getWhiteboardChromeSize: () => ({ width: 20, height: 80 }),
+                wbGetPinnedHostSize: () => pinnedHost,
                 setWhiteboardSize: () => {},
                 centerWhiteboard: () => {},
                 wbSetViewport: (vpt) => calls.push(['view', vpt]),
@@ -234,6 +236,10 @@ describe('whiteboard layout', () => {
 
         it('keeps fitting the board on resize until the user zooms or pans', () => {
             assert.deepEqual(resize(false).calls, [['fit']]);
+        });
+
+        it('fills the pinned area instead of the viewport when pinned in the video layout', () => {
+            assert.deepEqual(resize(false, { width: 820, height: 500 }).size, { width: 800, height: 420 });
         });
     });
 

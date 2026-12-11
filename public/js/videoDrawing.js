@@ -56,6 +56,9 @@ class VideoDrawingOverlay {
 
         this.resizeObserver = new ResizeObserver(() => this.resize());
         this.resizeObserver.observe(screenWrap);
+        // The frame also changes when the shared window/screen changes resolution mid-share
+        this.handleVideoResize = () => this.resize();
+        video.addEventListener('resize', this.handleVideoResize);
         video.addEventListener('loadedmetadata', () => this.resize(), { once: true });
         this.resize();
         VideoDrawingOverlay.overlays.set(screenOwnerId, this);
@@ -2428,6 +2431,7 @@ class VideoDrawingOverlay {
         this.laserTimers.clear();
         this.laserPointers.clear();
         this.resizeObserver.disconnect();
+        this.video.removeEventListener('resize', this.handleVideoResize);
         document.removeEventListener('keydown', this.handleHistoryKeyDown);
         document.removeEventListener('pointerdown', this.handleToolbarOutsidePointer);
         this.textInput?.remove();

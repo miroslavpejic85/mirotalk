@@ -1039,6 +1039,9 @@ let wbIsViewportCustom = false;
 // Canvas settings saved while Space is held for panning
 let wbSpacePanState = null;
 let wbEditingNoteText = null;
+// Pinned into the video layout (videoPinMediaContainer) instead of floating; wbHome restores it
+let wbIsPinned = false;
+let wbHome = null;
 let isWhiteboardFs = false;
 
 // file transfer
@@ -20469,6 +20472,9 @@ function toggleWhiteboard() {
 
     if (wbIsBgTransparent) setTheme();
 
+    // A pinned board leaves the video layout before closing
+    if (wbIsOpen && wbIsPinned) unpinWhiteboard();
+
     whiteboard.classList.toggle('show');
 
     centerWhiteboard();
@@ -20491,6 +20497,7 @@ function setupWhiteboard() {
     setupWhiteboardDragAndDrop();
     setupWhiteboardResizeListener();
     setupWhiteboardResponsiveActions();
+    setupWhiteboardPin();
 }
 
 /**
@@ -20625,14 +20632,16 @@ function setupWhiteboardCanvas() {
 }
 
 /**
- * Whiteboard: the popup fills the viewport and the canvas fills the popup; the view (zoom/pan) is per user
+ * Whiteboard: the popup fills the viewport (or the pinned area) and the canvas fills the popup;
+ * the view (zoom/pan) is per user
  */
 function setupWhiteboardCanvasSize() {
     // Space around the canvas (padding, border, header), measured so it follows the CSS breakpoints
     const chrome = getWhiteboardChromeSize();
     const margin = 20;
-    const popupWidth = Math.max(chrome.width + 1, window.innerWidth - margin);
-    const popupHeight = Math.max(chrome.height + 1, window.innerHeight - margin);
+    const host = wbGetPinnedHostSize();
+    const popupWidth = Math.max(chrome.width + 1, host ? host.width : window.innerWidth - margin);
+    const popupHeight = Math.max(chrome.height + 1, host ? host.height : window.innerHeight - margin);
     const canvasWidth = Math.floor(popupWidth - chrome.width);
     const canvasHeight = Math.floor(popupHeight - chrome.height);
     const prevWidth = wbCanvas.getWidth();
@@ -20695,6 +20704,89 @@ function centerWhiteboard() {
 function setWhiteboardSize(w, h) {
     setSP('--wb-width', w);
     setSP('--wb-height', h);
+}
+
+/**
+ * Whiteboard pin: content size of the pinned area
+ * @returns {{width: number, height: number}|null} null when the board floats
+ */
+function wbGetPinnedHostSize() {
+    const host = wbIsPinned ? whiteboard.parentElement : null;
+    if (!host) return null;
+    const style = getComputedStyle(host);
+    const px = (value) => parseFloat(value) || 0;
+    return {
+        width: host.clientWidth - px(style.paddingLeft) - px(style.paddingRight),
+        height: host.clientHeight - px(style.paddingTop) - px(style.paddingBottom),
+    };
+}
+
+/**
+ * Whiteboard pin: the board pins like a video tile (pinnedVideoPlayerId 'whiteboard', pin button
+ * 'whiteboard__pin'), so the room's pin logic (switching pins, view modes) moves it in and out of the layout
+ */
+function setupWhiteboardPin() {
+    const pinButton = getId('whiteboard__pin');
+    setTippy(pinButton, 'Toggle pin', 'bottom');
+    pinButton.addEventListener('click', () => (wbIsPinned ? unpinWhiteboard() : pinWhiteboard()));
+
+    let resizeFrame;
+    new ResizeObserver(() => {
+        if (!wbIsPinned) return;
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => wbIsPinned && setupWhiteboardCanvasSize());
+    }).observe(videoPinMediaContainer);
+}
+
+/**
+ * Whiteboard pin: move the board into the pinned area of the video layout
+ */
+function pinWhiteboard() {
+    if (!isPinSoundMuted) playSound('click');
+    if (!wbIsOpen) toggleWhiteboard();
+    // Switch pin: the currently pinned tile goes back to the grid
+    if (isVideoPinned && pinnedVideoPlayerId) {
+        if (typeof restorePinnedVideoToGrid === 'function') restorePinnedVideoToGrid();
+        isVideoPinned = false;
+    }
+    wbHome = { parent: whiteboard.parentNode, next: whiteboard.nextSibling };
+    isVideoPinned = true;
+    toggleVideoPin(participantViewMode.value?.startsWith('speaker-') ? participantViewMode.value : 'speaker-left');
+    videoPinMediaContainer.appendChild(whiteboard);
+    elemDisplay(videoPinMediaContainer, true, 'block');
+    pinnedVideoPlayerId = 'whiteboard';
+    pinnedVideoPinButtonId = 'whiteboard__pin';
+    restorePinnedVideoToGrid = restoreWhiteboardHome;
+    wbIsPinned = true;
+    whiteboard.classList.add('whiteboard-pinned');
+    setWhiteboardControlState(getId('whiteboard__pin'), true);
+    adaptAspectRatio();
+    setupWhiteboardCanvasSize();
+}
+
+/**
+ * Whiteboard pin: back to a floating popup, leaving the video layout
+ */
+function unpinWhiteboard() {
+    if (!isPinSoundMuted) playSound('click');
+    restoreWhiteboardHome();
+    removeVideoPinMediaContainer(null, true);
+    if (!isApplyingParticipantViewMode) setParticipantViewMode('grid', true, false);
+    adaptAspectRatio();
+}
+
+/**
+ * Whiteboard pin: restore the floating popup (still open)
+ */
+function restoreWhiteboardHome() {
+    if (!wbIsPinned) return;
+    wbIsPinned = false;
+    whiteboard.classList.remove('whiteboard-pinned');
+    if (wbHome?.parent) wbHome.parent.insertBefore(whiteboard, wbHome.next);
+    wbHome = null;
+    setWhiteboardControlState(getId('whiteboard__pin'), false);
+    centerWhiteboard();
+    if (wbIsOpen) setupWhiteboardCanvasSize();
 }
 
 /**

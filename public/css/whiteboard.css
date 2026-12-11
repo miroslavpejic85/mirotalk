@@ -73,6 +73,30 @@
     opacity: 0;
 }
 
+/* Pinned into the video layout: fill the pinned area instead of floating over the room */
+#whiteboard.whiteboard-pinned {
+    position: relative !important;
+    top: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    z-index: 1;
+    box-shadow: none;
+}
+
+#whiteboard.whiteboard-pinned .whiteboard-header {
+    cursor: default;
+}
+
+#whiteboard.whiteboard-pinned .whiteboard-bottom-handle,
+#whiteboard.whiteboard-pinned .whiteboard-bottom-left-handle {
+    display: none;
+}
+
 .whiteboard-zoom-controls {
     position: absolute;
     z-index: 101;
@@ -741,7 +765,8 @@
         order: 4;
     }
 
-    .whiteboard-close-button {
+    .whiteboard-close-button,
+    .whiteboard-pin-button {
         order: 5;
     }
 
