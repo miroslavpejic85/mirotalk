@@ -1152,6 +1152,8 @@ app.get('/join/', async (req, res) => {
             return htmlInjector.injectHtml(views.login, res);
         }
     }
+    // No room specified
+    res.redirect('/');
 });
 
 // Join Room by id
