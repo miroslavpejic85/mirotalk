@@ -12,8 +12,14 @@ const client = read('public/js/client.js');
 const swalStyles = read('public/css/client.css');
 const start = client.indexOf('function userLog(');
 const end = client.indexOf('async function playSound(', start);
+const swalScript = new vm.Script(read('public/js/swal.js'));
+const clientScript = new vm.Script(client.slice(start, end));
+const utilsScript = new vm.Script(read('public/js/utils.js'));
 
-describe('SweetAlert notification UX', () => {
+describe('SweetAlert notification UX', function () {
+    // The first JSDOM/VM setup can exceed mocha's 2s default on loaded CI runners.
+    this.timeout(10000);
+
     let dom;
     let clock;
     let context;
@@ -22,6 +28,10 @@ describe('SweetAlert notification UX', () => {
     let popup;
     let close;
     let sound;
+
+    before(() => {
+        new JSDOM('<!doctype html><body></body>').window.close();
+    });
 
     beforeEach(() => {
         dom = new JSDOM('<!doctype html><body><button id="outside">Outside</button></body>');
@@ -56,9 +66,9 @@ describe('SweetAlert notification UX', () => {
             playSound: sound,
             alert: sinon.spy(),
         });
-        vm.runInContext(read('public/js/swal.js'), context);
-        vm.runInContext(client.slice(start, end), context);
-        vm.runInContext(read('public/js/utils.js'), context);
+        swalScript.runInContext(context);
+        clientScript.runInContext(context);
+        utilsScript.runInContext(context);
     });
 
     afterEach(() => {
