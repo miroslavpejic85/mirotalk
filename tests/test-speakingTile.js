@@ -38,6 +38,7 @@ function setup(highlight = true) {
         var myVolumeTimer = null;
         var myPitchBar = getId('myPitchBar');
         var getVolumeColor = () => 'lime';
+        var markPeerSpeaking = () => {};
         ${extractFunction(clientSource, 'handlePeerVolume')}
         ${extractFunction(clientSource, 'handleMyVolume')}
         ${extractFunction(clientSource, 'handleSpeakingTile')}

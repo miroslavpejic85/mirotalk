@@ -37,6 +37,7 @@ function setup(isMobile) {
     const { window } = dom;
     window.eval(`
         var isMobileDevice = ${isMobile};
+        var conferenceProfile = { lockView: false, defaultView: '' };
         var isChatPinned = false;
         var isCaptionPinned = false;
         var isVideoPinned = false;
@@ -122,6 +123,15 @@ describe('Participant view on mobile (P2P)', () => {
         api.setParticipantViewMode('speaker-left', false, false);
         assert.equal(select.value, 'speaker-left');
         assert.equal(select.options.length, 6);
+    });
+
+    it('keeps every participant on the server locked view', () => {
+        const { api, select, window } = setup(false);
+        window.eval(`conferenceProfile = { lockView: true, defaultView: 'speaker-top' };`);
+        api.setParticipantViewMode('grid', false, false);
+        assert.equal(select.value, 'speaker-top');
+        api.setParticipantViewMode('speaker-left', false);
+        assert.equal(select.value, 'speaker-top');
     });
 
     it('plays one click sound for every user-selected view, including speaker-to-speaker switches', () => {

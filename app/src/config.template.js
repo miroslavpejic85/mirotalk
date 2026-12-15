@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.4.12 - Configuration File
+ * MiroTalk P2P v.2.4.20 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -219,6 +219,52 @@ module.exports = {
             url: process.env.TURN_SERVER_URL,
             username: process.env.TURN_SERVER_USERNAME,
             credential: process.env.TURN_SERVER_CREDENTIAL,
+        },
+    },
+
+    // ==========================================
+    // Conference Layout & Media Defaults
+    // ==========================================
+    // Server-wide defaults sent to every participant, useful when participants have little upload
+    // bandwidth (every peer sends its video to every other peer) and for participants on phones.
+    //
+    // Receiving video:
+    // - pauseHiddenVideo     : Ask the sender to stop sending videos you can't see (scrolled away, over the tile
+    //                          limit, hidden) and to send small tiles at a lower resolution. Saves the sender's
+    //                          upload and CPU (default true)
+    //
+    // Layout:
+    // - defaultView          : Participant view for users who never picked one: grid, speaker-top, speaker-bottom,
+    //                          speaker-left, speaker-right, speaker-1:1 ('' = grid)
+    // - lockView             : Force defaultView for everyone and hide the view selector
+    // - dominantSpeakerFocus : In the speaker views, pin whoever is talking
+    //
+    // Per device (desktop / mobile):
+    // - maxVisibleTiles      : Max other participants' cameras on screen, the pinned speaker included (your own
+    //                          tile and screen shares don't count). The rest is collapsed and paused (0 = unlimited)
+    // - videoResolution      : Camera resolution when Video Quality is "Default": qvga (240p), 360p, vga (480p),
+    //                          hd (720p), fhd (1080p)
+    // - videoFps             : Camera frame rate until the user picks one
+    // - opusDtx              : Opus DTX, stop sending audio during silence. Phones lying on a desk far from
+    //                          the speaker can have quiet speech cut, so it's off on mobile by default
+    // - lockVideoQuality     : Hide the Video Quality/FPS selectors so the defaults above can't be changed
+    conference: {
+        pauseHiddenVideo: getEnvBoolean(process.env.VIDEO_PAUSE_HIDDEN, true),
+        defaultView: process.env.LAYOUT_DEFAULT_VIEW || '',
+        lockView: getEnvBoolean(process.env.LAYOUT_LOCK_VIEW),
+        dominantSpeakerFocus: getEnvBoolean(process.env.LAYOUT_DOMINANT_SPEAKER_FOCUS),
+        lockVideoQuality: getEnvBoolean(process.env.LOCK_VIDEO_QUALITY),
+        desktop: {
+            maxVisibleTiles: parseInt(process.env.DESKTOP_MAX_VISIBLE_TILES) || 0,
+            videoResolution: process.env.DESKTOP_VIDEO_RESOLUTION || 'hd',
+            videoFps: parseInt(process.env.DESKTOP_VIDEO_FPS) || 30,
+            opusDtx: getEnvBoolean(process.env.DESKTOP_OPUS_DTX, true),
+        },
+        mobile: {
+            maxVisibleTiles: parseInt(process.env.MOBILE_MAX_VISIBLE_TILES) || 0,
+            videoResolution: process.env.MOBILE_VIDEO_RESOLUTION || 'vga',
+            videoFps: parseInt(process.env.MOBILE_VIDEO_FPS) || 20,
+            opusDtx: getEnvBoolean(process.env.MOBILE_OPUS_DTX),
         },
     },
 

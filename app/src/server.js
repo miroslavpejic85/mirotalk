@@ -42,7 +42,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.12
+ * @version 2.4.20
  *
  */
 
@@ -1261,9 +1261,9 @@ app.post('/login', loginLimiter, (req, res) => {
     }
 });
 
-// UI buttons configuration
+// UI buttons configuration (+ conference layout/media defaults, see config.conference)
 app.get('/buttons', (req, res) => {
-    res.status(200).json({ message: config.buttons ? config.buttons : false });
+    res.status(200).json({ message: config.buttons ? config.buttons : false, conference: config.conference || null });
 });
 
 // UI themes configuration

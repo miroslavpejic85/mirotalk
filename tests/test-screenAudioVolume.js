@@ -51,6 +51,8 @@ describe('screen share audio volume (separate track)', () => {
                 console: { log() {}, info() {}, warn() {}, error() {} },
                 thereArePeerConnections: () => true,
                 handleRtcOffer: sinon.stub().resolves(),
+                applyAllPeerVideoViews: () => {},
+                peerVideoViews: {},
                 getAudioTrack: (s) => s?.getAudioTracks()[0] || null,
                 getVideoTrack: (s) => s?.getVideoTracks()[0] || null,
                 hasAudioTrack: (s) => !!s?.getAudioTracks().length,

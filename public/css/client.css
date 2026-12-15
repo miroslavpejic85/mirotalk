@@ -9338,6 +9338,73 @@ body {
     }
 }
 
+/* Participants collapsed by the server tile limit (MAX_VISIBLE_TILES) */
+.hidden-tiles-badge {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 16px;
+    color: #ffffff;
+    background: rgba(0, 0, 0, 0.6);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.hidden-tiles-badge:hover {
+    background: rgba(0, 0, 0, 0.8);
+}
+
+/* In-room active rooms picker */
+.active-rooms-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+.active-rooms-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+    text-align: left;
+    cursor: pointer;
+}
+
+.active-rooms-item:hover,
+.active-rooms-item:focus-visible {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.active-rooms-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.active-rooms-peers {
+    flex-shrink: 0;
+    opacity: 0.8;
+}
+
+.active-rooms-empty {
+    margin: 0;
+    opacity: 0.8;
+}
+
 /*
 z-index
 6 theme custom picker
@@ -9346,6 +9413,7 @@ z-index
 8 peer name
 9 speech bar
 10 left buttons
+10 hidden tiles badge (+N)
 11 whiteboard
 12 chat emoji
 13 chat peers private msg

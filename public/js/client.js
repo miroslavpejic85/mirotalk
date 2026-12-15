@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.12
+ * @version 2.4.20
  *
  */
 
@@ -157,6 +157,9 @@ const lS = new LocalStorage();
 const localStorageSettings = lS.getObjectLocalStorage('P2P_SETTINGS');
 const lsSettings = { ...lS.P2P_SETTINGS, ...(localStorageSettings || {}) };
 console.log('LOCAL_STORAGE_SETTINGS', lsSettings);
+
+// Server-wide layout/media defaults for this device (config.conference), loaded with /buttons
+let conferenceProfile = resolveConferenceProfile(null, isMobileDevice);
 
 // Check if embedded inside an iFrame
 const isEmbedded = window.self !== window.top;
@@ -2428,8 +2431,16 @@ async function getButtons() {
                 clientButtons: buttons,
             });
         }
+        conferenceProfile = resolveConferenceProfile(response.data.conference, isMobileDevice);
+        console.log('CONFERENCE PROFILE', conferenceProfile);
     } catch (error) {
         console.error('AXIOS GET CONFIG ERROR', error.message);
+    }
+    // The camera opens before the settings are loaded: start it with the server frame rate or the user's choice
+    if (conferenceProfile.lockVideoQuality || !lsSettings.video_fps_user_set) {
+        videoMaxFrameRate = conferenceProfile.videoFps;
+    } else {
+        videoMaxFrameRate = parseInt(videoFpsSelect.options[lsSettings.video_fps]?.value, 10) || videoMaxFrameRate;
     }
 }
 
@@ -4640,6 +4651,10 @@ async function handleAddPeer(config) {
     // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection
     const peerConnection = new RTCPeerConnection({ iceServers: iceServers });
     peerConnections[peer_id] = peerConnection;
+    // New senders get their encodings once negotiated: apply this viewer's video wishes then
+    peerConnection.addEventListener('signalingstatechange', () => {
+        if (peerConnection.signalingState === 'stable') applyPeerVideoView(peer_id);
+    });
 
     allPeers = peers;
     // Ensure extras object exists for every peer to avoid undefined checks later
@@ -5068,6 +5083,10 @@ async function handleRTCDataChannels(peer_id) {
                                 // The volume belongs to the data channel owner, never to a client supplied peer_id
                                 handlePeerVolume({ ...dataMessage, peer_id });
                                 break;
+                            case 'videoView':
+                                // How the channel owner shows my video: never a client supplied peer_id either
+                                handleVideoView(peer_id, dataMessage);
+                                break;
                             case 'editor':
                                 roomEditor?.handleMessage(peer_id, dataMessage);
                                 break;
@@ -5171,7 +5190,11 @@ function handleSessionDescription(config) {
     const { peer_id, session_description } = config;
 
     // https://developer.mozilla.org/en-US/docs/Web/API/RTCSessionDescription
-    const remote_description = new RTCSessionDescription(session_description);
+    // Opus DTX for what I send is set by the usedtx flag of the remote description
+    const remote_description = new RTCSessionDescription({
+        type: session_description.type,
+        sdp: setOpusDtx(session_description.sdp, conferenceProfile.opusDtx),
+    });
 
     const pc = peerConnections[peer_id];
 
@@ -5458,6 +5481,9 @@ function handleRemovePeer(config) {
     scheduleParticipantViewRestore();
 
     roomEditor?.removePeer(peer_id);
+    unobserveVideoVisibility(peer_id);
+    delete peerVideoViews[peer_id];
+    peerLastSpokeAt.delete(peer_id);
 
     delete chatDataChannels[peer_id];
     delete fileDataChannels[peer_id];
@@ -7452,6 +7478,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
 
             // append all elements to videoMediaContainer
             videoMediaContainer.appendChild(remoteVideoWrap);
+            observeVideoVisibility(peer_id, 'video', remoteVideoWrap);
             // attachMediaStream is a part of the adapter.js library
             attachMediaStream(remoteMedia, stream);
             // Explicitly play – required on mobile Safari where autoplay alone is not enough
@@ -7776,6 +7803,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
 
             videoMediaContainer.appendChild(remoteScreenWrap);
             attachMediaStream(remoteScreenMedia, stream);
+            observeVideoVisibility(peer_id, 'screen', remoteScreenWrap);
             const remoteScreenDrawing = VideoDrawingOverlay.getOrCreate(peer_id, remoteScreenWrap, remoteScreenMedia);
             remoteScreenDrawing.bindControls(remoteScreenDrawingBtn);
             handleScreenCameraLayoutBtn(remoteScreenCamLayoutBtn);
@@ -9044,6 +9072,8 @@ function setParticipantViewMode(requestedMode, persist = true, notify = true) {
     // User-initiated change: play one click for every view, silencing the incidental pin/unpin clicks
     if (!notify) return applyParticipantViewMode(requestedMode, persist, notify);
     playSound('click');
+    // The user picked a view: the server default view no longer applies to them
+    lsSettings.participant_view_user_set = true;
     const wasPinSoundMuted = isPinSoundMuted;
     isPinSoundMuted = true;
     try {
@@ -9065,6 +9095,8 @@ function applyParticipantViewMode(requestedMode, persist, notify) {
     ]);
     const migratedMode = legacyModes[requestedMode] || requestedMode;
     let mode = supportedModes.has(migratedMode) ? migratedMode : 'grid';
+    // Server locked layout: everyone stays on the configured view
+    if (conferenceProfile.lockView) mode = conferenceProfile.defaultView;
     if (isMobileDevice && !MOBILE_PARTICIPANT_VIEW_MODES.includes(mode)) mode = 'grid';
     const isSpeakerView = mode.startsWith('speaker-');
 
@@ -9100,6 +9132,262 @@ function applyParticipantViewMode(requestedMode, persist, notify) {
         lS.setSettings(lsSettings);
     }
     if (!isSpeakerView) resizeVideoMedia();
+}
+
+// ####################################################
+// VIEWER-DRIVEN VIDEO (see videoVisibility.js)
+// Each viewer tells the sender, on its own data channel, whether it can see their camera/screen and how big
+// the tile is. The sender then stops or scales that video on this one connection only: in a mesh this saves
+// the sender's upload and encoding CPU, the main reason phones get hot in bigger calls.
+// ####################################################
+
+let videoVisibility = null;
+// Viewer peer_id -> { video: { visible, quality }, screen: { ... } }: how each viewer shows my videos
+const peerVideoViews = {};
+// Wanted height per tile size, 'high' sends the full captured resolution
+const VIDEO_VIEW_HEIGHTS = { video: { low: 180, medium: 360 }, screen: { low: 360, medium: 720 } };
+
+function initVideoVisibility() {
+    if (videoVisibility || !conferenceProfile.pauseHiddenVideo || typeof VideoVisibility === 'undefined') return;
+    videoVisibility = new VideoVisibility({ send: sendVideoView, isForcedVisible: isVideoTileForcedVisible });
+    ['enterpictureinpicture', 'leavepictureinpicture'].forEach((event) =>
+        document.addEventListener(event, () => videoVisibility.refresh(), true)
+    );
+}
+
+function observeVideoVisibility(peerId, media, wrap) {
+    initVideoVisibility();
+    videoVisibility?.observe(`${peerId}|${media}`, wrap);
+}
+
+function unobserveVideoVisibility(peerId, media = null) {
+    (media ? [media] : ['video', 'screen']).forEach((m) => videoVisibility?.unobserve(`${peerId}|${m}`));
+}
+
+async function sendVideoView(key, { visible, quality }) {
+    const [peerId, media] = key.split('|');
+    const channel = chatDataChannels[peerId];
+    // Retried when the channel opens (see createChatDataChannel)
+    if (channel?.readyState !== 'open') throw new Error('Data channel not open');
+    channel.send(JSON.stringify({ type: 'videoView', media, visible, quality }));
+}
+
+// Picture-in-Picture windows show videos outside the page layout, keep them flowing
+function isVideoTileForcedVisible(element) {
+    if (typeof documentPictureInPicture !== 'undefined' && documentPictureInPicture.window) return true;
+    const pipElement = document.pictureInPictureElement;
+    return !!pipElement && !!element?.contains(pipElement);
+}
+
+/**
+ * A viewer told me how they show my camera or screen (the data channel owner is the viewer)
+ * @param {string} viewerId peer_id of the viewer
+ * @param {object} data { media, visible, quality }
+ */
+function handleVideoView(viewerId, data) {
+    const { media, visible, quality } = data || {};
+    if (!['video', 'screen'].includes(media) || typeof visible !== 'boolean') return;
+    if (!['low', 'medium', 'high'].includes(quality)) return;
+    peerVideoViews[viewerId] = { ...peerVideoViews[viewerId], [media]: { visible, quality } };
+    applyPeerVideoView(viewerId);
+}
+
+/**
+ * Apply a viewer's wishes to my video senders on that one connection
+ * @param {string} viewerId peer_id of the viewer
+ */
+async function applyPeerVideoView(viewerId) {
+    const pc = peerConnections[viewerId];
+    const views = peerVideoViews[viewerId];
+    if (!pc || !views) return;
+    const cameraTrack = getVideoTrack(localVideoMediaStream);
+    const screenTrack = getVideoTrack(localScreenMediaStream);
+    for (const sender of pc.getSenders()) {
+        const track = sender.track;
+        if (!track || track.kind !== 'video') continue;
+        const media = track === screenTrack ? 'screen' : track === cameraTrack ? 'video' : null;
+        const view = media ? views[media] : null;
+        if (!view) continue;
+        const params = sender.getParameters();
+        // Not negotiated yet: applied again once the connection is stable
+        if (!params.encodings?.length) continue;
+        const encoding = params.encodings[0];
+        const scale = getVideoViewScale(track, media, view.quality);
+        if (encoding.active === view.visible && (encoding.scaleResolutionDownBy || 1) === scale) continue;
+        encoding.active = view.visible;
+        encoding.scaleResolutionDownBy = scale;
+        try {
+            await sender.setParameters(params);
+        } catch (err) {
+            console.warn('[videoView] setParameters failed', err.message);
+        }
+    }
+}
+
+function getVideoViewScale(track, media, quality) {
+    const target = VIDEO_VIEW_HEIGHTS[media]?.[quality];
+    const height = track.getSettings?.().height || 0;
+    if (!target || !height) return 1;
+    return Math.max(1, Math.round((height / target) * 100) / 100);
+}
+
+// My camera/screen track changed (new resolution, new sender): apply every viewer's wishes again
+function applyAllPeerVideoViews() {
+    Object.keys(peerVideoViews).forEach((viewerId) => applyPeerVideoView(viewerId));
+}
+
+// ####################################################
+// MAX VISIBLE TILES (conferenceProfile.maxVisibleTiles)
+// Remote cameras over the limit are collapsed into a "+N" badge: cameras on first, then recent speakers,
+// then join order. Collapsed tiles are hidden, so their senders stop sending them to me.
+// ####################################################
+
+const peerLastSpokeAt = new Map();
+let lastTilesLimitRefresh = 0;
+
+/**
+ * Apply the tile limit to the grid
+ * @returns {boolean} true if a tile was collapsed or restored
+ */
+function applyMaxVisibleTiles() {
+    const max = conferenceProfile.maxVisibleTiles;
+    if (!max || isHideALLVideosActive) return false;
+
+    const isRemoteCamera = (el) => el.id.endsWith('_videoWrap') && el.id !== 'myVideoWrap';
+    const peerIdOf = (el) => el.id.slice(0, -'_videoWrap'.length);
+    const wraps = [...videoMediaContainer.children].filter(isRemoteCamera);
+    const candidates = wraps.filter((el) => el.dataset.overLimit === 'true' || el.style.display !== 'none');
+    const cameraOn = (el) =>
+        (el.dataset.cameraOff ? el.dataset.cameraOff === 'false' : !!allPeers[peerIdOf(el)]?.peer_video_status) ? 1 : 0;
+    const lastSpokeAt = (el) => peerLastSpokeAt.get(peerIdOf(el)) || 0;
+    const ranked = candidates
+        .map((el, index) => ({ el, index }))
+        .sort((a, b) => cameraOn(b.el) - cameraOn(a.el) || lastSpokeAt(b.el) - lastSpokeAt(a.el) || a.index - b.index);
+
+    // A pinned remote speaker (speaker views) is on screen too, so it takes one of the slots
+    const pinnedRemote = [...videoPinMediaContainer.children].filter(isRemoteCamera).length;
+    const overLimit = new Set(ranked.slice(Math.max(max - pinnedRemote, 0)).map(({ el }) => el));
+
+    let changed = false;
+    // A collapsed tile moved out of the grid (pinned as speaker) must show again
+    document.querySelectorAll('[data-over-limit="true"]').forEach((el) => {
+        if (el.parentElement === videoMediaContainer) return;
+        delete el.dataset.overLimit;
+        el.style.display = 'block';
+        changed = true;
+    });
+    wraps.forEach((el) => {
+        if (overLimit.has(el)) {
+            el.dataset.overLimit = 'true';
+            if (el.style.display !== 'none') {
+                el.style.display = 'none';
+                changed = true;
+            }
+        } else if (el.dataset.overLimit === 'true') {
+            delete el.dataset.overLimit;
+            el.style.display = 'block';
+            changed = true;
+        }
+    });
+    updateHiddenTilesBadge(overLimit.size);
+    return changed;
+}
+
+function refreshTilesLimit() {
+    if (applyMaxVisibleTiles()) resizeVideoMedia();
+}
+
+function updateHiddenTilesBadge(count) {
+    let badge = getId('hiddenTilesBadge');
+    if (!count) return badge?.remove();
+    if (!badge) {
+        badge = document.createElement('button');
+        badge.id = 'hiddenTilesBadge';
+        badge.type = 'button';
+        badge.className = 'hidden-tiles-badge';
+        badge.title = window.i18n?.t('More participants', 'tooltips') || 'More participants';
+        badge.onclick = () => participantsBtn?.click();
+        document.body.appendChild(badge);
+    }
+    badge.innerHTML = `<i class="fas fa-users"></i> +${count}`;
+}
+
+/**
+ * A remote peer is talking: keep their tile in view and follow them in the speaker views
+ * @param {string} peerId
+ */
+function markPeerSpeaking(peerId) {
+    peerLastSpokeAt.set(peerId, Date.now());
+    const wrap = getId(peerId + '_videoWrap');
+    // A collapsed participant started speaking: bring their tile back (throttled)
+    if (
+        conferenceProfile.maxVisibleTiles &&
+        wrap?.dataset.overLimit === 'true' &&
+        Date.now() - lastTilesLimitRefresh >= 1000
+    ) {
+        lastTilesLimitRefresh = Date.now();
+        refreshTilesLimit();
+    }
+    handleSpeakerFocus(peerId);
+}
+
+// ####################################################
+// DOMINANT SPEAKER FOCUS (conferenceProfile.dominantSpeakerFocus)
+// In the speaker views, pin whoever keeps talking for a moment (no server-side active speaker in a mesh)
+// ####################################################
+
+const speakerFocus = { candidate: null, since: 0, lastHeard: 0, lastSwitch: 0 };
+
+function handleSpeakerFocus(peerId) {
+    if (!conferenceProfile.dominantSpeakerFocus || !participantViewMode.value.startsWith('speaker-')) return;
+    const now = Date.now();
+    if (speakerFocus.candidate !== peerId || now - speakerFocus.lastHeard > 700) {
+        speakerFocus.candidate = peerId;
+        speakerFocus.since = now;
+    }
+    speakerFocus.lastHeard = now;
+    // Talking for a second and no switch in the last seconds: short sounds don't flip the speaker
+    if (now - speakerFocus.since < 1000 || now - speakerFocus.lastSwitch < 3000) return;
+    if (pinnedVideoPlayerId === peerId + '___video') return;
+    // A pinned screen share or whiteboard stays the shared focus
+    if (pinnedVideoPlayerId === 'whiteboard' || String(pinnedVideoPlayerId).endsWith('___screen')) return;
+    const pinButton = getId(peerId + '_pinUnpin');
+    if (!pinButton) return;
+    speakerFocus.lastSwitch = now;
+    // Automatic switches must not play the pin/unpin click sound or fall back to the grid
+    const wasPinSoundMuted = isPinSoundMuted;
+    isPinSoundMuted = true;
+    isApplyingParticipantViewMode = true;
+    try {
+        pinButton.click();
+        toggleVideoPin(participantViewMode.value);
+    } finally {
+        isApplyingParticipantViewMode = false;
+        isPinSoundMuted = wasPinSoundMuted;
+    }
+}
+
+// ####################################################
+// OPUS DTX (conferenceProfile.opusDtx)
+// ####################################################
+
+/**
+ * The Opus encoder follows the usedtx flag of the remote description: set it for what I send
+ * @param {string} sdp remote session description
+ * @param {boolean} enabled
+ * @returns {string} sdp
+ */
+function setOpusDtx(sdp, enabled) {
+    const match = typeof sdp === 'string' ? sdp.match(/a=rtpmap:(\d+) opus\/48000/i) : null;
+    if (!match) return sdp;
+    return sdp.replace(new RegExp(`(a=fmtp:${match[1]} )([^\\r\\n]*)`), (line, prefix, params) => {
+        const list = params
+            .split(';')
+            .map((p) => p.trim())
+            .filter((p) => p && !p.startsWith('usedtx='));
+        if (enabled) list.push('usedtx=1');
+        return prefix + list.join(';');
+    });
 }
 
 /**
@@ -12765,6 +13053,7 @@ function setupMySettings() {
         videoMaxFrameRate = parseInt(videoFpsSelect.value, 10);
         setLocalMaxFps(videoMaxFrameRate);
         lsSettings.video_fps = e.currentTarget.selectedIndex;
+        lsSettings.video_fps_user_set = true;
         lS.setSettings(lsSettings);
     });
     // select screen fps
@@ -13145,11 +13434,21 @@ function loadSettingsFromLocalStorage() {
     screenFpsSelect.selectedIndex = lsSettings.screen_fps;
     screenQualitySelect.selectedIndex = Number.isInteger(lsSettings.screen_quality) ? lsSettings.screen_quality : 0;
     videoFpsSelect.selectedIndex = lsSettings.video_fps;
+    // Until the user picks a frame rate the server default applies (shown when it is one of the options)
+    const useServerFps = conferenceProfile.lockVideoQuality || !lsSettings.video_fps_user_set;
+    if (useServerFps) videoFpsSelect.value = String(conferenceProfile.videoFps);
+    if (videoFpsSelect.selectedIndex < 0) videoFpsSelect.selectedIndex = lsSettings.video_fps;
+    if (conferenceProfile.lockVideoQuality) {
+        videoQualitySelect.value = 'default';
+        [videoQualitySelect.closest('.settings-field'), videoFpsDiv].forEach(
+            (field) => field && elemDisplay(field, false)
+        );
+    }
     screenFpsSelectedIndex = screenFpsSelect.selectedIndex;
     screenQualitySelectedIndex = screenQualitySelect.selectedIndex;
     videoFpsSelectedIndex = videoFpsSelect.selectedIndex;
     screenMaxFrameRate = parseInt(getSelectedIndexValue(screenFpsSelect), 10);
-    videoMaxFrameRate = parseInt(getSelectedIndexValue(videoFpsSelect), 10);
+    videoMaxFrameRate = useServerFps ? conferenceProfile.videoFps : parseInt(getSelectedIndexValue(videoFpsSelect), 10);
     notifyBySound = lsSettings.sounds;
     isKeepButtonsVisible = lsSettings.keep_buttons_visible;
     isAudioPitchBar = lsSettings.pitch_bar;
@@ -13176,7 +13475,16 @@ function loadSettingsFromLocalStorage() {
     btnsBarSelect.selectedIndex = lsSettings.buttons_bar;
     pinVideoPositionSelect.selectedIndex = lsSettings.pin_grid;
     if (isMobileDevice) removeUnsupportedMobileParticipantViews();
-    participantViewMode.value = lsSettings.participant_view || 'grid';
+    const useDefaultView =
+        conferenceProfile.defaultView && (conferenceProfile.lockView || !lsSettings.participant_view_user_set);
+    participantViewMode.value = useDefaultView ? conferenceProfile.defaultView : lsSettings.participant_view || 'grid';
+    // Restores after unpins (speaker left, screen share stopped...) follow the effective view
+    if (useDefaultView) lsSettings.participant_view = conferenceProfile.defaultView;
+    if (conferenceProfile.lockView) {
+        participantViewMode.disabled = true;
+        pinVideoPositionSelect.disabled = true;
+        elemDisplay(participantViewDropdown, false);
+    }
     BtnAspectRatio.value = String(lsSettings.video_aspect_ratio || 0);
     if (isMobileDevice) screenCamLayoutSelect.querySelector('option[value="split"]')?.remove();
     ScreenCameraLayout.setSnapToCorners(isMobileDevice);
@@ -13281,6 +13589,7 @@ function getAudioVideoConstraints() {
 function getResolutionMap() {
     return {
         qvga: [320, 240],
+        '360p': [640, 360],
         vga: [640, 480],
         hd: [1280, 720],
         fhd: [1920, 1080],
@@ -13301,9 +13610,8 @@ function getVideoConstraints(videoQuality) {
 
     const resolutionMap = getResolutionMap();
 
-    // Default HD
-    let width = 1280;
-    let height = 720;
+    // Default from the server (HD on desktop, a lighter profile on mobile)
+    let [width, height] = resolutionMap[conferenceProfile.videoResolution] || [1280, 720];
 
     if (videoQuality === 'default') {
         // Default 4k
@@ -14826,6 +15134,10 @@ async function refreshMyStreamToPeers(stream, localAudioTrackChange = false, isC
             }
         }
     }
+    // The camera/screen track may have a new resolution: rescale what each viewer receives.
+    // A finished screen share forgets the old views, the next share starts at full quality.
+    if (!screenTrack) Object.values(peerVideoViews).forEach((views) => delete views.screen);
+    applyAllPeerVideoViews();
 }
 
 /**
@@ -15514,6 +15826,8 @@ function createChatDataChannel(peer_id) {
     chatDataChannels[peer_id].onopen = (event) => {
         console.log('chatDataChannels created', event);
         roomEditor?.onPeerChannelOpen(peer_id);
+        // Video views that couldn't be sent before the channel was open
+        videoVisibility?.refresh();
     };
 }
 
@@ -19270,6 +19584,8 @@ function setPeerVideoStatus(peer_id, status) {
 
     // Camera-on tiles come first in the mobile pinned strip (see .pinned-strip in videoGrid.css)
     if (peerVideoWrap) peerVideoWrap.dataset.cameraOff = status ? 'false' : 'true';
+    // ...and keep their place when the server limits how many tiles are shown
+    refreshTilesLimit();
 
     if (status) {
         displayElements([
@@ -19750,6 +20066,7 @@ function handleScreenStop(peer_id, peer_use_video) {
 
     // Remove dedicated remote screen tile if present
     if (remoteScreenWrap) {
+        unobserveVideoVisibility(peer_id, 'screen');
         VideoDrawingOverlay.destroyById(peer_id);
         ScreenCameraLayout.release(remoteScreenWrap, videoMediaContainer);
         remoteScreenWrap.remove();
@@ -19952,10 +20269,74 @@ function ejectEveryone() {
 }
 
 /**
- * Get active rooms from the server
+ * In-room list of the active rooms: switching happens in this tab, like breakout rooms
  */
-function getActiveRooms() {
-    openURL('/activeRooms', true);
+async function getActiveRooms() {
+    let rooms;
+    try {
+        const { data } = await axios.get('/api/v1/activeRooms', { timeout: 5000 });
+        rooms = (data?.activeRooms || []).filter((room) => room?.id && room.id !== roomId);
+    } catch (error) {
+        console.warn('Active rooms', error?.response?.data?.error || error.message);
+        return toastMessage('warning', 'Unable to load the active rooms');
+    }
+
+    const list = document.createElement('div');
+    list.className = 'active-rooms-list';
+    if (!rooms.length) {
+        const empty = document.createElement('p');
+        empty.className = 'active-rooms-empty';
+        empty.textContent = window.i18n?.t('No other active rooms', 'labels') || 'No other active rooms';
+        list.appendChild(empty);
+    }
+    rooms.forEach((room) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'active-rooms-item';
+        const name = document.createElement('span');
+        name.className = 'active-rooms-name';
+        name.textContent = room.name || room.id;
+        const peers = document.createElement('span');
+        peers.className = 'active-rooms-peers';
+        peers.innerHTML = '<i class="fas fa-users"></i>';
+        peers.append(` ${Number(room.peers) || 0}`);
+        item.append(name, peers);
+        item.onclick = () => switchToRoom(room.id);
+        list.appendChild(item);
+    });
+
+    playSound('newMessage');
+    Swal.fire({
+        background: swBg,
+        position: 'center',
+        title: 'Active rooms',
+        html: list,
+        showConfirmButton: false,
+        showCloseButton: true,
+        customClass: { popup: 'active-rooms-swal' },
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+    });
+}
+
+/**
+ * Leave this room and join another one in the same tab, keeping name and audio/video state
+ * @param {string} targetRoom room id
+ */
+async function switchToRoom(targetRoom) {
+    if (!targetRoom || targetRoom === roomId || isLeavingRoom) return;
+    const result = await Swal.fire({
+        background: swBg,
+        position: 'center',
+        title: 'Leave this room and join the selected one?',
+        showDenyButton: true,
+        confirmButtonText: 'Join',
+        denyButtonText: 'Stay',
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+    });
+    if (!result.isConfirmed) return;
+    exitRoom(getBreakoutRoomURL(targetRoom));
 }
 
 /**
@@ -24447,7 +24828,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.12',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.20',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
@@ -24731,6 +25112,7 @@ function handlePeerVolume(data) {
 
     const audioColorTmp = getVolumeColor(volume);
 
+    markPeerSpeaking(peer_id);
     if (isSpeakingHighlight) handleSpeakingTile(peer_id + '_videoWrap');
     handleSpeakingParticipant(peer_id);
 

@@ -61,11 +61,14 @@ function Area(Increment, Count, Width, Height, Margin = 10) {
 function resizeVideoMedia() {
     if (isHideALLVideosActive) return;
 
+    // Server tile limit (client.js): collapsed tiles don't take a place in the grid
+    if (typeof applyMaxVisibleTiles === 'function') applyMaxVisibleTiles();
+
     const videoMediaContainer = getId('videoMediaContainer');
     // Include both Camera and Screen tiles in layout sizing
     const Cameras = getEcN('Camera');
     const Screens = getEcN('Screen');
-    const Tiles = [...Cameras, ...Screens];
+    const Tiles = [...Cameras, ...Screens].filter((tile) => tile.dataset.overLimit !== 'true');
 
     const Margin = 5;
     let Width = videoMediaContainer.offsetWidth - Margin * 2;

@@ -113,7 +113,7 @@ function renderRooms(rooms) {
                         <span class="dot"></span>
                         ${peers} ${peers === 1 ? 'peer' : 'peers'} connected
                     </div>
-                    <a href="${join}" class="join-btn" target="_blank" rel="noopener noreferrer">
+                    <a href="${join}" class="join-btn">
                         <i class="fa-solid fa-arrow-right-to-bracket"></i> Join
                     </a>
                 </div>
