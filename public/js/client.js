@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.11
+ * @version 2.4.12
  *
  */
 
@@ -2304,6 +2304,8 @@ function handleButtonsRule() {
         { element: mySettingsBtn, display: buttons.main.showMySettingsBtn },
         { element: aboutBtn, display: buttons.main.showAboutBtn },
     ]);
+    // Compact screens hide swap camera / screen share from the bar only when the extra menu can host them
+    bottomButtons.classList.toggle('has-toolbar-overflow', showExtraBtn);
 
     // Chat buttons
     displayElements([
@@ -9469,6 +9471,7 @@ function manageButtons() {
     setDocumentPiPBtn();
     setMySettingsBtn();
     setMySettingsExtraBtns();
+    setToolbarOverflow();
     setAboutBtn();
 
     // Buttons bottom
@@ -12442,6 +12445,44 @@ function setMySettingsExtraBtns() {
             });
         }
     }
+}
+
+/**
+ * Compact screens (keep in sync with the toolbar media query in client.css): swap camera and screen share
+ * leave the bottom bar so it fits one row, and labeled stand-ins in the settings extra menu mirror them.
+ */
+function setToolbarOverflow() {
+    const swapCameraMenuBtn = getId('swapCameraMenuBtn');
+    const screenShareMenuBtn = getId('screenShareMenuBtn');
+    const screenStopMenuBtn = getId('screenStopMenuBtn');
+    if (!swapCameraMenuBtn || !screenShareMenuBtn || !screenStopMenuBtn) return;
+
+    const isShown = (btn) => btn.style.display !== 'none';
+    const isSharing = () => screenShareBtn.classList.contains('fa-stop-circle');
+
+    const sync = () => {
+        elemDisplay(swapCameraMenuBtn, isShown(swapCameraBtn), 'flex');
+        elemDisplay(screenShareMenuBtn, isShown(screenShareBtn) && !isSharing(), 'flex');
+        elemDisplay(screenStopMenuBtn, isShown(screenShareBtn) && isSharing(), 'flex');
+        updateSettingsExtraGroups();
+    };
+
+    const proxy = (menuBtn, target) => {
+        menuBtn.addEventListener('click', () => {
+            settingsExtraMenu.classList.remove('show');
+            settingsExtraMenu.classList.add('hidden');
+            target.click();
+        });
+    };
+    proxy(swapCameraMenuBtn, swapCameraBtn);
+    proxy(screenShareMenuBtn, screenShareBtn);
+    proxy(screenStopMenuBtn, screenShareBtn);
+
+    const observer = new MutationObserver(sync);
+    [swapCameraBtn, screenShareBtn].forEach((btn) => {
+        observer.observe(btn, { attributes: true, attributeFilter: ['class', 'style'] });
+    });
+    sync();
 }
 
 function updateSettingsExtraGroups() {
@@ -24406,7 +24447,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.11',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.12',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {

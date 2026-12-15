@@ -4838,12 +4838,18 @@ button {
     #mySettings {
         width: calc(100vw - 18px);
     }
+    /* Compact bar: swap camera / screen share move to the settings extra menu (setToolbarOverflow in client.js)
+       so the controls stay on one row, like Google Meet on phones. */
+    #bottomButtons.has-toolbar-overflow > #swapCameraBtn,
+    #bottomButtons.has-toolbar-overflow > #screenShareBtn {
+        display: none !important;
+    }
     #bottomButtons {
         gap: 0.3rem;
         padding: 3px;
         border-radius: 14px;
     }
-    /* Wrap onto a second row instead of squeezing buttons or pushing Leave off-screen. */
+    /* Fallback only: wrap onto a second row instead of squeezing buttons or pushing Leave off-screen. */
     #bottomButtons:not([data-position='vertical']) {
         flex-wrap: wrap;
         width: max-content;
@@ -4877,6 +4883,13 @@ button {
     #bottomButtons {
         gap: 0.15rem;
         padding: 2px;
+    }
+}
+
+/* Settings extra menu stand-ins for toolbar buttons: compact screens only. */
+@media screen and (min-width: 501px) {
+    #settingsExtraMenu .toolbar-overflow-item {
+        display: none !important;
     }
 }
 
