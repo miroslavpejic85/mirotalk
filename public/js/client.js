@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.10
+ * @version 2.4.11
  *
  */
 
@@ -3817,8 +3817,8 @@ async function changeInitCamera(deviceId) {
     const initVideoLoader = getId('initVideoLoader');
     if (initVideoLoader) initVideoLoader.style.display = '';
 
-    // Stop media tracks to avoid issue on mobile
-    if (initStream) {
+    // Stop media tracks to avoid issue on mobile (a pre-join screen share owns initStream: keep it)
+    if (initStream && !isScreenStreaming) {
         await stopTracks(initStream);
     }
     if (localVideoMediaStream) {
@@ -3862,15 +3862,18 @@ async function changeInitCamera(deviceId) {
             camera = detectCameraFacingMode(camStream);
             console.log('Detect Camera facing mode', camera);
             camStream = await prepareCameraBackground(camStream);
-            // We going to update init video stream
-            initVideo.srcObject = camStream;
-            // Hide the CSS loader overlay once camera stream is attached
-            const initVideoLoader = getId('initVideoLoader');
-            if (initVideoLoader) initVideoLoader.style.display = 'none';
-            initStream = camStream;
-            const initVideoTrack = getVideoTrack(initStream);
-            if (initVideoTrack) {
-                console.log('Success attached init video stream', initVideoTrack.getSettings());
+            // Screen sharing started while the camera was still opening (slow on mobile): keep its preview
+            if (!isScreenStreaming) {
+                // We going to update init video stream
+                initVideo.srcObject = camStream;
+                // Hide the CSS loader overlay once camera stream is attached
+                const initVideoLoader = getId('initVideoLoader');
+                if (initVideoLoader) initVideoLoader.style.display = 'none';
+                initStream = camStream;
+                const initVideoTrack = getVideoTrack(initStream);
+                if (initVideoTrack) {
+                    console.log('Success attached init video stream', initVideoTrack.getSettings());
+                }
             }
             // We going to update also the local video stream
             myVideo.srcObject = camStream;
@@ -9620,11 +9623,7 @@ function setSwapCameraBtn() {
  * Check if i can share the screen, if yes show button else hide it
  */
 function setScreenShareBtn() {
-    if (
-        !isMobileDevice &&
-        (navigator.getDisplayMedia || navigator.mediaDevices.getDisplayMedia) &&
-        buttons.main.showScreenBtn
-    ) {
+    if ((navigator.getDisplayMedia || navigator.mediaDevices.getDisplayMedia) && buttons.main.showScreenBtn) {
         isScreenSharingSupported = true;
         initScreenShareBtn.addEventListener('click', async (e) => {
             await toggleScreenSharing(true);
@@ -24407,7 +24406,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.10',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.11',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
