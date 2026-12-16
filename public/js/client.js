@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.23
+ * @version 2.4.24
  *
  */
 
@@ -145,6 +145,8 @@ const isTabletDevice = deviceType === 'tablet';
 const isIPadDevice = parserResult.device.model?.toLowerCase() === 'ipad';
 const isDesktopDevice = deviceType === 'desktop';
 const osName = parserResult.os.name;
+// UAParser: every iOS/iPadOS browser is WebKit, and an iPad in desktop mode is still detected as iPad
+const isIOSDevice = osName === 'iOS' || isIPadDevice;
 const osVersion = parserResult.os.version;
 const browserName = parserResult.browser.name;
 const browserVersion = parserResult.browser.version;
@@ -827,6 +829,7 @@ let noiseSuppressionRequest = 0;
 let noiseSuppressionConstraints = Promise.resolve();
 let noiseSuppressionSwitchRequest = 0;
 let microphoneRequest = 0;
+let isMicReleasedOnMute = false;
 let peerScreenMediaElements = {}; // keep track of our peer <video> tags, indexed by peer_id_screen
 let peerVideoMediaElements = {}; // keep track of our peer <video> tags, indexed by peer_id_video
 let peerAudioMediaElements = {}; // keep track of our peer <audio> tags, indexed by peer_id_audio
@@ -4007,6 +4010,8 @@ async function changeLocalCamera(deviceId) {
  * @param {string} deviceId
  */
 async function changeLocalMicrophone(deviceId) {
+    // A muted mic released on iOS stays released: the selected device is captured on unmute
+    if (isMicReleasedOnMute && !myAudioStatus) return;
     const request = ++microphoneRequest;
     // If noise suppression is active, localAudioMediaStream may be the processed stream.
     // Stop the RNNoise pipeline first and stop the *original* microphone tracks.
@@ -14342,13 +14347,7 @@ function handleAudio(e, init, force = null, playStatusSound = true) {
 
     myAudioStatus = audioStatus;
 
-    // Safely enable/disable audio track
-    const audioTrack = getAudioTrack(localAudioMediaStream);
-    if (audioTrack) {
-        audioTrack.enabled = audioStatus;
-    } else {
-        console.warn('[handleAudio] No audio track found');
-    }
+    if (!setMicrophoneEnabled(audioStatus)) console.warn('[handleAudio] No audio track found');
 
     // Update button classes
     if (force != null) {
@@ -14370,6 +14369,58 @@ function handleAudio(e, init, force = null, playStatusSound = true) {
 
     // Screen reader announcement
     screenReaderAccessibility.announceMessage(audioStatus ? 'Microphone on' : 'Microphone off');
+}
+
+/**
+ * iOS keeps the voice-processing audio session while the mic is captured, even with its track disabled:
+ * all other playback (e.g. shared media by URL) gets attenuated, and ducked further whenever the user speaks.
+ * So on iOS a mute releases the mic, and unmute captures it again. Push-to-talk keeps it for an instant resume.
+ * Call after myAudioStatus is updated.
+ * @param {boolean} enabled
+ * @returns {boolean} false if there is no microphone to enable/disable
+ */
+function setMicrophoneEnabled(enabled) {
+    const audioTrack = getAudioTrack(localAudioMediaStream);
+    const isMicHeld = audioTrack?.readyState === 'live' || isMicReleasedOnMute; // incl. a re-capture in progress
+    if (!enabled && isIOSDevice && !isPushToTalkActive && isMicHeld) {
+        releaseMicrophone();
+    } else if (enabled && isMicReleasedOnMute) {
+        recaptureMicrophone().catch((err) => console.error('[Microphone] Re-capture on unmute failed', err));
+    } else if (audioTrack) {
+        audioTrack.enabled = enabled;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Stop the microphone capture. The peers' audio senders keep the ended track, so unmute is a plain replaceTrack.
+ */
+function releaseMicrophone() {
+    // Also cancels a microphone capture still in progress
+    microphoneRequest++;
+    const micStream = noiseProcessor?.originalStream || noiseProcessor?.mediaStream || localAudioMediaStream;
+    stopNoiseSuppressionPipeline();
+    stopAudioTracks(micStream);
+    if (localAudioMediaStream !== micStream) stopAudioTracks(localAudioMediaStream);
+    isMicReleasedOnMute = true;
+    console.log('[Microphone] Released on mute');
+}
+
+/**
+ * Capture the microphone released on mute again and send it to the peers
+ */
+async function recaptureMicrophone() {
+    await changeLocalMicrophone(audioInputSelect.value);
+    if (!myAudioStatus || !isMicReleasedOnMute) return;
+    if (getAudioTrack(localAudioMediaStream)?.readyState === 'live') {
+        isMicReleasedOnMute = false;
+        console.log('[Microphone] Re-captured on unmute');
+        return;
+    }
+    // No microphone could be captured (denied, busy): show it as off again
+    handleAudio(audioBtn, false, false);
 }
 
 /**
@@ -20114,13 +20165,8 @@ function confirmScreenOn(config) {
  */
 function setMyAudioOff(peer_name) {
     if (myAudioStatus === false || !useAudio) return;
-    const audioTrack = getAudioTrack(localAudioMediaStream);
-    if (audioTrack) {
-        audioTrack.enabled = false;
-        myAudioStatus = audioTrack.enabled;
-    } else {
-        myAudioStatus = false;
-    }
+    myAudioStatus = false;
+    setMicrophoneEnabled(false);
     audioBtn.className = className.audioOff;
     setMyAudioStatus(myAudioStatus);
     userLog('toast', `${icons.user} ${peer_name} \n has disabled your audio`, 'top', 6000);
@@ -20133,13 +20179,8 @@ function setMyAudioOff(peer_name) {
  */
 function setMyAudioOn(peer_name) {
     if (myAudioStatus === true || !useAudio) return;
-    const audioTrack = getAudioTrack(localAudioMediaStream);
-    if (audioTrack) {
-        audioTrack.enabled = true;
-        myAudioStatus = audioTrack.enabled;
-    } else {
-        myAudioStatus = false;
-    }
+    myAudioStatus = true;
+    if (!setMicrophoneEnabled(true)) myAudioStatus = false;
     audioBtn.className = className.audioOn;
     setMyAudioStatus(myAudioStatus);
     userLog('toast', `${icons.user} ${peer_name} \n has enabled your audio`, 'top', 6000);
@@ -24866,7 +24907,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.23',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.24',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {

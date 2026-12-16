@@ -373,6 +373,10 @@ describe('RNNoise client lifecycle', () => {
             noiseSuppressionConstraints: Promise.resolve(),
             noiseSuppressionSwitchRequest: 0,
             microphoneRequest: 0,
+            isMicReleasedOnMute: false,
+            isIOSDevice: false,
+            isPushToTalkActive: false,
+            audioInputSelect: { value: 'microphone' },
             isRNNoiseSupported: true,
             localAudioMediaStream: rawStream,
             myAudioStatus: false,
@@ -417,6 +421,9 @@ describe('RNNoise client lifecycle', () => {
             'applyNoiseSuppressionDefault',
             'syncNoiseSuppressionUI',
             'handleAudio',
+            'setMicrophoneEnabled',
+            'releaseMicrophone',
+            'recaptureMicrophone',
             'changeLocalMicrophone',
             'stopAudioTracks',
             'getStreamDeviceId',
@@ -438,6 +445,64 @@ describe('RNNoise client lifecycle', () => {
         assert.equal(rawTrack.enabled, true);
         assert.equal(output.getAudioTracks()[0].enabled, true);
         sinon.assert.calledOnceWithExactly(context.noiseProcessor.setNoiseSuppression, true);
+    });
+
+    it('releases the microphone on mute on iOS and captures it again on unmute', async () => {
+        context.buttons.settings.customNoiseSuppression = false;
+        context.isIOSDevice = true;
+        context.myAudioStatus = true;
+        rawTrack.enabled = true;
+        rawTrack.stop = sinon.spy(() => {
+            rawTrack.readyState = 'ended';
+        });
+        context.handleAudio({}, false, false, false);
+        assert.equal(rawTrack.stop.callCount, 1);
+        assert.equal(context.isMicReleasedOnMute, true);
+        // A microphone change while muted must not capture it again
+        await context.changeLocalMicrophone('other-microphone');
+        sinon.assert.notCalled(context.navigator.mediaDevices.getUserMedia);
+
+        const microphone = stream();
+        context.navigator.mediaDevices.getUserMedia.resolves(microphone);
+        context.handleAudio({}, false, true, false);
+        for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(context.localAudioMediaStream, microphone);
+        assert.equal(microphone.getAudioTracks()[0].enabled, true);
+        assert.equal(context.isMicReleasedOnMute, false);
+        sinon.assert.calledOnceWithExactly(context.refreshMyStreamToPeers, microphone, true);
+    });
+
+    it('cancels the microphone re-capture when muted again on iOS', async () => {
+        context.buttons.settings.customNoiseSuppression = false;
+        context.isIOSDevice = true;
+        context.myAudioStatus = true;
+        context.handleAudio({}, false, false, false);
+        let finishCapture;
+        context.navigator.mediaDevices.getUserMedia.callsFake(
+            () =>
+                new Promise((resolve) => {
+                    finishCapture = resolve;
+                })
+        );
+        context.handleAudio({}, false, true, false);
+        await new Promise((resolve) => setImmediate(resolve));
+        context.handleAudio({}, false, false, false);
+        const lateMicrophone = stream();
+        finishCapture(lateMicrophone);
+        for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(lateMicrophone.getAudioTracks()[0].stop.callCount, 1);
+        assert.equal(context.isMicReleasedOnMute, true);
+        sinon.assert.notCalled(context.refreshMyStreamToPeers);
+    });
+
+    it('keeps the microphone captured on mute with push-to-talk on iOS', () => {
+        context.isIOSDevice = true;
+        context.isPushToTalkActive = true;
+        context.myAudioStatus = true;
+        rawTrack.enabled = true;
+        context.handleAudio({}, false, false, false);
+        sinon.assert.notCalled(rawTrack.stop);
+        assert.equal(rawTrack.enabled, false);
     });
 
     it('restores a correctly muted raw microphone on disable', async () => {

@@ -350,6 +350,9 @@ describe('mobile screen wake lock', () => {
             className: { audioOn: 'audio-on', audioOff: 'audio-off', videoOff: 'video-off' },
             icons: { user: '' },
             getAudioTrack: () => ({ enabled: true }),
+            isIOSDevice: false,
+            isPushToTalkActive: false,
+            isMicReleasedOnMute: false,
             getVideoTrack: () => ({ enabled: true }),
             getId: () => null,
             setMediaButtonsClass() {},
@@ -365,6 +368,7 @@ describe('mobile screen wake lock', () => {
         });
         for (const name of [
             'handleAudio',
+            'setMicrophoneEnabled',
             'handleVideo',
             'setMyAudioStatus',
             'setMyVideoStatus',
