@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.4.22 - Configuration File
+ * MiroTalk P2P v.2.4.23 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -143,6 +143,8 @@ module.exports = {
         createRoomTokenMaxRequests: parseInt(process.env.CREATE_ROOM_TOKEN_RATE_LIMIT_MAX) || 10,
         createRoomTokenWindowMinutes: parseInt(process.env.CREATE_ROOM_TOKEN_RATE_LIMIT_WINDOW_MINUTES) || 1,
         maxRoomParticipants: parseInt(process.env.ROOM_MAX_PARTICIPANTS) || 1000,
+        // Public /activeRooms page + in-room list of every active room on this instance
+        // (room id, participants, join link), visible to anyone incl. guests: keep disabled if rooms must stay private
         showActiveRooms: getEnvBoolean(process.env.SHOW_ACTIVE_ROOMS) || false,
     },
 

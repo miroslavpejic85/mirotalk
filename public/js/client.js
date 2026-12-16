@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.22
+ * @version 2.4.23
  *
  */
 
@@ -20278,6 +20278,12 @@ async function getActiveRooms() {
         rooms = (data?.activeRooms || []).filter((room) => room?.id && room.id !== roomId);
     } catch (error) {
         console.warn('Active rooms', error?.response?.data?.error || error.message);
+        if (error?.response?.status === 403) {
+            return toastMessage(
+                'warning',
+                'Active rooms have been disabled. Please contact the administrator for further information.'
+            );
+        }
         return toastMessage('warning', 'Unable to load the active rooms');
     }
 
@@ -24860,7 +24866,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.22',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.23',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
