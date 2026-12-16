@@ -1,6 +1,6 @@
 {
     "name": "mirotalk",
-    "version": "2.4.20",
+    "version": "2.4.21",
     "description": "A free WebRTC browser-based video call",
     "main": "server.js",
     "scripts": {
@@ -69,7 +69,7 @@
         "jsdom": "^31.3.0",
         "jsonwebtoken": "^9.0.3",
         "nodemailer": "^10.6.7",
-        "openai": "^7.74.1",
+        "openai": "^7.76.0",
         "qs": "^6.17.2",
         "socket.io": "^4.8.4",
         "swagger-ui-express": "^5.0.1",

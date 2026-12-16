@@ -240,6 +240,22 @@
     display: inline;
 }
 
+/* Shared media: compact centered bar so the YouTube player's own top controls stay visible and clickable */
+#__shareVideo > .navbar {
+    left: 0;
+    right: 0;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 6px;
+    background: transparent;
+    pointer-events: none;
+}
+
+#__shareVideo > .navbar button {
+    pointer-events: auto;
+}
+
 /* Screen share audio volume: desktop icon + slider, kept apart from the participant mic volume */
 .navbar .screen-audio-volume {
     display: inline-flex;
