@@ -256,6 +256,36 @@
     pointer-events: auto;
 }
 
+/* Shared media maximized without the Fullscreen API (e.g. iPhone): cover the whole viewport */
+.share-media-maximized-host {
+    z-index: 1050 !important;
+}
+
+#__shareVideo.share-media-maximized {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+    border-radius: 0 !important;
+    animation: none;
+}
+
+#__shareVideo.share-media-maximized #__videoShare {
+    border-radius: 0;
+}
+
+#__shareVideo.share-media-maximized > .navbar {
+    padding-top: max(6px, env(safe-area-inset-top));
+}
+
+/* Pinning would move the tile to another container while maximized */
+#__shareVideo.share-media-maximized #__videoShare_pinUnpin {
+    display: none;
+}
+
 /* Screen share audio volume: desktop icon + slider, kept apart from the participant mic volume */
 .navbar .screen-audio-volume {
     display: inline-flex;

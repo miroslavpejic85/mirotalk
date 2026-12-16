@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.21
+ * @version 2.4.22
  *
  */
 
@@ -24356,7 +24356,7 @@ function createVideoUrlPlayerTile(videoEmbed, videoSrc, videoType, isAudioShare)
         closeVideoUrlPlayer();
         emitVideoPlayer('close');
     });
-    fsBtn.addEventListener('click', () => toggleVideoUrlPlayerFullScreen(tile));
+    fsBtn.addEventListener('click', () => toggleVideoUrlPlayerFullScreen(tile, fsBtn));
     handleVideoPinUnpin(media.id, pinBtn.id, tile.id, media.id);
     // Shared media takes the main stage, like a screen share
     !isMobileDevice && !isHideALLVideosActive && pinBtn.click();
@@ -24371,17 +24371,46 @@ function createVideoUrlPlayerTile(videoEmbed, videoSrc, videoType, isAudioShare)
 }
 
 /**
- * Toggle full screen on the shared media tile
+ * Toggle full screen on the shared media tile. iPhone Safari exposes webkitRequestFullscreen but it does
+ * nothing there, so when fullscreen is disabled, rejected or doesn't kick in, maximize the tile over the page.
  * @param {HTMLElement} tile shared media tile
+ * @param {HTMLElement} fsBtn full screen button
  */
-function toggleVideoUrlPlayerFullScreen(tile) {
+function toggleVideoUrlPlayerFullScreen(tile, fsBtn) {
+    const maximize = () => toggleVideoUrlPlayerMaximize(tile, fsBtn, true);
+    if (tile.classList.contains('share-media-maximized')) return toggleVideoUrlPlayerMaximize(tile, fsBtn, false);
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl === tile) {
         (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
         return;
     }
     const request = tile.requestFullscreen || tile.webkitRequestFullscreen;
-    request?.call(tile)?.catch?.((err) => console.warn('[videoUrlPlayer] Full screen failed', err));
+    if (!request || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return maximize();
+    try {
+        request.call(tile)?.catch?.((err) => {
+            console.warn('[videoUrlPlayer] Full screen failed', err);
+            maximize();
+        });
+    } catch (err) {
+        return maximize();
+    }
+    setTimeout(() => !(document.fullscreenElement || document.webkitFullscreenElement) && maximize(), 500);
+}
+
+/**
+ * Maximize the shared media tile over the page (CSS fallback for the Fullscreen API).
+ * The tile goes fixed and its container is raised above the toolbars, since it is the stacking context.
+ * @param {HTMLElement} tile shared media tile
+ * @param {HTMLElement|null} fsBtn full screen button
+ * @param {boolean} maximize maximize or restore
+ */
+function toggleVideoUrlPlayerMaximize(tile, fsBtn, maximize) {
+    document
+        .querySelectorAll('.share-media-maximized-host')
+        .forEach((el) => el.classList.remove('share-media-maximized-host'));
+    tile.classList.toggle('share-media-maximized', maximize);
+    if (maximize && tile.parentElement) tile.parentElement.classList.add('share-media-maximized-host');
+    if (fsBtn) fsBtn.className = maximize ? 'fas fa-compress' : className.fullScreen;
 }
 
 /**
@@ -24398,6 +24427,7 @@ function removeVideoUrlPlayerTile() {
     }
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl === tile) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    toggleVideoUrlPlayerMaximize(tile, null, false);
     removeVideoPinMediaContainer('__videoShare');
     tile.remove();
     adaptAspectRatio();
@@ -24830,7 +24860,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.21',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.22',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
