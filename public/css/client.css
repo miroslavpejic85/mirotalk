@@ -1334,6 +1334,10 @@ body {
     transform: none;
 }
 
+#bottomButtons #participantViewMenu button + button {
+    margin-top: 2px;
+}
+
 #bottomButtons #participantViewMenu button i {
     width: 18px;
     min-width: 18px;
@@ -1512,14 +1516,24 @@ body {
         transform 0.15s ease;
 }
 
-#bottomButtons .dropdown-menu button:hover,
-#bottomButtons #participantViewMenu button.active,
-#bottomButtons #participantViewMenu button.active i {
+#bottomButtons .dropdown-menu button:hover {
     color: lime !important;
 }
 
+/* Same look as SFU: white on a gray highlight; the checkmark marks the selected layout */
+#bottomButtons #participantViewMenu button:hover,
 #bottomButtons #participantViewMenu button.active {
-    background: rgba(255, 255, 255, 0.08);
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+#bottomButtons #participantViewMenu button.active::after {
+    content: '\2713';
+    content: '\2713' / '';
+    flex-shrink: 0;
+    margin-left: auto;
+    padding-left: 8px;
+    font-weight: 600;
 }
 
 #bottomButtons .dropdown {

@@ -1,6 +1,6 @@
 {
     "name": "mirotalk",
-    "version": "2.4.28",
+    "version": "2.4.29",
     "description": "A free WebRTC browser-based video call",
     "main": "server.js",
     "scripts": {
@@ -51,7 +51,7 @@
     "dependencies": {
         "@mattermost/client": "11.9.0",
         "@ngrok/ngrok": "1.8.1",
-        "@sentry/node": "^11.27.0",
+        "@sentry/node": "^11.28.0",
         "axios": "^1.22.0",
         "chokidar": "^6.0.1",
         "colors": "^1.4.0",
