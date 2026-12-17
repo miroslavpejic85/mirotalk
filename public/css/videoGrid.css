@@ -1121,6 +1121,16 @@
     background: rgba(255, 255, 255, 0.1);
 }
 
+.navbar-dropdown-item.active {
+    background: rgba(255, 255, 255, 0.12);
+    color: lime;
+}
+
+.navbar-dropdown-item.active button,
+.navbar .navbar-dropdown-content .navbar-dropdown-item.active button {
+    color: lime !important;
+}
+
 .navbar-dropdown-item button,
 .navbar .navbar-dropdown-item button,
 .navbar .navbar-dropdown-content .navbar-dropdown-item button {

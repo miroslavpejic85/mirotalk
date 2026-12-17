@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.26
+ * @version 2.4.27
  *
  */
 
@@ -6819,7 +6819,11 @@ async function loadLocalMedia(stream, kind) {
                 myDropdownContent.appendChild(createResponsiveDropdownItem(myVideoToImgBtn, 'Take Snapshot'));
             buttons.local.showVideoCircleBtn &&
                 myDropdownContent.appendChild(createResponsiveDropdownItem(myPrivacyBtn, 'Video Privacy'));
-            myDropdownContent.appendChild(createDropdownItem(myVideoMirrorBtn, 'Mirror', myDropdownContent));
+            myDropdownContent.appendChild(
+                createDropdownItem(myVideoMirrorBtn, 'Mirror', myDropdownContent, null, () =>
+                    myLocalMedia.classList.contains('mirror')
+                )
+            );
             isVideoFullScreenSupported &&
                 myDropdownContent.appendChild(
                     createDropdownItem(myVideoFullScreenBtn, 'Full Screen', myDropdownContent)
@@ -7387,7 +7391,9 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             buttons.remote.showSnapShotBtn &&
                 remoteDropdownContent.appendChild(createResponsiveDropdownItem(remoteVideoToImgBtn, 'Take Snapshot'));
             remoteDropdownContent.appendChild(
-                createDropdownItem(remoteVideoMirrorBtn, 'Mirror', remoteDropdownContent)
+                createDropdownItem(remoteVideoMirrorBtn, 'Mirror', remoteDropdownContent, null, () =>
+                    remoteMedia.classList.contains('mirror')
+                )
             );
             isVideoFullScreenSupported &&
                 remoteDropdownContent.appendChild(
@@ -8023,10 +8029,12 @@ function syncRemoteScreenAudioVolume(peer_id) {
  * @param {string} label the text label for the dropdown item
  * @param {HTMLElement} dropdownContent the dropdown content panel (appended to body)
  * @param {string} [color] optional color for the button and label
+ * @param {Function} [isActive] returns true when the item's toggle is on, refreshed on menu open
  */
-function createDropdownItem(btnEl, label, dropdownContent, color) {
+function createDropdownItem(btnEl, label, dropdownContent, color, isActive) {
     const item = document.createElement('div');
     item.className = 'navbar-dropdown-item';
+    if (typeof isActive === 'function') item._isActive = isActive;
     item.appendChild(btnEl);
     const span = document.createElement('span');
     span.textContent = label;
@@ -8059,7 +8067,19 @@ function createResponsiveDropdownItem(sourceButton, label, tier = 'secondary') {
     proxyButton.removeAttribute('id');
     proxyButton.removeAttribute('style');
     proxyButton.addEventListener('click', () => sourceButton.click());
-    return createDropdownItem(proxyButton, label);
+    // Toggle buttons (pin, focus, PiP, privacy) mark their on state by coloring the source button lime
+    return createDropdownItem(proxyButton, label, null, null, () => sourceButton.style.color === 'lime');
+}
+
+/**
+ * Highlight the dropdown items whose toggle is currently on
+ * @param {HTMLElement} dropdownContent the dropdown content panel
+ */
+function refreshDropdownActiveItems(dropdownContent) {
+    if (!dropdownContent) return;
+    dropdownContent.querySelectorAll('.navbar-dropdown-item').forEach((item) => {
+        if (typeof item._isActive === 'function') item.classList.toggle('active', !!item._isActive());
+    });
 }
 
 /**
@@ -8110,6 +8130,7 @@ function handleDropdownEvents(dropdownDiv, dropdownBtn, dropdownContent) {
         document.querySelectorAll('.navbar-dropdown-content.show').forEach((el) => {
             if (el !== dropdownContent) el.classList.remove('show');
         });
+        refreshDropdownActiveItems(dropdownContent);
         dropdownContent.classList.add('show');
 
         const gap = 2;
@@ -24919,7 +24940,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.26',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.27',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
