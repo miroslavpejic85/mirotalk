@@ -1513,6 +1513,11 @@ body {
 }
 
 #bottomButtons .dropdown-menu button:hover,
+#bottomButtons #participantViewMenu button.active,
+#bottomButtons #participantViewMenu button.active i {
+    color: lime !important;
+}
+
 #bottomButtons #participantViewMenu button.active {
     background: rgba(255, 255, 255, 0.08);
 }
