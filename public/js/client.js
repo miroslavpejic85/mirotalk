@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.25
+ * @version 2.4.26
  *
  */
 
@@ -8881,6 +8881,10 @@ function handleVideoPrivacyBtn(videoId, privacyBtnId) {
  * @param {boolean} peerPrivacyActive
  */
 function setVideoPrivacyStatus(peerVideoId, peerPrivacyActive) {
+    if (peerVideoId === 'myVideo') {
+        const privacyBtn = getId('myPrivacyBtn');
+        if (privacyBtn) setColor(privacyBtn, peerPrivacyActive ? 'lime' : 'white');
+    }
     const video = getId(peerVideoId);
     if (!video) return;
     if (peerPrivacyActive) {
@@ -9556,8 +9560,10 @@ function handlePictureInPicture(btnId, videoId, peerId) {
     const myVideoStatus = getId('myVideoStatusIcon');
     const remoteVideoStatus = getId(peerId + '_videoStatus');
     btnPiP.addEventListener('click', () => {
-        if (video.pictureInPictureElement) {
-            video.exitPictureInPicture();
+        if (document.pictureInPictureElement === video) {
+            document.exitPictureInPicture().catch((error) => {
+                console.error('Failed to exit Picture-in-Picture mode:', error);
+            });
         } else if (document.pictureInPictureEnabled) {
             if (
                 (myVideoStatus && myVideoStatus.className === className.videoOff) ||
@@ -9573,8 +9579,12 @@ function handlePictureInPicture(btnId, videoId, peerId) {
         }
     });
     if (video) {
+        video.addEventListener('enterpictureinpicture', () => {
+            if (btnPiP) setColor(btnPiP, 'lime');
+        });
         video.addEventListener('leavepictureinpicture', (event) => {
             console.log('Exited PiP mode');
+            if (btnPiP) setColor(btnPiP, 'white');
             // Check if the video is paused
             if (video.paused) {
                 // Play the video again
@@ -14722,6 +14732,7 @@ async function toggleScreenSharing(init = false, providedStream = null) {
         screenMaxFrameRate = parseInt(screenFpsSelect.value, 10);
         const constraints = getScreenShareConstraints();
         isVideoPrivacyActive = false;
+        setVideoPrivacyStatus('myVideo', isVideoPrivacyActive);
         if (!init) emitPeerStatus('privacy', isVideoPrivacyActive);
 
         !isScreenStreaming
@@ -14958,6 +14969,7 @@ async function handleToggleScreenException(reason, init) {
 
         // Update video privacy status
         isVideoPrivacyActive = false;
+        setVideoPrivacyStatus('myVideo', isVideoPrivacyActive);
         emitPeerStatus('privacy', isVideoPrivacyActive);
 
         // Inform peers about screen sharing stop
@@ -24907,7 +24919,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.25',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.26',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
