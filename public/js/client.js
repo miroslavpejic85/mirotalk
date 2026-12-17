@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.24
+ * @version 2.4.25
  *
  */
 
@@ -1151,7 +1151,7 @@ function setButtonsToolTip() {
     setTippy(msgerMarkdownBtn, 'Markdown', 'top');
     setTippy(msgerShareFileBtn, 'Share file', 'top');
     setTippy(msgerCPBtn, 'Participants', 'bottom');
-    setTippy(msgerCleanTextBtn, 'Clean', 'top');
+    setTippy(msgerCleanTextBtn, 'Clear', 'top');
     setTippy(msgerPasteBtn, 'Paste', 'top');
     setTippy(msgerSendBtn, 'Send', 'top');
     // Chat participants buttons
@@ -16451,7 +16451,7 @@ function cleanMessages() {
         background: swBg,
         position: 'center',
         title: 'Clear chat',
-        text: 'Clean up chat messages?',
+        text: 'Clear chat messages?',
         imageUrl: images.delete,
         showCancelButton: true,
         focusCancel: true,
@@ -16486,7 +16486,7 @@ function cleanCaptions() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: 'Clean up all caption transcripts?',
+        title: 'Clear all caption transcripts?',
         imageUrl: images.delete,
         showCancelButton: true,
         focusCancel: true,
@@ -23052,8 +23052,8 @@ function confirmCleanBoard() {
         background: swBg,
         imageUrl: images.delete,
         position: 'center',
-        title: 'Clean the board',
-        text: 'Are you sure you want to clean the board?',
+        title: 'Clear the board',
+        text: 'Are you sure you want to clear the board?',
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
@@ -24907,7 +24907,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.24',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.25',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
