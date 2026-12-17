@@ -8508,10 +8508,6 @@ function adaptAspectRatio() {
 }
 
 /**
- * Participants tiles in the grid, without the shared media tile
- * @returns {integer} count
- */
-/**
  * Update the participants count (badge, peers count, leave tooltip) from the real peers, me included.
  * Tiles can't be used: the pinned speaker leaves the grid and screen shares add tiles.
  */

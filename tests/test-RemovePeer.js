@@ -50,6 +50,7 @@ describe('handleRemovePeer', () => {
             const VideoDrawingOverlay = { destroyById() {} };
             const screenReaderAccessibility = { announceMessage() {} };
             function adaptAspectRatio() {}
+            function refreshParticipantsCount() {}
             function updateAudioUnlockPrompt() {}
             function syncRecordingAudio() {}
             function msgerRemovePeer() {}
