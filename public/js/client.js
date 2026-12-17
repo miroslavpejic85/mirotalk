@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.27
+ * @version 2.4.28
  *
  */
 
@@ -1244,7 +1244,7 @@ function refreshMainButtonsToolTipPlacement() {
     // BottomButtons
     bottomButtonsPlacement = btnsBarSelect.options[btnsBarSelect.selectedIndex].value == 'horizontal' ? 'top' : 'right';
 
-    updateLeaveRoomTooltip(getParticipantTilesCount());
+    updateLeaveRoomTooltip(countPeerConnections() + 1);
 
     setTippy(audioBtn, useAudio ? 'Stop the audio (A)' : 'My audio is disabled', bottomButtonsPlacement);
     setTippy(videoBtn, useVideo ? 'Stop the video (V)' : 'My video is disabled', bottomButtonsPlacement);
@@ -5499,6 +5499,7 @@ function handleRemovePeer(config) {
     delete peerVideoMediaElements[peerVideoId];
     delete peerAudioMediaElements[peerAudioId];
     delete allPeers[peer_id];
+    refreshParticipantsCount();
 
     playSound('removePeer');
 
@@ -8442,19 +8443,9 @@ function handleScreenCameraLayoutBtn(button) {
 function adaptAspectRatio() {
     syncScreenCameraLayout();
     const tilesCount = videoMediaContainer.childElementCount;
-    const participantsCount = getParticipantTilesCount();
-    if (peersCount) peersCount.innerText = participantsCount;
-    updateLeaveRoomTooltip(participantsCount);
+    refreshParticipantsCount();
     let desktop,
         mobile = 1;
-
-    // Update the participants count badge
-    if (participantsCountBadge) {
-        participantsCountBadge.textContent = participantsCount;
-        participantsCount > 1
-            ? elemDisplay(participantsCountBadge, true, 'flex')
-            : elemDisplay(participantsCountBadge, false);
-    }
 
     const selectedAspectRatio = Number(lsSettings.video_aspect_ratio) || 0;
     if (selectedAspectRatio) {
@@ -8520,9 +8511,20 @@ function adaptAspectRatio() {
  * Participants tiles in the grid, without the shared media tile
  * @returns {integer} count
  */
-function getParticipantTilesCount() {
-    const shareTile = getId('__shareVideo');
-    return videoMediaContainer.childElementCount - (shareTile?.parentNode === videoMediaContainer ? 1 : 0);
+/**
+ * Update the participants count (badge, peers count, leave tooltip) from the real peers, me included.
+ * Tiles can't be used: the pinned speaker leaves the grid and screen shares add tiles.
+ */
+function refreshParticipantsCount() {
+    const participantsCount = countPeerConnections() + 1;
+    if (peersCount) peersCount.innerText = participantsCount;
+    updateLeaveRoomTooltip(participantsCount);
+    if (participantsCountBadge) {
+        participantsCountBadge.textContent = participantsCount;
+        participantsCount > 1
+            ? elemDisplay(participantsCountBadge, true, 'flex')
+            : elemDisplay(participantsCountBadge, false);
+    }
 }
 
 /**
@@ -24940,7 +24942,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.27',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.28',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
