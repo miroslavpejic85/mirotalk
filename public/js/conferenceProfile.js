@@ -26,6 +26,11 @@ function resolveConferenceProfile(serverConfig, isMobile) {
     };
     const flag = (value, def) => (typeof value === 'boolean' ? value : def);
 
+    // .env values like "VGA" or " 360P" should still match
+    const resolution = String(device.videoResolution ?? '')
+        .trim()
+        .toLowerCase();
+
     const defaultView = CONFERENCE_VIEWS.includes(cfg.defaultView) ? cfg.defaultView : '';
     return {
         pauseHiddenVideo: flag(cfg.pauseHiddenVideo, CONFERENCE_DEFAULTS.pauseHiddenVideo),
@@ -35,9 +40,7 @@ function resolveConferenceProfile(serverConfig, isMobile) {
         dominantSpeakerFocus: flag(cfg.dominantSpeakerFocus, false),
         lockVideoQuality: flag(cfg.lockVideoQuality, false),
         maxVisibleTiles: positiveInt(device.maxVisibleTiles, fallback.maxVisibleTiles),
-        videoResolution: CONFERENCE_RESOLUTIONS.includes(device.videoResolution)
-            ? device.videoResolution
-            : fallback.videoResolution,
+        videoResolution: CONFERENCE_RESOLUTIONS.includes(resolution) ? resolution : fallback.videoResolution,
         videoFps: Math.min(positiveInt(device.videoFps, fallback.videoFps) || fallback.videoFps, 60),
         opusDtx: flag(device.opusDtx, fallback.opusDtx),
     };

@@ -232,6 +232,8 @@ describe('P2P conference profile and room switching', () => {
         assert.equal(mobile.videoResolution, '360p');
         assert.equal(mobile.opusDtx, false);
         assert.equal(resolveConferenceProfile(null, false).opusDtx, true);
+        assert.equal(resolveConferenceProfile({ desktop: { videoResolution: 'VGA' } }, false).videoResolution, 'vga');
+        assert.equal(resolveConferenceProfile({ desktop: { videoResolution: 'bogus' } }, false).videoResolution, 'hd');
     });
 
     it('switches to another active room in the same tab through exitRoom', async () => {
