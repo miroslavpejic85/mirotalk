@@ -182,13 +182,15 @@ describe('whiteboard layout', () => {
             assert.equal(context.sizes, 1);
         });
 
-        it('fits the board to the current viewport when it opens', () => {
+        function toggle(isMobileDevice) {
             const context = {
                 sizes: 0,
+                pins: [],
                 wbIsOpen: false,
                 wbIsPinned: false,
                 wbIsBgTransparent: false,
-                isMobileDevice: false,
+                isMobileDevice,
+                settingsExtraMenu: null,
                 playSound() {},
                 screenReaderAccessibility: { announceMessage() {} },
                 whiteboard: { classList: { toggle() {} } },
@@ -196,10 +198,27 @@ describe('whiteboard layout', () => {
                 setupWhiteboardCanvasSize() {
                     context.sizes++;
                 },
+                pinWhiteboard(silent) {
+                    context.pins.push(silent ? 'pin-silent' : 'pin');
+                    context.wbIsPinned = true;
+                },
+                unpinWhiteboard() {
+                    context.pins.push('unpin');
+                    context.wbIsPinned = false;
+                },
             };
             vm.createContext(context);
             vm.runInContext(`${extract('toggleWhiteboard')}\ntoggleWhiteboard();\ntoggleWhiteboard();`, context);
-            assert.equal(context.sizes, 1);
+            return context;
+        }
+
+        it('fits the board to the current viewport when it opens', () => {
+            assert.equal(toggle(true).sizes, 1);
+        });
+
+        it('opens pinned on desktop and unpins on close, floating on mobile', () => {
+            assert.deepEqual(toggle(false).pins, ['pin-silent', 'unpin']);
+            assert.deepEqual(toggle(true).pins, []);
         });
 
         function resize(isViewportCustom, pinnedHost = null) {

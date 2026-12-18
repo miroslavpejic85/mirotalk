@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.31
+ * @version 2.4.32
  *
  */
 
@@ -20981,6 +20981,8 @@ function toggleWhiteboard() {
     wbIsOpen = !wbIsOpen;
     // Window resizes are ignored while the board is closed: fit it to the current viewport on open
     if (wbIsOpen) setupWhiteboardCanvasSize();
+    // Desktop opens the board pinned (videos stay visible beside it); phones keep the floating popup
+    if (wbIsOpen && !isMobileDevice && !wbIsPinned) pinWhiteboard(true);
     screenReaderAccessibility.announceMessage(wbIsOpen ? 'Whiteboard opened' : 'Whiteboard closed');
 }
 
@@ -21240,8 +21242,8 @@ function setupWhiteboardPin() {
 /**
  * Whiteboard pin: move the board into the pinned area of the video layout
  */
-function pinWhiteboard() {
-    if (!isPinSoundMuted) playSound('click');
+function pinWhiteboard(silent = false) {
+    if (!silent && !isPinSoundMuted) playSound('click');
     if (!wbIsOpen) toggleWhiteboard();
     // Switch pin: the currently pinned tile goes back to the grid
     if (isVideoPinned && pinnedVideoPlayerId) {
@@ -24938,7 +24940,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.31',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.32',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
