@@ -223,9 +223,9 @@
     cursor: pointer;
 }
 
-/* "Keep video buttons visible" off: header buttons appear only while hovering/focusing the tile (hover devices only) */
+/* "Keep video buttons visible" off: header buttons appear only while hovering/focusing the tile or its ⋮ menu is open (hover devices only) */
 @media (hover: hover) and (pointer: fine) {
-    body.video-buttons-on-hover :has(> .navbar):not(:hover, :focus-within) > .navbar {
+    body.video-buttons-on-hover :has(> .navbar):not(:hover, :focus-within) > .navbar:not(.menu-open) {
         display: none !important;
     }
 }

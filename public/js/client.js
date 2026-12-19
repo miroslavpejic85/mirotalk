@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.37
+ * @version 2.4.38
  *
  */
 
@@ -8197,6 +8197,11 @@ function handleDropdownEvents(dropdownDiv, dropdownBtn, dropdownContent) {
             showDropdown();
         }
     });
+
+    // The menu lives in <body>, so the tile loses :hover once the pointer enters it: keep its header shown while open
+    new MutationObserver(() => {
+        dropdownDiv.closest('.navbar')?.classList.toggle('menu-open', dropdownContent.classList.contains('show'));
+    }).observe(dropdownContent, { attributes: true, attributeFilter: ['class'] });
 }
 
 /**
@@ -12673,6 +12678,8 @@ function setMySettingsBtn() {
         isButtonsBarOver = isKeepButtonsVisible = e.currentTarget.checked;
         lsSettings.keep_buttons_visible = isButtonsBarOver;
         lS.setSettings(lsSettings);
+        // Don't wait for the next auto-hide check: a hidden bar would otherwise stay hidden for up to 10s
+        if (isButtonsBarOver) setButtonsBarAndMenuVisible(true);
         syncKeepButtonsVisibleBtn();
         syncButtonsBarReserve();
         const status = isButtonsBarOver ? 'enabled' : 'disabled';
@@ -12684,6 +12691,8 @@ function setMySettingsBtn() {
         lsSettings.keep_video_buttons_visible = keep;
         lS.setSettings(lsSettings);
         syncKeepVideoButtonsVisible();
+        // Bring back headers hidden by the bar auto-hide right away
+        if (keep) toggleClassElements('navbar', 'flex');
         userLog('switch', `Video buttons always visible ${keep ? 'enabled' : 'disabled'}`, undefined, undefined, keep);
         playSound('switch');
     });
@@ -14091,10 +14100,19 @@ function showButtonsBarAndMenu() {
         (isMobileDevice && isMySettingsVisible)
     )
         return;
-    toggleClassElements('navbar', 'block');
-    toggleClassElements('videoPeerName', 'flex');
-    elemDisplay(bottomButtons, true, 'flex');
-    isButtonsVisible = true;
+    setButtonsBarAndMenuVisible(true);
+}
+
+/**
+ * Show/hide the buttons bar, peer names and video headers together
+ * @param {boolean} visible
+ */
+function setButtonsBarAndMenuVisible(visible) {
+    // "Keep video buttons visible": the video headers never auto-hide with the bar
+    if (visible || !lsSettings.keep_video_buttons_visible) toggleClassElements('navbar', visible ? 'flex' : 'none');
+    toggleClassElements('videoPeerName', visible ? 'flex' : 'none');
+    elemDisplay(bottomButtons, visible, 'flex');
+    isButtonsVisible = visible;
 }
 
 /**
@@ -14102,17 +14120,9 @@ function showButtonsBarAndMenu() {
  */
 function checkButtonsBarAndMenu() {
     if (lsSettings.keep_buttons_visible) {
-        toggleClassElements('navbar', 'block');
-        toggleClassElements('videoPeerName', 'flex');
-        elemDisplay(bottomButtons, true, 'flex');
-        isButtonsVisible = true;
-    } else {
-        if (!isButtonsBarOver) {
-            toggleClassElements('navbar', 'none');
-            toggleClassElements('videoPeerName', 'none');
-            elemDisplay(bottomButtons, false);
-            isButtonsVisible = false;
-        }
+        setButtonsBarAndMenuVisible(true);
+    } else if (!isButtonsBarOver) {
+        setButtonsBarAndMenuVisible(false);
     }
     setTimeout(() => {
         checkButtonsBarAndMenu();
@@ -25074,7 +25084,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.37',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.38',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
