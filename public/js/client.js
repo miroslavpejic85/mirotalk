@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.40
+ * @version 2.4.41
  *
  */
 
@@ -9049,8 +9049,9 @@ function toggleVideoPin(position) {
         position = 'speaker-top';
     }
     const participantAreaWidth = isChatPinned || isCaptionPinned ? 75 : 100;
-    const speakerWidth = participantAreaWidth * 0.75;
-    const thumbnailWidth = participantAreaWidth - speakerWidth;
+    // Speaker left/right: bounded column, so wide screens give the extra width to the pinned video
+    const thumbnailWidth = `clamp(var(--pinned-column-min, 200px), ${participantAreaWidth * 0.2}%, var(--pinned-column-max, 320px))`;
+    const speakerWidth = `calc(${participantAreaWidth}% - ${thumbnailWidth})`;
     // Fixed-size thumbnail strip: consistent tiles for any participant count on all devices,
     // growing by the buttons bar reserve when the strip touches the bottom of the screen
     const stripSize = 'var(--pinned-strip-size, 20vh)';
@@ -9078,9 +9079,9 @@ function toggleVideoPin(position) {
             break;
         case 'speaker-left':
         case 'vertical':
-            videoPinMediaContainer.style.width = speakerWidth + '%';
-            videoMediaContainer.style.left = speakerWidth + '%';
-            videoMediaContainer.style.width = thumbnailWidth + '%';
+            videoPinMediaContainer.style.width = speakerWidth;
+            videoMediaContainer.style.left = speakerWidth;
+            videoMediaContainer.style.width = thumbnailWidth;
             break;
         case 'speaker-top':
         case 'horizontal':
@@ -9090,9 +9091,9 @@ function toggleVideoPin(position) {
             videoPinMediaContainer.classList.add('no-bar-reserve');
             break;
         case 'speaker-right':
-            videoPinMediaContainer.style.left = thumbnailWidth + '%';
-            videoPinMediaContainer.style.width = speakerWidth + '%';
-            videoMediaContainer.style.width = thumbnailWidth + '%';
+            videoPinMediaContainer.style.left = thumbnailWidth;
+            videoPinMediaContainer.style.width = speakerWidth;
+            videoMediaContainer.style.width = thumbnailWidth;
             break;
         case 'speaker-1:1':
             elemDisplay(videoMediaContainer, false);
@@ -14114,7 +14115,7 @@ function showButtonsBarAndMenu() {
 function setButtonsBarAndMenuVisible(visible) {
     // "Keep video buttons visible": the video headers never auto-hide with the bar
     if (visible || !lsSettings.keep_video_buttons_visible) toggleClassElements('navbar', visible ? 'flex' : 'none');
-    toggleClassElements('videoPeerName', visible ? 'flex' : 'none');
+    toggleClassElements('videoPeerName', visible ? 'block' : 'none');
     elemDisplay(bottomButtons, visible, 'flex');
     isButtonsVisible = visible;
 }
@@ -25088,7 +25089,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.40',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.41',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {

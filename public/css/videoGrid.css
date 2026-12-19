@@ -1198,8 +1198,12 @@
     right: 0;
     color: #fff;
     font-size: 12px;
-    display: flex;
-    align-items: center;
+    display: block;
+    /* Long names: one line, truncated with an ellipsis so they never cover the video (like Meet/Zoom) */
+    max-width: calc(100% - 40px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     border-radius: 8px;
     background: var(--body-bg);
     transition: bottom 0.2s ease;
@@ -1375,6 +1379,9 @@ video.mirror::-webkit-media-controls {
 :root {
     /* Height of the speaker view thumbnails strip (tiles + margins), consistent for any participant count */
     --pinned-strip-size: clamp(130px, 22vh, 220px);
+    /* Width bounds of the speaker left/right thumbnails column (20% of the content width in between) */
+    --pinned-column-min: 200px;
+    --pinned-column-max: 320px;
 }
 
 #videoMediaContainer.pinned-strip {
