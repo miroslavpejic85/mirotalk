@@ -2,7 +2,8 @@
 
 // Seasonal snowfall (December and January), based on https://codepen.io/tutsplus/pen/BaVqjvg
 // Disable with SHOW_SNOW=false: the server then strips the SNOW_START/END block from landing.html.
-// Needs <div id="snow-container" aria-hidden="true"></div> in the page and must load after it (defer).
+// Needs <div id="snow-container" aria-hidden="true"></div> as the first child of .body-wrap (it renders
+// behind the page content, see snow.css) and must load after it (defer).
 
 (() => {
     const container = document.getElementById('snow-container');
@@ -16,49 +17,33 @@
         return;
     }
 
-    const FLAKES = ['\u2744', '\u2745', '\u2746'];
+    // U+FE0E keeps the text glyph (tintable) instead of the colored emoji on iOS/Android
+    const FLAKES = ['\u2744\uFE0E', '\u2745\uFE0E', '\u2746\uFE0E'];
     const FLAKE_COUNT = 30;
-    const DURATION_MS = 60 * 1000;
 
     const random = (num) => Math.floor(Math.random() * num);
-
-    let removed = false;
-    let removeTimer;
 
     const createSnow = () => {
         const fragment = document.createDocumentFragment();
         for (let i = 0; i < FLAKE_COUNT; i++) {
             const flake = document.createElement('div');
+            const fall = random(10) + 12;
+            const sway = random(3) + 3;
             flake.className = 'snow';
             flake.textContent = FLAKES[random(FLAKES.length)];
+            // Negative delays spread the flakes over the whole screen from the first frame
             flake.style.cssText = `
-                top: -${random(100)}%;
                 left: ${random(100)}%;
-                font-size: ${random(25) + 25}px;
-                animation-duration: ${random(10) + 10}s;
+                font-size: ${random(15) + 10}px;
+                color: rgba(135, 206, 235, ${(random(26) + 55) / 100});
+                animation-duration: ${fall}s, ${sway}s;
+                animation-delay: -${random(fall * 10) / 10}s, -${random(sway * 10) / 10}s;
             `;
             fragment.append(flake);
         }
         container.append(fragment);
     };
 
-    const removeSnow = () => {
-        if (removed) return;
-        removed = true;
-        clearTimeout(removeTimer);
-        window.removeEventListener('click', removeSnow);
-        container.style.opacity = '0';
-        setTimeout(() => container.remove(), 500);
-    };
-
-    const start = () => {
-        if (removed) return;
-        createSnow();
-        removeTimer = setTimeout(removeSnow, DURATION_MS);
-    };
-
-    window.addEventListener('click', removeSnow);
-
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
+    if (document.readyState === 'complete') createSnow();
+    else window.addEventListener('load', createSnow, { once: true });
 })();

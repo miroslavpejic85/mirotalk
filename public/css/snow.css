@@ -1,49 +1,48 @@
+/* Background layer: the container sits inside .body-wrap, which gets its own stacking context,
+   so the flakes paint above the page background but below every piece of content. */
+.body-wrap:has(> #snow-container) {
+    isolation: isolate;
+}
+
 #snow-container {
     position: fixed;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
-    z-index: 9999;
-    transition: opacity 500ms;
+    z-index: -1;
 }
 
 .snow {
     position: absolute;
-    animation:
-        fall ease-in infinite,
-        sway ease-in-out infinite;
-    color: skyblue;
+    top: -40px;
+    line-height: 1;
     user-select: none;
+    animation-name: snow-fall, snow-sway;
+    animation-timing-function: linear, ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: normal, alternate;
 }
 
-@keyframes fall {
+@keyframes snow-fall {
     0% {
+        translate: 0 0;
         opacity: 0;
     }
-    50% {
+    10% {
         opacity: 1;
     }
     100% {
-        top: 100vh;
+        translate: 0 calc(100vh + 80px);
         opacity: 1;
     }
 }
 
-@keyframes sway {
-    0% {
-        margin-left: 0;
+@keyframes snow-sway {
+    from {
+        transform: translateX(-30px);
     }
-    25% {
-        margin-left: 50px;
-    }
-    50% {
-        margin-left: -50px;
-    }
-    75% {
-        margin-left: 50px;
-    }
-    100% {
-        margin-left: 0;
+    to {
+        transform: translateX(30px);
     }
 }
 
