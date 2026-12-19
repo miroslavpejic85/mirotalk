@@ -186,10 +186,12 @@ describe('whiteboard layout', () => {
             const context = {
                 sizes: 0,
                 pins: [],
+                restores: 0,
                 wbIsOpen: false,
                 wbIsPinned: false,
                 wbIsBgTransparent: false,
                 isMobileDevice,
+                isApplyingParticipantViewMode: false,
                 settingsExtraMenu: null,
                 playSound() {},
                 screenReaderAccessibility: { announceMessage() {} },
@@ -198,17 +200,24 @@ describe('whiteboard layout', () => {
                 setupWhiteboardCanvasSize() {
                     context.sizes++;
                 },
+                scheduleParticipantViewRestore() {
+                    context.restores++;
+                },
                 pinWhiteboard(silent) {
                     context.pins.push(silent ? 'pin-silent' : 'pin');
                     context.wbIsPinned = true;
                 },
                 unpinWhiteboard() {
-                    context.pins.push('unpin');
+                    // A manual unpin falls back to grid; closing the board must not
+                    context.pins.push(context.isApplyingParticipantViewMode ? 'unpin' : 'unpin-to-grid');
                     context.wbIsPinned = false;
                 },
             };
             vm.createContext(context);
-            vm.runInContext(`${extract('toggleWhiteboard')}\ntoggleWhiteboard();\ntoggleWhiteboard();`, context);
+            vm.runInContext(
+                `${extract('unpinClosedContent')}\n${extract('toggleWhiteboard')}\ntoggleWhiteboard();\ntoggleWhiteboard();`,
+                context
+            );
             return context;
         }
 
@@ -219,6 +228,13 @@ describe('whiteboard layout', () => {
         it('opens pinned on desktop and unpins on close, floating on mobile', () => {
             assert.deepEqual(toggle(false).pins, ['pin-silent', 'unpin']);
             assert.deepEqual(toggle(true).pins, []);
+        });
+
+        it('brings the selected participant view back on close instead of switching to grid', () => {
+            const context = toggle(false);
+            assert.equal(context.restores, 1);
+            assert.equal(context.isApplyingParticipantViewMode, false, 'the guard flag is released');
+            assert.equal(toggle(true).restores, 0);
         });
 
         function resize(isViewportCustom, pinnedHost = null) {

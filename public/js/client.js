@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.35
+ * @version 2.4.36
  *
  */
 
@@ -9000,6 +9000,19 @@ function scheduleParticipantViewRestore() {
     }, 250);
 }
 
+// Pinned content closing (whiteboard, shared media, screen share) is not a layout choice:
+// unpin without saving 'grid', then bring the selected participant view back
+function unpinClosedContent(unpin) {
+    const wasApplyingView = isApplyingParticipantViewMode;
+    isApplyingParticipantViewMode = true;
+    try {
+        unpin();
+    } finally {
+        isApplyingParticipantViewMode = wasApplyingView;
+    }
+    scheduleParticipantViewRestore();
+}
+
 function autoPinVideoForLayout() {
     if (isVideoPinned) return true;
     const presenterPinButtons = [];
@@ -14977,7 +14990,7 @@ async function stopScreenSharing(init) {
     if (!init && myScreenWrap && focusedVideo?.wrap === myScreenWrap) clearVideoFocusMode();
     if (!init && myScreenWrap && isVideoPinned && pinnedVideoPlayerId === 'myScreen') {
         console.log('[ScreenShare] Unpinning my screen before removal');
-        if (myScreenPinBtn) myScreenPinBtn.click();
+        if (myScreenPinBtn) unpinClosedContent(() => myScreenPinBtn.click());
     }
     if (!init && myScreenWrap) {
         VideoDrawingOverlay.destroyById(myPeerId);
@@ -20249,14 +20262,14 @@ function handleScreenStop(peer_id, peer_use_video) {
     // Before the pin check: leaving focus mode can pin this screen again
     if (remoteScreenWrap && focusedVideo?.wrap === remoteScreenWrap) clearVideoFocusMode();
 
-    // If the screen is pinned, unpin it first to restore grid layout
+    // If the screen is pinned, unpin it first and bring the selected participant view back
     if (
         remoteScreenWrap &&
         isVideoPinned &&
         pinnedVideoPlayerId === (remoteScreenStream ? remoteScreenStream.id : null)
     ) {
         console.log('[STOP SCREEN] Unpinning remote screen before removal', peer_id);
-        if (remoteScreenPinUnpin) remoteScreenPinUnpin.click();
+        if (remoteScreenPinUnpin) unpinClosedContent(() => remoteScreenPinUnpin.click());
     }
 
     // Remove dedicated remote screen tile if present
@@ -21085,7 +21098,7 @@ function toggleWhiteboard() {
     if (wbIsBgTransparent) setTheme();
 
     // A pinned board leaves the video layout before closing
-    if (wbIsOpen && wbIsPinned) unpinWhiteboard();
+    if (wbIsOpen && wbIsPinned) unpinClosedContent(unpinWhiteboard);
 
     whiteboard.classList.toggle('show');
 
@@ -24623,7 +24636,9 @@ function removeVideoUrlPlayerTile() {
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl === tile) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
     toggleVideoUrlPlayerMaximize(tile, null, false);
-    removeVideoPinMediaContainer('__videoShare');
+    if (isVideoPinned && pinnedVideoPlayerId === '__videoShare') {
+        unpinClosedContent(() => removeVideoPinMediaContainer('__videoShare'));
+    }
     tile.remove();
     adaptAspectRatio();
 }
@@ -25055,7 +25070,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.35',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.36',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
