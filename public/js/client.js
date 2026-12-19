@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.39
+ * @version 2.4.40
  *
  */
 
@@ -975,10 +975,14 @@ let isBanEnabled = false;
 let isWaitingInLobby = false;
 let roomLobby = null;
 let isKeepButtonsVisible = false;
-let isAudioPitchBar = true;
+let isAudioPitchBar = false;
 let isSpeakingHighlight = true;
 const speakingTileTimers = new Map();
 const speakingParticipantTimers = new Map();
+const boxShadowTimers = new WeakMap();
+// One calm color for every speaking cue: loudness only changes the pitch bar height, never the color
+const SPEAKING_COLOR = 'var(--speaking-accent)';
+const SPEAKING_RING = `0 0 0 3px ${SPEAKING_COLOR}`;
 let isPushToTalkActive = false;
 let isPushToTalkPressed = false;
 let pushToTalkAudioContext = null;
@@ -25084,7 +25088,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.39',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.40',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
@@ -25347,17 +25351,6 @@ function bytesToSize(bytes) {
 }
 
 /**
- * Map volume level to a display color
- * @param {number} volume 0-100
- * @returns {string} hex color
- */
-function getVolumeColor(volume) {
-    if (volume >= 80) return '#FF0000'; // Red
-    if (volume >= 50) return '#FFA500'; // Orange
-    return '#19bb5c'; // Green
-}
-
-/**
  * Handle peer audio volume
  * @param {object} data peer audio
  */
@@ -25366,8 +25359,6 @@ function handlePeerVolume(data) {
 
     if (volume === 0) return;
 
-    const audioColorTmp = getVolumeColor(volume);
-
     markPeerSpeaking(peer_id);
     if (isSpeakingHighlight) handleSpeakingTile(peer_id + '_videoWrap');
     handleSpeakingParticipant(peer_id);
@@ -25375,22 +25366,21 @@ function handlePeerVolume(data) {
     if (!isAudioPitchBar) {
         const remotePeerAvatarImg = getId(peer_id + '_avatar');
         if (remotePeerAvatarImg) {
-            applyBoxShadowEffect(remotePeerAvatarImg, audioColorTmp, 100);
+            applyBoxShadowEffect(remotePeerAvatarImg, SPEAKING_RING);
         }
         const remotePeerVideo = getId(peer_id + '___video');
         if (remotePeerVideo && remotePeerVideo.classList.contains('videoCircle')) {
-            applyBoxShadowEffect(remotePeerVideo, audioColorTmp, 100);
+            applyBoxShadowEffect(remotePeerVideo, SPEAKING_RING);
         }
         return;
     }
 
     const remotePitchBar = getId(peer_id + '_pitch_bar');
     if (!remotePitchBar) return;
-    remotePitchBar.style.backgroundColor = audioColorTmp;
+    remotePitchBar.style.backgroundColor = SPEAKING_COLOR;
     remotePitchBar.style.height = volume + '%';
     clearTimeout(peerVolumeTimers[peer_id]);
     peerVolumeTimers[peer_id] = setTimeout(function () {
-        remotePitchBar.style.backgroundColor = '#19bb5c';
         remotePitchBar.style.height = '0%';
     }, 100);
 }
@@ -25404,25 +25394,22 @@ function handleMyVolume(data) {
 
     if (volume === 0) return;
 
-    const audioColorTmp = getVolumeColor(volume);
-
     if (isSpeakingHighlight) handleSpeakingTile('myVideoWrap');
 
     if (!isAudioPitchBar || !myPitchBar) {
         const localPeerAvatarImg = getId('myVideoAvatarImage');
         if (localPeerAvatarImg) {
-            applyBoxShadowEffect(localPeerAvatarImg, audioColorTmp, 100);
+            applyBoxShadowEffect(localPeerAvatarImg, SPEAKING_RING);
         }
         if (myVideo && myVideo.classList.contains('videoCircle')) {
-            applyBoxShadowEffect(myVideo, audioColorTmp, 100);
+            applyBoxShadowEffect(myVideo, SPEAKING_RING);
         }
         return;
     }
-    myPitchBar.style.backgroundColor = audioColorTmp;
+    myPitchBar.style.backgroundColor = SPEAKING_COLOR;
     myPitchBar.style.height = volume + '%';
     clearTimeout(myVolumeTimer);
     myVolumeTimer = setTimeout(function () {
-        myPitchBar.style.backgroundColor = '#19bb5c';
         myPitchBar.style.height = '0%';
     }, 100);
 }
@@ -25470,18 +25457,23 @@ function handleSpeakingParticipant(peerId, holdMs = 600) {
 }
 
 /**
- * Apply Box Shadow effect to element
+ * Apply a box shadow while volume updates keep arriving, held like the tile ring so it fades out once instead of
+ * flashing on every update
  * @param {object} element
- * @param {string} color
- * @param {integer} delay ms
+ * @param {string} boxShadow
+ * @param {integer} holdMs
  */
-function applyBoxShadowEffect(element, color, delay = 200) {
-    if (element) {
-        element.style.boxShadow = `0 0 20px ${color}`;
+function applyBoxShadowEffect(element, boxShadow, holdMs = 600) {
+    if (!element) return;
+    element.style.boxShadow = boxShadow;
+    clearTimeout(boxShadowTimers.get(element));
+    boxShadowTimers.set(
+        element,
         setTimeout(() => {
             element.style.boxShadow = 'none';
-        }, delay);
-    }
+            boxShadowTimers.delete(element);
+        }, holdMs)
+    );
 }
 
 /**

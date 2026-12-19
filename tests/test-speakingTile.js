@@ -37,14 +37,17 @@ function setup(highlight = true) {
         var peerVolumeTimers = {};
         var myVolumeTimer = null;
         var myPitchBar = getId('myPitchBar');
-        var getVolumeColor = () => 'lime';
+        var SPEAKING_COLOR = 'var(--speaking-accent)';
+        var SPEAKING_RING = '0 0 0 3px ' + SPEAKING_COLOR;
+        var boxShadowTimers = new WeakMap();
         var markPeerSpeaking = () => {};
         ${extractFunction(clientSource, 'handlePeerVolume')}
         ${extractFunction(clientSource, 'handleMyVolume')}
         ${extractFunction(clientSource, 'handleSpeakingTile')}
         ${extractFunction(clientSource, 'clearSpeakingTiles')}
         ${extractFunction(clientSource, 'handleSpeakingParticipant')}
-        window.api = { handlePeerVolume, handleMyVolume, handleSpeakingTile, clearSpeakingTiles, handleSpeakingParticipant };
+        ${extractFunction(clientSource, 'applyBoxShadowEffect')}
+        window.api = { handlePeerVolume, handleMyVolume, handleSpeakingTile, clearSpeakingTiles, handleSpeakingParticipant, applyBoxShadowEffect };
     `);
     const speaking = () => [...dom.window.document.querySelectorAll('.speaking')].map((el) => el.id);
     return { dom, api: dom.window.api, speaking };
@@ -98,6 +101,20 @@ describe('Speaking tile border (P2P)', () => {
         assert.deepEqual(speaking(), ['bob_pMsgBtn']);
         await sleep(40);
         assert.deepEqual(speaking(), []);
+        dom.window.close();
+    });
+
+    it('keeps the avatar ring steady while volume updates keep arriving, then clears it once', async () => {
+        const { dom, api } = setup();
+        const img = dom.window.document.querySelector('.msger-chat-avatar');
+        api.applyBoxShadowEffect(img, '0 0 0 3px red', 60);
+        const ring = img.style.boxShadow;
+        await sleep(40);
+        api.applyBoxShadowEffect(img, '0 0 0 3px red', 60);
+        await sleep(40);
+        assert.equal(img.style.boxShadow, ring, 'an earlier update does not drop the ring mid-speech');
+        await sleep(40);
+        assert.equal(img.style.boxShadow, 'none');
         dom.window.close();
     });
 });

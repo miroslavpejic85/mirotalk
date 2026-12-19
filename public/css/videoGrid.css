@@ -69,11 +69,11 @@
     margin: 0 !important;
 }
 
-/* Speaking indicator (handleSpeakingTile in client.js): a thin gradient ring drawn inside the tile edge, so it is never
-   clipped. Calm by design: no glow, fades in fast and out slowly so it does not flicker between words. */
+/* Speaking indicator (handleSpeakingTile in client.js): a thin ring drawn inside the tile edge, so it is never clipped.
+   Calm by design: one color used by every speaking cue (ring, avatar, pitch bar, participants list), no glow, fades in
+   fast and out slowly so it does not flicker between words. */
 :root {
     --speaking-accent: #3fd8a4;
-    --speaking-gradient: linear-gradient(135deg, #5b8cff 0%, var(--speaking-accent) 50%, #a77bff 100%);
 }
 
 :is(#myVideoWrap, [id$='_videoWrap'])::after {
@@ -83,7 +83,7 @@
     z-index: 8; /* Over the tile navbar edge (8, earlier in the DOM), below the spinner and drawing toolbar (9) */
     padding: 2px; /* ring width */
     border-radius: inherit;
-    background: var(--speaking-gradient);
+    background: var(--speaking-accent);
     /* Keep only the padding area of the gradient: a ring with rounded corners */
     -webkit-mask:
         linear-gradient(#000 0 0) content-box,
@@ -98,7 +98,7 @@
 }
 
 :is(#myVideoWrap, [id$='_videoWrap']).speaking::after {
-    opacity: 0.9;
+    opacity: 0.8;
     transition-duration: 0.2s;
 }
 

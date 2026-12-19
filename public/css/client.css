@@ -2557,7 +2557,7 @@ body {
     transition: box-shadow 0.18s ease;
 }
 
-/* Active speaker (handleSpeakingParticipant in client.js): same palette as the speaking tile ring (videoGrid.css) */
+/* Active speaker (handleSpeakingParticipant in client.js): same color as the speaking tile ring (videoGrid.css) */
 .msger-chat-item.speaking .msger-chat-avatar {
     box-shadow: 0 0 0 2px var(--speaking-accent);
 }
@@ -2579,7 +2579,7 @@ body {
     width: 2.5px;
     height: 100%;
     border-radius: 1px;
-    background: linear-gradient(to top, var(--speaking-accent), #5b8cff);
+    background: var(--speaking-accent);
     transform-origin: bottom;
     animation: msger-speaking-bar 0.9s ease-in-out infinite;
 }
