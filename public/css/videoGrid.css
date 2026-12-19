@@ -306,6 +306,9 @@
 
 .video-drawing-canvas.video-drawing-active {
     pointer-events: auto;
+    /* Frame around the annotatable video area while a drawing tool is active (UI only, never in the stream) */
+    outline: 2px solid #38bdf8;
+    outline-offset: -2px;
 }
 
 .video-drawing-canvas.video-drawing-selecting {
@@ -330,7 +333,7 @@
 }
 
 .navbar button.video-drawing-tool-active {
-    color: #4caf50;
+    color: lime;
 }
 
 .video-drawing-toolbar {
