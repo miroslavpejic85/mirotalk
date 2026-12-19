@@ -1202,6 +1202,13 @@
     align-items: center;
     border-radius: 8px;
     background: var(--body-bg);
+    transition: bottom 0.2s ease;
+}
+
+/* Native video controls show on hover: lift the name above them */
+.Camera:hover > video[controls] ~ .videoPeerName,
+.Screen:hover > video[controls] ~ .videoPeerName {
+    bottom: 40px;
 }
 
 .videoPeerName.isPresenter::before {
@@ -1288,6 +1295,11 @@ video:fullscreen {
     -webkit-transform: translate(-50%, -50%) rotateY(180deg) !important;
     -moz-transform: translate(-50%, -50%) rotateY(180deg) !important;
     transform: translate(-50%, -50%) rotateY(180deg) !important;
+}
+
+/* Keep the native video controls readable when the video is mirrored (Chromium/Safari) */
+video.mirror::-webkit-media-controls {
+    transform: scaleX(-1);
 }
 
 /*--------------------------------------------------------------
