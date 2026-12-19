@@ -223,6 +223,13 @@
     cursor: pointer;
 }
 
+/* "Keep video buttons visible" off: header buttons appear only while hovering/focusing the tile (hover devices only) */
+@media (hover: hover) and (pointer: fine) {
+    body.video-buttons-on-hover :has(> .navbar):not(:hover, :focus-within) > .navbar {
+        display: none !important;
+    }
+}
+
 #videoPinMediaContainer .navbar {
     padding: 5px 10px 5px 5px;
     gap: 3px;

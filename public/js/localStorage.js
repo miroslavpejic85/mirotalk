@@ -30,7 +30,8 @@ class LocalStorage {
             pitch_bar: true,
             speaking_highlight: true, // border around the active speaker's tile
             sounds: true,
-            keep_buttons_visible: true,
+            keep_buttons_visible: true, // Keep buttons always visible
+            keep_video_buttons_visible: false, // Keep the video header buttons always visible (default: only on tile hover)
             keyboard_shortcuts: false,
             video_obj_fit: 2, // cover
             theme: 0, // dark

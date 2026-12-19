@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.33
+ * @version 2.4.34
  *
  */
 
@@ -446,6 +446,7 @@ const switchSounds = getId('switchSounds');
 const switchShare = getId('switchShare');
 const switchKeepButtonsVisible = getId('switchKeepButtonsVisible');
 const keepButtonsVisibleBtn = getId('keepButtonsVisibleBtn');
+const switchKeepVideoButtonsVisible = getId('switchKeepVideoButtonsVisible');
 const pinChatByDefaultRow = getId('pinChatByDefaultRow');
 const switchPinChatByDefault = getId('switchPinChatByDefault');
 const keepAwakeButton = getId('keepAwakeButton');
@@ -1195,6 +1196,7 @@ function setButtonsToolTip() {
     setTippy(switchSounds, 'Toggle room notify sounds', 'right');
     setTippy(switchShare, "Show 'Share Room' popup on join.", 'right');
     setTippy(switchKeepButtonsVisible, 'Keep buttons always visible', 'right');
+    setTippy(switchKeepVideoButtonsVisible, 'Keep video buttons always visible', 'right');
     setTippy(switchPinChatByDefault, 'Open chat pinned by default', 'right');
     setTippy(switchKeepAwake, 'Prevent the device from sleeping (if supported)', 'right');
     // Whiteboard buttons
@@ -12571,6 +12573,14 @@ function setMySettingsBtn() {
         userLog('switch', `Buttons always visible ${status}`, undefined, undefined, isKeepButtonsVisible);
         playSound('switch');
     });
+    switchKeepVideoButtonsVisible.addEventListener('change', (e) => {
+        const keep = e.currentTarget.checked;
+        lsSettings.keep_video_buttons_visible = keep;
+        lS.setSettings(lsSettings);
+        syncKeepVideoButtonsVisible();
+        userLog('switch', `Video buttons always visible ${keep ? 'enabled' : 'disabled'}`, undefined, undefined, keep);
+        playSound('switch');
+    });
     keepButtonsVisibleBtn.addEventListener('click', () => {
         switchKeepButtonsVisible.checked = !switchKeepButtonsVisible.checked;
         switchKeepButtonsVisible.dispatchEvent(new Event('change'));
@@ -13491,7 +13501,9 @@ function loadSettingsFromLocalStorage() {
     switchSounds.checked = notifyBySound;
     switchShare.checked = notify;
     switchKeepButtonsVisible.checked = isKeepButtonsVisible;
+    switchKeepVideoButtonsVisible.checked = lsSettings.keep_video_buttons_visible === true;
     syncKeepButtonsVisibleBtn();
+    syncKeepVideoButtonsVisible();
     switchPinChatByDefault.checked = pinChatByDefault;
     switchAudioPitchBar.checked = isAudioPitchBar;
     switchSpeakingHighlight.checked = isSpeakingHighlight;
@@ -19197,6 +19209,13 @@ function syncKeepButtonsVisibleBtn() {
     const icon = keepButtonsVisibleBtn.querySelector('i');
     icon.className = 'fas fa-eye';
     setColor(icon, active ? 'red' : 'var(--btn-bar-bg-color)');
+}
+
+/**
+ * Video header buttons: always shown or only on tile hover (videoGrid.css), like the SFU
+ */
+function syncKeepVideoButtonsVisible() {
+    document.body.classList.toggle('video-buttons-on-hover', !switchKeepVideoButtonsVisible.checked);
 }
 
 /**
@@ -24940,7 +24959,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.33',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.34',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
