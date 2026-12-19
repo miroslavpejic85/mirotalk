@@ -1107,7 +1107,7 @@
     border: var(--border);
     padding: 6px;
     box-shadow: var(--box-shadow);
-    max-height: 70vh;
+    max-height: calc(100vh - 16px);
     overflow-y: auto;
 }
 

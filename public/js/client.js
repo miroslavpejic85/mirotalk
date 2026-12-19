@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.41
+ * @version 2.4.42
  *
  */
 
@@ -8149,14 +8149,24 @@ function handleDropdownEvents(dropdownDiv, dropdownBtn, dropdownContent) {
 
         const gap = 2;
         const viewportPadding = 8;
+        // Use the whole viewport height; the menu only scrolls when it is taller than the window.
+        dropdownContent.style.maxHeight = Math.max(0, window.innerHeight - viewportPadding * 2) + 'px';
         const triggerRect = dropdownBtn.getBoundingClientRect();
         const menuRect = dropdownContent.getBoundingClientRect();
-        const opensUpward = triggerRect.bottom + gap + menuRect.height > window.innerHeight - viewportPadding;
-        const top = opensUpward ? triggerRect.top - menuRect.height - gap : triggerRect.bottom + gap;
+        const spaceBelow = window.innerHeight - triggerRect.bottom - gap - viewportPadding;
+        const spaceAbove = triggerRect.top - gap - viewportPadding;
+        let top;
+        if (menuRect.height <= spaceBelow) {
+            top = triggerRect.bottom + gap;
+        } else if (menuRect.height <= spaceAbove) {
+            top = triggerRect.top - menuRect.height - gap;
+        } else {
+            // Fits neither side: shift it up just enough to keep the whole menu on screen.
+            top = window.innerHeight - viewportPadding - menuRect.height;
+        }
         const left = triggerRect.right - menuRect.width;
 
-        dropdownContent.style.top =
-            Math.max(viewportPadding, Math.min(top, window.innerHeight - menuRect.height - viewportPadding)) + 'px';
+        dropdownContent.style.top = Math.max(viewportPadding, top) + 'px';
         dropdownContent.style.left =
             Math.max(viewportPadding, Math.min(left, window.innerWidth - menuRect.width - viewportPadding)) + 'px';
         dropdownContent.style.right = 'auto';
@@ -25089,7 +25099,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.41',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.42',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
