@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.36
+ * @version 2.4.37
  *
  */
 
@@ -8136,6 +8136,10 @@ function handleDropdownEvents(dropdownDiv, dropdownBtn, dropdownContent) {
         document.querySelectorAll('.navbar-dropdown-content.show').forEach((el) => {
             if (el !== dropdownContent) el.classList.remove('show');
         });
+        // Only the fullscreen element's subtree is rendered, so host the menu there while a tile is fullscreen.
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        const host = fsEl && !(fsEl instanceof HTMLMediaElement) ? fsEl : document.body;
+        if (dropdownContent.parentElement !== host) host.appendChild(dropdownContent);
         refreshDropdownActiveItems(dropdownContent);
         dropdownContent.classList.add('show');
 
@@ -25070,7 +25074,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.36',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.37',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
