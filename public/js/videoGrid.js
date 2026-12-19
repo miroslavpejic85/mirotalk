@@ -59,7 +59,18 @@ function Area(Increment, Count, Width, Height, Margin = 10) {
  * Resize video elements
  */
 function resizeVideoMedia() {
-    if (isHideALLVideosActive) return;
+    // Focus mode: the focused tile fills the grid (speaker views are left while focused)
+    if (isHideALLVideosActive) {
+        const container = getId('videoMediaContainer');
+        container.classList.remove('pinned-strip', 'pinned-strip-vertical', 'pinned-strip-overflow');
+        const focusedWrap = typeof focusedVideo !== 'undefined' ? focusedVideo?.wrap : null;
+        if (focusedWrap) {
+            focusedWrap.style.width = '100%';
+            focusedWrap.style.height = '100%';
+        }
+        if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.overlays.forEach((o) => o.resize());
+        return;
+    }
 
     // Server tile limit (client.js): collapsed tiles don't take a place in the grid
     if (typeof applyMaxVisibleTiles === 'function') applyMaxVisibleTiles();

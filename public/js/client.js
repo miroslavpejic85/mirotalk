@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.34
+ * @version 2.4.35
  *
  */
 
@@ -894,6 +894,9 @@ let isPinSoundMuted = false;
 let pinnedVideoPinButtonId = null;
 let restorePinnedVideoToGrid = null;
 let participantViewRestoreTimer = null;
+let focusedVideo = null; // Focus mode tile: { wrap, media, btn }
+let focusRestoreView = null; // Speaker view to bring back when focus mode ends
+let isApplyingFocusMode = false;
 let isVideoFullScreenSupported = true;
 let isVideoOnFullScreen = false;
 let isScreenSharingSupported = false;
@@ -8958,6 +8961,8 @@ function handleVideoPinUnpin(elemId, pnId, camId, peerId, isScreen = false) {
                 if (typeof restorePinnedVideoToGrid === 'function') restorePinnedVideoToGrid();
                 isVideoPinned = false;
             }
+            // Pinning ends focus mode: the pinned video and the strip must be visible
+            if (!isVideoPinned && isHideALLVideosActive && !isApplyingFocusMode) clearVideoFocusMode(false);
             isVideoPinned = !isVideoPinned;
             if (isVideoPinned) {
                 if (!videoPlayer.classList.contains('videoCircle')) {
@@ -8986,11 +8991,12 @@ function handleVideoPinUnpin(elemId, pnId, camId, peerId, isScreen = false) {
 
 function scheduleParticipantViewRestore() {
     const mode = lsSettings.participant_view;
-    if (isVideoPinned || !mode?.startsWith('speaker-')) return;
+    // Focus mode brings back its own speaker view on unfocus
+    if (isVideoPinned || isHideALLVideosActive || !mode?.startsWith('speaker-')) return;
     clearTimeout(participantViewRestoreTimer);
     participantViewRestoreTimer = setTimeout(() => {
         participantViewRestoreTimer = null;
-        if (!isVideoPinned) setParticipantViewMode(mode, false, false);
+        if (!isVideoPinned && !isHideALLVideosActive) setParticipantViewMode(mode, false, false);
     }, 250);
 }
 
@@ -9136,6 +9142,9 @@ function applyParticipantViewMode(requestedMode, persist, notify) {
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', active);
     });
+
+    // A newly selected view replaces focus mode (and the speaker view focus mode would bring back)
+    clearVideoFocusMode(false);
 
     if (isSpeakerView) {
         pinVideoPositionSelect.value = mode;
@@ -9428,29 +9437,109 @@ function setOpusDtx(sdp, enabled) {
  */
 function handleVideoFocusMode(remoteVideoFocusBtn, remoteVideoWrap, remoteMedia) {
     if (remoteVideoFocusBtn) {
-        remoteVideoFocusBtn.addEventListener('click', (e) => {
+        remoteVideoFocusBtn.addEventListener('click', () => {
             if (isHideMeActive) {
                 return userLog('toast', 'To use this feature, please toggle Hide self view before', 6000);
             }
-            isHideALLVideosActive = !isHideALLVideosActive;
-            e.target.style.color = isHideALLVideosActive ? 'lime' : 'white';
-            if (isHideALLVideosActive) {
-                remoteVideoWrap.style.width = '100%';
-                remoteVideoWrap.style.height = '100%';
-                remoteMedia.setAttribute('focus-mode', 'true');
-            } else {
-                remoteMedia.removeAttribute('focus-mode');
-            }
-            const children = videoMediaContainer.children;
-            for (let child of children) {
-                if (child.id != remoteVideoWrap.id) {
-                    child.style.display = isHideALLVideosActive ? 'none' : 'block';
-                }
-            }
-            // Resize after the hidden tiles are shown again, so the screen stage layout sees them
-            if (!isHideALLVideosActive) resizeVideoMedia();
+            toggleVideoFocusMode(remoteVideoWrap, remoteMedia, remoteVideoFocusBtn);
         });
     }
+}
+
+/**
+ * Focus mode on/off: only the focused tile is shown, filling the stage.
+ * In the speaker views the pinned video goes back to the grid while focused, and the same view comes back on unfocus.
+ * @param {HTMLElement} videoWrap tile
+ * @param {HTMLElement} videoMedia media element (marked with focus-mode)
+ * @param {HTMLElement} focusBtn focus button of the tile
+ */
+function toggleVideoFocusMode(videoWrap, videoMedia, focusBtn) {
+    const focus = !isHideALLVideosActive;
+    if (focus && isVideoPinned) leavePinnedViewForFocus();
+
+    isHideALLVideosActive = focus;
+    if (focusedVideo?.btn) focusedVideo.btn.style.color = 'white';
+    document.querySelectorAll('[focus-mode]').forEach((el) => el.removeAttribute('focus-mode'));
+    focusedVideo = focus ? { wrap: videoWrap, media: videoMedia, btn: focusBtn } : null;
+    if (focus) {
+        focusBtn.style.color = 'lime';
+        videoWrap.style.width = '100%';
+        videoWrap.style.height = '100%';
+        videoWrap.style.display = 'block';
+        videoMedia.setAttribute('focus-mode', 'true');
+    }
+    for (const child of videoMediaContainer.children) {
+        if (child.id != videoWrap.id) {
+            child.style.display = focus ? 'none' : 'block';
+        }
+    }
+    // Resize after the hidden tiles are shown again, so the screen stage layout sees them
+    resizeVideoMedia();
+    if (!focus) restorePinnedViewAfterFocus();
+}
+
+/**
+ * Leave focus mode
+ * @param {boolean} restoreView bring back the speaker view focus mode replaced; false when the caller applies a layout itself
+ */
+function clearVideoFocusMode(restoreView = true) {
+    if (!restoreView) focusRestoreView = null;
+    if (!isHideALLVideosActive) return;
+    if (focusedVideo?.wrap.isConnected) {
+        toggleVideoFocusMode(focusedVideo.wrap, focusedVideo.media, focusedVideo.btn);
+        return;
+    }
+    // The focused tile is gone: reset the state instead of leaving every tile hidden
+    isHideALLVideosActive = false;
+    focusedVideo = null;
+    for (const child of videoMediaContainer.children) child.style.display = 'block';
+    resizeVideoMedia();
+    restorePinnedViewAfterFocus();
+}
+
+// Pin/unpin for focus mode: no click sound and no saved 'grid' view
+function runFocusPinChange(change) {
+    const wasPinSoundMuted = isPinSoundMuted;
+    const wasApplyingView = isApplyingParticipantViewMode;
+    isPinSoundMuted = true;
+    isApplyingParticipantViewMode = true;
+    isApplyingFocusMode = true;
+    try {
+        change();
+    } finally {
+        isApplyingFocusMode = false;
+        isApplyingParticipantViewMode = wasApplyingView;
+        isPinSoundMuted = wasPinSoundMuted;
+    }
+}
+
+function leavePinnedViewForFocus() {
+    const pinButtonId = pinnedVideoPinButtonId;
+    const pinButton = pinButtonId ? getId(pinButtonId) : null;
+    focusRestoreView = { pinnedId: pinnedVideoPlayerId, pinButtonId, mode: participantViewMode.value };
+    if (!pinButton) return;
+    clearTimeout(participantViewRestoreTimer);
+    participantViewRestoreTimer = null;
+    runFocusPinChange(() => pinButton.click());
+}
+
+function restorePinnedViewAfterFocus() {
+    const restore = focusRestoreView;
+    focusRestoreView = null;
+    if (!restore || isVideoPinned) return;
+
+    const isSpeakerView = restore.mode.startsWith('speaker-');
+    const pinnedTile = restore.pinnedId ? getId(restore.pinnedId)?.closest('.Camera, .Screen') : null;
+    const pinButton = restore.pinButtonId ? getId(restore.pinButtonId) : null;
+    runFocusPinChange(() => {
+        // Same speaker as before, unless it left meanwhile
+        if (pinButton && pinnedTile?.style.display !== 'none') {
+            pinButton.click();
+            if (isVideoPinned && isSpeakerView) toggleVideoPin(restore.mode);
+        } else if (isSpeakerView) {
+            setParticipantViewMode(restore.mode, false, false);
+        }
+    });
 }
 
 /**
@@ -14884,6 +14973,8 @@ async function startScreenSharing(constraints, init, providedStream = null) {
 async function stopScreenSharing(init) {
     const myScreenWrap = getId('myScreenWrap');
     const myScreenPinBtn = getId('myScreenPinBtn');
+    // Before the pin check: leaving focus mode can pin this screen again
+    if (!init && myScreenWrap && focusedVideo?.wrap === myScreenWrap) clearVideoFocusMode();
     if (!init && myScreenWrap && isVideoPinned && pinnedVideoPlayerId === 'myScreen') {
         console.log('[ScreenShare] Unpinning my screen before removal');
         if (myScreenPinBtn) myScreenPinBtn.click();
@@ -20155,6 +20246,9 @@ function handleScreenStop(peer_id, peer_use_video) {
         setTippy(remoteScreenStatusBtn, 'Participant screen share is off', 'bottom');
     }
 
+    // Before the pin check: leaving focus mode can pin this screen again
+    if (remoteScreenWrap && focusedVideo?.wrap === remoteScreenWrap) clearVideoFocusMode();
+
     // If the screen is pinned, unpin it first to restore grid layout
     if (
         remoteScreenWrap &&
@@ -21264,6 +21358,8 @@ function setupWhiteboardPin() {
 function pinWhiteboard(silent = false) {
     if (!silent && !isPinSoundMuted) playSound('click');
     if (!wbIsOpen) toggleWhiteboard();
+    // Pinning ends focus mode: the pinned board and the strip must be visible
+    if (!isApplyingFocusMode) clearVideoFocusMode(false);
     // Switch pin: the currently pinned tile goes back to the grid
     if (isVideoPinned && pinnedVideoPlayerId) {
         if (typeof restorePinnedVideoToGrid === 'function') restorePinnedVideoToGrid();
@@ -24959,7 +25055,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.34',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.35',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
