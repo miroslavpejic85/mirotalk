@@ -1195,20 +1195,24 @@
 .videoPeerName {
     z-index: 8;
     position: absolute;
-    padding: 10px;
+    padding: 4px;
     margin: 10px;
     bottom: 0;
     left: 0;
     color: #fff;
     font-size: 12px;
+    font-weight: 500;
     display: block;
     /* Long names: one line, truncated with an ellipsis so they never cover the video (like Meet/Zoom) */
     max-width: calc(100% - 40px);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    border-radius: 8px;
-    background: var(--body-bg);
+    /* No pill behind the name (like Meet): a soft shadow keeps it readable on any video */
+    background: transparent;
+    text-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.8),
+        0 0 6px rgba(0, 0, 0, 0.5);
     transition: bottom 0.2s ease;
 }
 
