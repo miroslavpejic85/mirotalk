@@ -1199,7 +1199,7 @@ body {
 }
 
 #bottomButtons #audioSplit.ptt-transmitting > #audioBtn {
-    color: #19bb5c !important;
+    color: var(--audio-meter) !important;
 }
 
 /* Exit dropdown menu (Leave room / End room for all) */
@@ -1810,7 +1810,7 @@ body {
 }
 
 .device-menu-audio-meter .device-meter-bar.active {
-    background-color: #19bb5c;
+    background-color: var(--audio-meter);
 }
 
 /* Settings / device menu - speaker output volume */
@@ -2557,7 +2557,7 @@ body {
 
 /* Active speaker (handleSpeakingParticipant in client.js): same color as the speaking tile ring (videoGrid.css) */
 .msger-chat-item.speaking .msger-chat-avatar {
-    box-shadow: 0 0 0 2px var(--speaking-accent);
+    box-shadow: 0 0 0 2px var(--speaking-outline);
 }
 
 .msger-chat-speaking-bars {
@@ -2577,7 +2577,7 @@ body {
     width: 2.5px;
     height: 100%;
     border-radius: 1px;
-    background: var(--speaking-accent);
+    background: var(--audio-meter);
     transform-origin: bottom;
     animation: msger-speaking-bar 0.9s ease-in-out infinite;
 }
@@ -6772,6 +6772,10 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     transition: all 0.3s ease;
 }
 
+.volume-bar.active {
+    background-color: var(--audio-meter);
+}
+
 .active {
     background-color: limegreen;
 }
@@ -8132,27 +8136,36 @@ html body.swal2-toast-shown .swal2-container.swal2-top-end > .swal2-popup {
 # Speech bar
 --------------------------------------------------------------*/
 
+/* Level meter: a faint track that fills from the bottom. Shown only while the peer is speaking (setPitchBars in
+   client.js toggles .metering), so idle tiles stay clean. Capped height: a small cue, not a full-edge stripe. */
 .speechbar {
     z-index: 9;
     position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 2px;
-    width: 10px;
+    bottom: 12px;
+    right: 10px;
+    width: 6px;
+    height: min(40%, 120px);
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: center;
+    justify-content: flex-end;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+    opacity: 0;
     pointer-events: none;
+    transition: opacity 0.45s ease;
+}
+
+.speechbar.metering {
+    opacity: 1;
+    transition-duration: 0.15s;
 }
 
 .bar {
-    width: 6px;
-    border-radius: 6px;
-    background: rgba(#19bb5c, 0.65);
-    transition-property: height background-color;
-    transition-duration: 0.25s;
-    /*box-shadow: var(--box-shadow);*/
+    width: 100%;
+    border-radius: inherit;
+    background: var(--audio-meter);
+    transition: height 0.15s ease-out;
 }
 
 /*--------------------------------------------------------------

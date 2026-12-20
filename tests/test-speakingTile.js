@@ -20,9 +20,12 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function setup(highlight = true) {
     const dom = new JSDOM(
         `<div id="videoMediaContainer">
-            <div class="Camera" id="myVideoWrap"><div id="myPitchBar"></div></div>
+            <div class="Camera" id="myVideoWrap"><div class="speechbar"><div id="myPitchBar"></div></div></div>
             <div class="Screen" id="bob_screenWrap">
-                <div class="screen-cam-overlay" id="bob_videoWrap"><div id="bob_pitch_bar"></div></div>
+                <div class="screen-cam-overlay" id="bob_videoWrap">
+                    <div class="speechbar"><div id="bob_pitch_bar"></div></div>
+                </div>
+                <div class="speechbar"><div id="bob_screen_pitch_bar"></div></div>
             </div>
         </div>
         <div class="msger-chat-item" id="bob_pMsgBtn"><img class="msger-chat-avatar" /></div>`,
@@ -37,12 +40,12 @@ function setup(highlight = true) {
         var peerVolumeTimers = {};
         var myVolumeTimer = null;
         var myPitchBar = getId('myPitchBar');
-        var SPEAKING_COLOR = 'var(--speaking-accent)';
-        var SPEAKING_RING = '0 0 0 3px ' + SPEAKING_COLOR;
+        var SPEAKING_RING = '0 0 0 2px var(--speaking-outline)';
         var boxShadowTimers = new WeakMap();
         var markPeerSpeaking = () => {};
         ${extractFunction(clientSource, 'handlePeerVolume')}
         ${extractFunction(clientSource, 'handleMyVolume')}
+        ${extractFunction(clientSource, 'setPitchBars')}
         ${extractFunction(clientSource, 'handleSpeakingTile')}
         ${extractFunction(clientSource, 'clearSpeakingTiles')}
         ${extractFunction(clientSource, 'handleSpeakingParticipant')}
@@ -73,6 +76,24 @@ describe('Speaking tile border (P2P)', () => {
         on.api.handlePeerVolume({ peer_id: 'bob', volume: 0 });
         assert.deepEqual(on.speaking(), []);
         on.dom.window.close();
+    });
+
+    it('fills the camera and screen-share meters together and hides their track once the voice stops', async () => {
+        const { dom, api } = setup();
+        const doc = dom.window.document;
+        const camBar = doc.getElementById('bob_pitch_bar');
+        const screenBar = doc.getElementById('bob_screen_pitch_bar');
+        api.handlePeerVolume({ peer_id: 'bob', volume: 40 });
+        for (const bar of [camBar, screenBar]) {
+            assert.equal(bar.style.height, '40%');
+            assert.ok(bar.parentElement.classList.contains('metering'));
+        }
+        await sleep(150);
+        for (const bar of [camBar, screenBar]) {
+            assert.equal(bar.style.height, '0%');
+            assert.ok(!bar.parentElement.classList.contains('metering'));
+        }
+        dom.window.close();
     });
 
     it('keeps the border during short pauses, clears it after the hold time and all at once when turned off', async () => {

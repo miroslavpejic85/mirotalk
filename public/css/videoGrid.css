@@ -70,10 +70,12 @@
 }
 
 /* Speaking indicator (handleSpeakingTile in client.js): a thin ring drawn inside the tile edge, so it is never clipped.
-   Calm by design: one color used by every speaking cue (ring, avatar, pitch bar, participants list), no glow, fades in
-   fast and out slowly so it does not flicker between words. */
+   Calm by design: 2px, no glow, fades in fast and out slowly so it does not flicker between words or on a cough. Two
+   tokens only: who is speaking (tile/avatar rings, MiroTalk logo blue, muted) and how loud (every audio meter, muted
+   jade). Loudness only sets bar height, never the color. */
 :root {
-    --speaking-accent: #3fd8a4;
+    --speaking-outline: #5899d6;
+    --audio-meter: #2bac76;
 }
 
 :is(#myVideoWrap, [id$='_videoWrap'])::after {
@@ -83,7 +85,7 @@
     z-index: 8; /* Over the tile navbar edge (8, earlier in the DOM), below the spinner and drawing toolbar (9) */
     padding: 2px; /* ring width */
     border-radius: inherit;
-    background: var(--speaking-accent);
+    background: var(--speaking-outline);
     /* Keep only the padding area of the gradient: a ring with rounded corners */
     -webkit-mask:
         linear-gradient(#000 0 0) content-box,
@@ -98,8 +100,8 @@
 }
 
 :is(#myVideoWrap, [id$='_videoWrap']).speaking::after {
-    opacity: 0.8;
-    transition-duration: 0.2s;
+    opacity: 1;
+    transition-duration: 0.15s;
 }
 
 /* Pinned tiles lose the .Camera radius: follow the #videoPinMediaContainer corners */
@@ -1189,13 +1191,14 @@
 # Peer name 
 --------------------------------------------------------------*/
 
+/* Name bottom-left (where the eye starts reading), leaving the right edge to the level meter (.speechbar) */
 .videoPeerName {
     z-index: 8;
     position: absolute;
     padding: 10px;
     margin: 10px;
     bottom: 0;
-    right: 0;
+    left: 0;
     color: #fff;
     font-size: 12px;
     display: block;
@@ -1207,6 +1210,13 @@
     border-radius: 8px;
     background: var(--body-bg);
     transition: bottom 0.2s ease;
+}
+
+/* Screen share with the presenter camera overlaid bottom-left (screenCameraLayout.js): keep its name on the right,
+   always clear of the level meter lane (right 10px + 6px) so it never jumps when the meter appears */
+:has(> .screen-cam-overlay) > .videoPeerName {
+    left: auto;
+    right: 14px;
 }
 
 /* Native video controls show on hover: lift the name above them */

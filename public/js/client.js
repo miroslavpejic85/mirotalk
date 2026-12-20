@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.44
+ * @version 2.4.45
  *
  */
 
@@ -975,14 +975,13 @@ let isBanEnabled = false;
 let isWaitingInLobby = false;
 let roomLobby = null;
 let isKeepButtonsVisible = false;
-let isAudioPitchBar = false;
+let isAudioPitchBar = true;
 let isSpeakingHighlight = true;
 const speakingTileTimers = new Map();
 const speakingParticipantTimers = new Map();
 const boxShadowTimers = new WeakMap();
-// One calm color for every speaking cue: loudness only changes the pitch bar height, never the color
-const SPEAKING_COLOR = 'var(--speaking-accent)';
-const SPEAKING_RING = `0 0 0 3px ${SPEAKING_COLOR}`;
+// Rings say who is speaking (--speaking-outline), the pitch bar says how loud (--audio-meter, height only)
+const SPEAKING_RING = '0 0 0 2px var(--speaking-outline)';
 let isPushToTalkActive = false;
 let isPushToTalkPressed = false;
 let pushToTalkAudioContext = null;
@@ -7096,6 +7095,7 @@ async function loadLocalMedia(stream, kind) {
             myScreenWrap.appendChild(myScreenAvatarImage);
             myScreenWrap.appendChild(myScreenMedia);
             myScreenWrap.appendChild(myScreenPeerName);
+            myScreenWrap.appendChild(createPitchMeter('myScreenPitchBar'));
 
             createVideoLoadingSpinner(myScreenWrap, myScreenMedia);
 
@@ -7816,6 +7816,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             remoteScreenWrap.appendChild(remoteScreenAvatarImage);
             remoteScreenWrap.appendChild(remoteScreenMedia);
             remoteScreenWrap.appendChild(remoteScreenPeerName);
+            remoteScreenWrap.appendChild(createPitchMeter(peer_id + '_screen_pitch_bar'));
 
             createVideoLoadingSpinner(remoteScreenWrap, remoteScreenMedia);
 
@@ -25099,7 +25100,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.44',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.45',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
@@ -25386,14 +25387,12 @@ function handlePeerVolume(data) {
         return;
     }
 
-    const remotePitchBar = getId(peer_id + '_pitch_bar');
-    if (!remotePitchBar) return;
-    remotePitchBar.style.backgroundColor = SPEAKING_COLOR;
-    remotePitchBar.style.height = volume + '%';
+    // Camera and screen tiles both show the level: with the camera off, the screen share is where the voice comes from
+    const pitchBars = [getId(peer_id + '_pitch_bar'), getId(peer_id + '_screen_pitch_bar')].filter(Boolean);
+    if (!pitchBars.length) return;
+    setPitchBars(pitchBars, volume);
     clearTimeout(peerVolumeTimers[peer_id]);
-    peerVolumeTimers[peer_id] = setTimeout(function () {
-        remotePitchBar.style.height = '0%';
-    }, 100);
+    peerVolumeTimers[peer_id] = setTimeout(() => setPitchBars(pitchBars, 0), 100);
 }
 
 /**
@@ -25417,12 +25416,38 @@ function handleMyVolume(data) {
         }
         return;
     }
-    myPitchBar.style.backgroundColor = SPEAKING_COLOR;
-    myPitchBar.style.height = volume + '%';
+    const pitchBars = [myPitchBar, getId('myScreenPitchBar')].filter(Boolean);
+    setPitchBars(pitchBars, volume);
     clearTimeout(myVolumeTimer);
-    myVolumeTimer = setTimeout(function () {
-        myPitchBar.style.height = '0%';
-    }, 100);
+    myVolumeTimer = setTimeout(() => setPitchBars(pitchBars, 0), 100);
+}
+
+/**
+ * Set the level of pitch bars; their track (.speechbar) is shown only while there is a level, so idle tiles stay clean
+ * @param {HTMLElement[]} bars
+ * @param {number} volume 0-100
+ */
+function setPitchBars(bars, volume) {
+    bars.forEach((bar) => {
+        bar.style.height = volume + '%';
+        bar.parentElement?.classList.toggle('metering', volume > 0);
+    });
+}
+
+/**
+ * Create a pitch meter (track + bar) for a video tile
+ * @param {string} barId
+ * @returns {HTMLElement}
+ */
+function createPitchMeter(barId) {
+    const meter = document.createElement('div');
+    const bar = document.createElement('div');
+    meter.className = 'speechbar';
+    bar.className = 'bar';
+    bar.setAttribute('id', barId);
+    bar.style.height = '0%';
+    meter.appendChild(bar);
+    return meter;
 }
 
 /**

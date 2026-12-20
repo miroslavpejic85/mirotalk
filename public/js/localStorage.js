@@ -27,7 +27,7 @@ class LocalStorage {
             video_fps: 1, // default 30fps
             screen_fps: 1, // default 30fps
             screen_quality: 0, // default native
-            pitch_bar: false, // volume indicator (off: the speaking ring is enough and calmer)
+            pitch_bar: true, // volume indicator: shows the speaker whether they are loud enough
             speaking_highlight: true, // border around the active speaker's tile
             sounds: true,
             keep_buttons_visible: true, // Keep buttons always visible
