@@ -33,6 +33,14 @@
         return minutes >= 1 && minutes <= MAX_DURATION_MINUTES ? minutes : null;
     }
 
+    // Next local half hour, at least 15 minutes ahead, used to prefill the meeting start.
+    function getDefaultStart(now = new Date()) {
+        const start = new Date(now.getTime() + 15 * 60 * 1000);
+        const minutes = start.getMinutes() + start.getSeconds() / 60 + start.getMilliseconds() / 60000;
+        start.setMinutes(Math.ceil(minutes / 30) * 30, 0, 0);
+        return start;
+    }
+
     function toUtcStamp(date) {
         return date
             .toISOString()
@@ -189,6 +197,7 @@
         buildIcs,
         formatMeetingTime,
         formatDuration,
+        getDefaultStart,
         parseLocalDateTime,
         parseDuration,
         escapeText,

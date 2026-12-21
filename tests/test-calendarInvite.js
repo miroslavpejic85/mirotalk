@@ -50,6 +50,24 @@ describe('calendarInvite', () => {
         });
     });
 
+    describe('getDefaultStart', () => {
+        const at = (time) => new Date(`2026-11-18T${time}:00`);
+        const hhmm = (date) => date.toTimeString().slice(0, 5);
+
+        it('rounds up to the next half hour at least 15 minutes ahead', () => {
+            assert.equal(hhmm(CalendarInvite.getDefaultStart(at('09:00'))), '09:30');
+            assert.equal(hhmm(CalendarInvite.getDefaultStart(at('09:10'))), '09:30');
+            assert.equal(hhmm(CalendarInvite.getDefaultStart(at('09:16'))), '10:00');
+            assert.equal(hhmm(CalendarInvite.getDefaultStart(at('09:45'))), '10:00');
+        });
+
+        it('rolls over to the next day', () => {
+            const start = CalendarInvite.getDefaultStart(at('23:50'));
+            assert.equal(start.getDate(), 19);
+            assert.equal(hhmm(start), '00:30');
+        });
+    });
+
     describe('buildIcs', () => {
         const start = new Date(Date.UTC(2026, 10, 20, 13, 30));
         const now = new Date(Date.UTC(2026, 10, 18, 8, 0, 5));

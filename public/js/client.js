@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.50
+ * @version 2.4.51
  *
  */
 
@@ -14465,6 +14465,10 @@ function getEmailInvitationDetails() {
         Swal.showValidationMessage(translateDialogText('Choose a duration between 1 and 1440 minutes'));
         return null;
     }
+    if (start.getTime() + duration * 60 * 1000 <= Date.now()) {
+        Swal.showValidationMessage(translateDialogText('Choose a date and time in the future'));
+        return null;
+    }
     const roomPassword = isRoomLocked && thisRoomPassword ? thisRoomPassword : '';
     Swal.resetValidationMessage();
     return { start, duration, roomPassword };
@@ -14488,7 +14492,56 @@ function downloadMeetingIcs({ start, duration, roomPassword }) {
     userLog('toast', 'Calendar event downloaded');
 }
 
-function setupMeetingDurationPicker(popup) {
+function isLocaleHour12() {
+    return !!new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12;
+}
+
+function updateMeetingInviteSummary(popup) {
+    const summary = popup?.querySelector('#meetingInviteSummary');
+    if (!summary) return;
+    const start = CalendarInvite.parseLocalDateTime(popup.querySelector('#datetimePicker')?.value);
+    const duration = CalendarInvite.parseDuration(popup.querySelector('#meetingDurationInput')?.value);
+    if (!start || !duration) {
+        summary.hidden = true;
+        return;
+    }
+    const options = { start, durationMinutes: duration, hour12: isLocaleHour12() };
+    let when;
+    try {
+        when = CalendarInvite.formatMeetingTime({ ...options, locale: window.i18n?.getLang?.() || undefined });
+    } catch {
+        when = CalendarInvite.formatMeetingTime(options);
+    }
+    popup.querySelector('#meetingInviteSummaryTime').textContent = when.time;
+    popup.querySelector('#meetingInviteSummaryZone').textContent = when.timeZone;
+    summary.hidden = false;
+}
+
+function setupMeetingDatePicker(popup, onChange) {
+    const input = popup?.querySelector('#datetimePicker');
+    if (!input) return;
+    const hour12 = isLocaleHour12();
+    const picker = flatpickr(input, {
+        enableTime: true,
+        dateFormat: 'Y-m-d H:i',
+        altInput: true,
+        altFormat: hour12 ? 'D, M j, Y · h:i K' : 'D, M j, Y · H:i',
+        time_24hr: !hour12,
+        minuteIncrement: 5,
+        minDate: 'today',
+        defaultDate: CalendarInvite.getDefaultStart(),
+        onChange,
+    });
+    // altInput (desktop) or mobileInput (native picker) is the visible field: keep label and a11y on it.
+    const visible = picker.mobileInput || picker.altInput;
+    if (visible) {
+        visible.id = 'datetimePickerDisplay';
+        visible.setAttribute('aria-label', input.getAttribute('aria-label') || '');
+        popup.querySelector('label[for="datetimePicker"]')?.setAttribute('for', visible.id);
+    }
+}
+
+function setupMeetingDurationPicker(popup, onChange = () => {}) {
     const output = popup?.querySelector('#meetingDurationInput');
     const custom = popup?.querySelector('#meetingDurationCustom');
     const hours = popup?.querySelector('#meetingDurationHours');
@@ -14507,6 +14560,7 @@ function setupMeetingDurationPicker(popup) {
             option.disabled = (isMax && option.value !== '0') || (hours.value === '0' && option.value === '0');
         });
         output.value = String(Number(hours.value) * 60 + Number(minutes.value));
+        onChange();
     };
 
     popup.querySelectorAll('input[name="meetingDuration"]').forEach((radio) => {
@@ -14516,12 +14570,14 @@ function setupMeetingDurationPicker(popup) {
             custom.hidden = !isCustom;
             if (!isCustom) {
                 output.value = radio.value;
+                onChange();
                 return;
             }
             const current = Number(output.value) || 60;
             hours.value = String(Math.floor(current / 60));
             minutes.value = String(Math.floor((current % 60) / 5) * 5);
             syncCustom();
+            hours.focus();
         });
     });
     hours.addEventListener('change', syncCustom);
@@ -14577,17 +14633,19 @@ function shareRoomByEmail() {
                     ${getMeetingDurationChipsHtml()}
                 </div>
                 <div id="meetingDurationCustom" class="email-invitation-duration-custom" hidden>
-                    <label class="email-invitation-duration-select">
-                        <select id="meetingDurationHours" aria-label="${translateDialogText('hours')}"></select>
-                        <span>${translateDialogText('hours')}</span>
-                    </label>
-                    <label class="email-invitation-duration-select">
-                        <select id="meetingDurationMinutes" aria-label="${translateDialogText('minutes')}"></select>
-                        <span>${translateDialogText('minutes')}</span>
-                    </label>
+                    <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+                    <select id="meetingDurationHours" aria-label="${translateDialogText('hours')}"></select>
+                    <span class="email-invitation-duration-unit" aria-hidden="true">h</span>
+                    <select id="meetingDurationMinutes" aria-label="${translateDialogText('minutes')}"></select>
+                    <span class="email-invitation-duration-unit" aria-hidden="true">${translateDialogText('min')}</span>
                 </div>
                 <input type="hidden" id="meetingDurationInput" value="60" />
             </div>
+            <p id="meetingInviteSummary" class="email-invitation-summary" aria-live="polite" hidden>
+                <i class="fas fa-clock" aria-hidden="true"></i>
+                <span id="meetingInviteSummaryTime" class="notranslate"></span>
+                <span id="meetingInviteSummaryZone" class="email-invitation-summary-zone notranslate"></span>
+            </p>
         `,
         showDenyButton: true,
         showCancelButton: true,
@@ -14596,12 +14654,14 @@ function shareRoomByEmail() {
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         didOpen: () => {
-            flatpickr('#datetimePicker', {
-                enableTime: true,
-                dateFormat: 'Y-m-d H:i',
-                time_24hr: true,
-            });
-            setupMeetingDurationPicker(Swal.getPopup());
+            const popup = Swal.getPopup();
+            const refreshSummary = () => {
+                Swal.resetValidationMessage();
+                updateMeetingInviteSummary(popup);
+            };
+            setupMeetingDatePicker(popup, refreshSummary);
+            setupMeetingDurationPicker(popup, refreshSummary);
+            updateMeetingInviteSummary(popup);
         },
         preDeny: () => {
             const details = getEmailInvitationDetails();
@@ -14616,7 +14676,7 @@ function shareRoomByEmail() {
             const when = CalendarInvite.formatMeetingTime({
                 start: details.start,
                 durationMinutes: details.duration,
-                hour12: new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12,
+                hour12: isLocaleHour12(),
             });
             const lines = [
                 `You're invited to a MiroTalk P2P meeting.`,
@@ -25240,7 +25300,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.50',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.51',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
