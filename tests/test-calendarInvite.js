@@ -10,32 +10,10 @@ const root = path.join(__dirname, '..');
 const clientSource = fs.readFileSync(path.join(root, 'public/js/client.js'), 'utf8');
 const clientHtml = fs.readFileSync(path.join(root, 'public/views/client.html'), 'utf8');
 
+// Intl uses thin / narrow no-break spaces around the range dash and before AM/PM.
+const plain = (text) => text.replace(/[\u2009\u202f\u00a0]/g, ' ');
+
 describe('calendarInvite', () => {
-    describe('parseLocalDateTime', () => {
-        it('parses the flatpickr Y-m-d H:i value as local time', () => {
-            const date = CalendarInvite.parseLocalDateTime('2026-11-20 14:30');
-            assert.ok(date instanceof Date);
-            assert.deepEqual(
-                [date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes()],
-                [2026, 10, 20, 14, 30]
-            );
-        });
-
-        it('rejects empty, malformed and impossible dates', () => {
-            for (const value of [
-                '',
-                null,
-                undefined,
-                'tomorrow',
-                '2026-11-20',
-                '2026-02-30 10:00',
-                '2026-11-20 25:00',
-            ]) {
-                assert.equal(CalendarInvite.parseLocalDateTime(value), null, String(value));
-            }
-        });
-    });
-
     describe('parseDuration', () => {
         it('accepts whole minutes between 1 and 1440', () => {
             assert.equal(CalendarInvite.parseDuration('1'), 1);
@@ -99,7 +77,10 @@ describe('calendarInvite', () => {
                 /\r\nDESCRIPTION:Click to join: https:\/\/p2p\.mirotalk\.com\/join\/room\\nPassword: a\\,b\\;c\r\n/
             );
             assert.match(unfolded, /\r\nURL:https:\/\/p2p\.mirotalk\.com\/join\/room\r\n/);
-            assert.match(unfolded, /END:VEVENT\r\nEND:VCALENDAR\r\n$/);
+            assert.match(
+                unfolded,
+                /BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:MiroTalk P2P meeting: room\r\nTRIGGER:-PT10M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n$/
+            );
         });
 
         it('throws on invalid start or duration', () => {
@@ -125,29 +106,107 @@ describe('calendarInvite', () => {
         });
     });
 
-    describe('formatMeetingTime', () => {
-        it('formats date, time range, time zone and duration', () => {
-            const when = CalendarInvite.formatMeetingTime({
-                start: new Date(Date.UTC(2026, 10, 20, 13, 30)),
-                durationMinutes: 90,
-                timeZone: 'Europe/Rome',
-                hour12: false,
+    describe('time zones', () => {
+        it('converts a wall-clock time in a time zone to UTC and back', () => {
+            const start = CalendarInvite.zonedTimeToUtc('2026-12-21', '04:00', 'Europe/Rome');
+            assert.equal(start.toISOString(), '2026-12-21T03:00:00.000Z');
+            assert.deepEqual(CalendarInvite.utcToZonedParts(start, 'Europe/Rome'), {
+                date: '2026-12-21',
+                time: '04:00',
             });
-            assert.equal(when.date, 'Friday, November 20, 2026');
-            assert.equal(when.time, '14:30 – 16:00');
-            assert.equal(when.timeZone, 'GMT+01:00, Europe/Rome');
-            assert.equal(when.duration, '1 hour 30 minutes');
+            assert.deepEqual(CalendarInvite.utcToZonedParts(start, 'America/New_York'), {
+                date: '2026-12-20',
+                time: '22:00',
+            });
         });
 
-        it('marks meetings ending on the next day', () => {
-            const when = CalendarInvite.formatMeetingTime({
-                start: new Date(Date.UTC(2026, 10, 20, 23, 0)),
-                durationMinutes: 120,
-                timeZone: 'UTC',
-                hour12: false,
-            });
-            assert.equal(when.time, '23:00 – 01:00 (next day)');
-            assert.equal(when.timeZone, 'GMT+00:00, UTC');
+        it('uses the offset in effect on the meeting date (DST)', () => {
+            assert.equal(
+                CalendarInvite.zonedTimeToUtc('2026-07-01', '12:00', 'Europe/Rome').toISOString(),
+                '2026-07-01T10:00:00.000Z'
+            );
+            assert.equal(CalendarInvite.formatTimeZone('Europe/Rome', Date.UTC(2026, 6, 1)), 'Europe/Rome (GMT+02:00)');
+            assert.equal(CalendarInvite.formatTimeZone('UTC', Date.UTC(2026, 11, 1)), 'UTC (GMT+00:00)');
+        });
+
+        it('moves a time skipped by daylight saving forward', () => {
+            // Clocks in Rome jump from 02:00 to 03:00 on 29 March 2026.
+            assert.equal(
+                CalendarInvite.zonedTimeToUtc('2026-03-29', '02:30', 'Europe/Rome').toISOString(),
+                '2026-03-29T01:30:00.000Z'
+            );
+        });
+
+        it('rejects incomplete or impossible dates and unknown time zones', () => {
+            assert.equal(CalendarInvite.zonedTimeToUtc('', '10:00', 'UTC'), null);
+            assert.equal(CalendarInvite.zonedTimeToUtc('2026-02-30', '10:00', 'UTC'), null);
+            assert.equal(CalendarInvite.zonedTimeToUtc('2026-11-18', '25:00', 'UTC'), null);
+            assert.equal(CalendarInvite.zonedTimeToUtc('2026-11-18', '10:00', 'Mars/Base'), null);
+        });
+    });
+
+    describe('meeting text and links', () => {
+        const start = new Date(Date.UTC(2026, 11, 21, 3, 0));
+        const meeting = {
+            title: 'Meeting: bright-river',
+            start,
+            end: new Date(start.getTime() + 60 * 60 * 1000),
+            timeZone: 'Europe/Rome',
+            url: 'https://p2p.mirotalk.com/join/bright-river',
+            hour12: true,
+        };
+
+        it('formats the meeting time range in its time zone', () => {
+            assert.equal(plain(CalendarInvite.formatMeetingTime(meeting)), 'Monday, December 21, 2026, 4:00 – 5:00 AM');
+            assert.throws(() => CalendarInvite.formatMeetingTime({ ...meeting, end: start }), /Invalid meeting time/);
+        });
+
+        it('builds the invitation text with the password only when set', () => {
+            assert.equal(
+                plain(CalendarInvite.buildInvitationText(meeting)),
+                [
+                    "You're invited to a MiroTalk P2P meeting.",
+                    '',
+                    'Meeting: bright-river',
+                    'Monday, December 21, 2026, 4:00 – 5:00 AM',
+                    'Time zone: Europe/Rome (GMT+01:00)',
+                    '',
+                    'Join the meeting:',
+                    'https://p2p.mirotalk.com/join/bright-river',
+                ].join('\n')
+            );
+            assert.ok(
+                CalendarInvite.buildInvitationText({ ...meeting, password: 'p4ss' }).endsWith('\n\nPassword: p4ss')
+            );
+        });
+
+        it('builds Google and Outlook calendar links in UTC with %20 spaces', () => {
+            const google = new URL(CalendarInvite.googleCalendarUrl({ ...meeting, description: 'Join now' }));
+            assert.equal(google.searchParams.get('dates'), '20261221T030000Z/20261221T040000Z');
+            assert.equal(google.searchParams.get('ctz'), 'Europe/Rome');
+            assert.equal(google.searchParams.get('details'), 'Join now');
+            assert.ok(!google.search.includes('+'));
+
+            const outlook = new URL(CalendarInvite.outlookCalendarUrl(meeting));
+            assert.equal(outlook.searchParams.get('startdt'), '2026-12-21T03:00:00Z');
+            assert.equal(outlook.searchParams.get('enddt'), '2026-12-21T04:00:00Z');
+            assert.equal(outlook.searchParams.get('location'), meeting.url);
+        });
+    });
+
+    describe('emails', () => {
+        it('splits, unwraps and dedupes addresses and reports invalid ones', () => {
+            assert.deepEqual(
+                CalendarInvite.parseEmails('Ann Lee <ann@example.com>; bob@example.com,\nANN@example.com  nope'),
+                { valid: ['ann@example.com', 'bob@example.com'], invalid: ['nope'] }
+            );
+        });
+
+        it('builds a mailto link with recipients, subject and body', () => {
+            assert.equal(
+                CalendarInvite.mailtoUrl({ to: ['a+b@x.com', 'c@y.org'], subject: 'Hi there', body: 'Line 1\nLine 2' }),
+                'mailto:a%2Bb@x.com,c@y.org?subject=Hi%20there&body=Line%201%0ALine%202'
+            );
         });
     });
 
@@ -158,14 +217,14 @@ describe('calendarInvite', () => {
             assert.ok(calendarIndex < clientHtml.indexOf('src="../js/client.js"'));
         });
 
-        it('wires the participants email invite button and .ics download', () => {
+        it('wires the participants email invite button to the invite people dialog', () => {
             assert.match(clientHtml, /id="participantsEmailInviteBtn"/);
             assert.match(
                 clientSource,
                 /participantsEmailInviteBtn\.addEventListener\('click', \(\) => \{\s*shareRoomByEmail\(\);/
             );
-            assert.match(clientSource, /denyButtonText: translateDialogText\('Download \.ics'\)/);
-            assert.match(clientSource, /preDeny: \(\) => \{/);
+            assert.match(clientHtml, /<template id="tpl-invite-people">/);
+            assert.match(clientSource, /html: renderRoomTemplate\('tpl-invite-people'\)/);
         });
     });
 });

@@ -163,8 +163,9 @@
             </figure>
             <div class="share-card-actions">
                 <button id="shareCardEmailInvite" class="share-card-action" type="button">
-                    <i class="fas fa-envelope" aria-hidden="true"></i>
-                    <span>Email invite</span>
+                    <i class="fas fa-calendar-days" aria-hidden="true"></i>
+                    <span>Add to calendar &amp; send invitation</span>
+                    <i class="fas fa-chevron-right share-card-action-chevron" aria-hidden="true"></i>
                 </button>
             </div>
         </section>
@@ -3287,6 +3288,125 @@ Note</textarea>
 
         <template id="tpl-username-in-use-message">
             The Username is already in use. Please try with another one
+        </template>
+
+        <template id="tpl-invite-people">
+            <div class="invite-people">
+                <p class="invite-people-note">Share this meeting link with people you want in the meeting</p>
+                <div class="invite-people-link">
+                    <span id="invitePeopleUrl" class="notranslate"></span>
+                    <button
+                        id="invitePeopleCopy"
+                        class="invite-people-icon-btn"
+                        type="button"
+                        aria-label="Copy meeting link"
+                    >
+                        <i class="fas fa-copy" aria-hidden="true"></i>
+                    </button>
+                    <button
+                        id="invitePeopleQrToggle"
+                        class="invite-people-icon-btn invite-people-qr-toggle"
+                        type="button"
+                        aria-label="Show QR code"
+                        aria-controls="invitePeopleQr"
+                        aria-expanded="false"
+                    >
+                        <i class="fas fa-qrcode" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <figure id="invitePeopleQr" class="invite-people-qr" hidden>
+                    <canvas id="invitePeopleQrCanvas" role="img" aria-label="QR code for the meeting link"></canvas>
+                    <figcaption>Scan with your phone to join</figcaption>
+                </figure>
+                <section class="invite-people-section" aria-labelledby="invitePeopleCalendarTitle">
+                    <h3 id="invitePeopleCalendarTitle">Add to calendar</h3>
+                    <div class="invite-people-fields">
+                        <label class="invite-people-field invite-people-field-wide">
+                            <span>Title</span>
+                            <input id="invitePeopleTitle" type="text" maxlength="200" autocomplete="off" />
+                        </label>
+                        <label class="invite-people-field">
+                            <span>Date</span>
+                            <span class="invite-people-picker">
+                                <input id="invitePeopleDate" type="text" required />
+                                <i class="fas fa-calendar-days" aria-hidden="true"></i>
+                            </span>
+                        </label>
+                        <label class="invite-people-field">
+                            <span>Start time</span>
+                            <span class="invite-people-picker">
+                                <input id="invitePeopleTime" type="text" required />
+                                <i class="fas fa-clock" aria-hidden="true"></i>
+                            </span>
+                        </label>
+                        <label class="invite-people-field">
+                            <span>Duration</span>
+                            <select id="invitePeopleDuration" class="notranslate"></select>
+                        </label>
+                        <label class="invite-people-field">
+                            <span>Time zone</span>
+                            <select id="invitePeopleTimeZone" class="notranslate"></select>
+                        </label>
+                    </div>
+                    <p
+                        id="invitePeopleWhen"
+                        class="invite-people-note invite-people-when notranslate"
+                        aria-live="polite"
+                    ></p>
+                    <div class="invite-people-actions">
+                        <button id="invitePeopleIcs" class="invite-people-action" type="button">
+                            <i class="fas fa-download" aria-hidden="true"></i>
+                            <span>Download .ics</span>
+                        </button>
+                        <a
+                            id="invitePeopleGoogle"
+                            class="invite-people-action"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Add to Google Calendar (opens in a new tab)"
+                        >
+                            <i class="fab fa-google" aria-hidden="true"></i>
+                            <span>Google Calendar</span>
+                        </a>
+                        <a
+                            id="invitePeopleOutlook"
+                            class="invite-people-action"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Add to Outlook Calendar (opens in a new tab)"
+                        >
+                            <i class="fab fa-microsoft" aria-hidden="true"></i>
+                            <span>Outlook Calendar</span>
+                        </a>
+                        <button id="invitePeopleCopyInvitation" class="invite-people-action" type="button">
+                            <i class="fas fa-copy" aria-hidden="true"></i>
+                            <span>Copy invitation</span>
+                        </button>
+                    </div>
+                    <form id="invitePeopleEmailForm" class="invite-people-email" novalidate>
+                        <label class="invite-people-field" for="invitePeopleEmail">
+                            <span>Send via email</span>
+                        </label>
+                        <div class="invite-people-email-row">
+                            <input
+                                id="invitePeopleEmail"
+                                type="email"
+                                multiple
+                                autocomplete="email"
+                                spellcheck="false"
+                                placeholder="name@example.com, ..."
+                            />
+                            <button id="invitePeopleSend" class="invite-people-send" type="submit">
+                                <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                                <span>Send</span>
+                            </button>
+                        </div>
+                        <p class="invite-people-note">
+                            Separate addresses with commas. Your email app opens with the invitation ready to send.
+                        </p>
+                    </form>
+                </section>
+            </div>
         </template>
 
         <!-- End dynamic room templates -->

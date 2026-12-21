@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.51
+ * @version 2.4.60
  *
  */
 
@@ -14446,251 +14446,290 @@ async function copyRoomInvite() {
 }
 
 /**
- * Send the room ID via email at the scheduled date and time.
+ * Translate a dialog string with the in-room UI language
  */
 function translateDialogText(text) {
     return window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(text, 'dialogs') : text;
 }
 
-function getEmailInvitationDetails() {
-    const popup = Swal.getPopup();
-    const dateTime = popup?.querySelector('#datetimePicker')?.value?.trim() || '';
-    const start = CalendarInvite.parseLocalDateTime(dateTime);
-    if (!start) {
-        Swal.showValidationMessage(translateDialogText('Choose a meeting date and time'));
-        return null;
-    }
-    const duration = CalendarInvite.parseDuration(popup?.querySelector('#meetingDurationInput')?.value);
-    if (!duration) {
-        Swal.showValidationMessage(translateDialogText('Choose a duration between 1 and 1440 minutes'));
-        return null;
-    }
-    if (start.getTime() + duration * 60 * 1000 <= Date.now()) {
-        Swal.showValidationMessage(translateDialogText('Choose a date and time in the future'));
-        return null;
-    }
-    const roomPassword = isRoomLocked && thisRoomPassword ? thisRoomPassword : '';
-    Swal.resetValidationMessage();
-    return { start, duration, roomPassword };
-}
+// ####################################################
+// INVITE PEOPLE (link, QR, add to calendar, email)
+// ####################################################
 
-function downloadMeetingIcs({ start, duration, roomPassword }) {
-    const roomURL = getRoomURL();
-    const description = [`Click to join: ${roomURL}`];
-    if (roomPassword) description.push(`Password: ${roomPassword}`);
-    const ics = CalendarInvite.buildIcs({
-        title: `MiroTalk P2P meeting: ${roomId}`,
-        description: description.join('\n'),
-        url: roomURL,
-        start,
-        durationMinutes: duration,
-        uid: `${crypto.randomUUID?.() || Date.now().toString(36)}@${location.hostname || 'mirotalk'}`,
-        productName: 'MiroTalk P2P',
-    });
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    saveDataToFile(URL.createObjectURL(blob), CalendarInvite.toFileName(roomId));
-    userLog('toast', 'Calendar event downloaded');
-}
+const INVITE_DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
+const INVITE_DEFAULT_DURATION = 60;
 
 function isLocaleHour12() {
     return !!new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12;
 }
 
-function updateMeetingInviteSummary(popup) {
-    const summary = popup?.querySelector('#meetingInviteSummary');
-    if (!summary) return;
-    const start = CalendarInvite.parseLocalDateTime(popup.querySelector('#datetimePicker')?.value);
-    const duration = CalendarInvite.parseDuration(popup.querySelector('#meetingDurationInput')?.value);
-    if (!start || !duration) {
-        summary.hidden = true;
-        return;
+function getInviteLocale() {
+    return window.i18n?.getLang?.() || undefined;
+}
+
+function getDefaultInviteTitle() {
+    return `Meeting: ${roomId}`;
+}
+
+// The meeting described by the dialog fields, or null while the date or time is incomplete.
+function readInviteMeeting(popup) {
+    const field = (id) => popup.querySelector(`#${id}`);
+    const timeZone = field('invitePeopleTimeZone').value || CalendarInvite.localTimeZone();
+    const start = CalendarInvite.zonedTimeToUtc(
+        field('invitePeopleDate').value,
+        field('invitePeopleTime').value,
+        timeZone
+    );
+    if (!start) return null;
+    const minutes = CalendarInvite.parseDuration(field('invitePeopleDuration').value) || INVITE_DEFAULT_DURATION;
+    const meeting = {
+        title: field('invitePeopleTitle').value.trim() || getDefaultInviteTitle(),
+        start,
+        end: new Date(start.getTime() + minutes * 60 * 1000),
+        timeZone,
+        url: getRoomURL(),
+        password: isRoomLocked && thisRoomPassword ? thisRoomPassword : '',
+        hour12: isLocaleHour12(),
+        productName: 'MiroTalk P2P',
+    };
+    meeting.description = CalendarInvite.buildInvitationText(meeting);
+    return meeting;
+}
+
+function getInviteMeetingError(meeting) {
+    if (!meeting) return translateDialogText('Choose a valid date and start time');
+    if (meeting.end.getTime() <= Date.now()) return translateDialogText('Choose a date and time in the future');
+    return '';
+}
+
+// The visible field of an input: flatpickr shows an alt input (desktop) or a native one (mobile) instead.
+function getInvitePickerField(input) {
+    return input?._flatpickr?.mobileInput || input?._flatpickr?.altInput || input;
+}
+
+// Summary line and calendar links follow the fields; the actions are off while the meeting time is invalid.
+function updateInvitePeople(popup) {
+    const meeting = readInviteMeeting(popup);
+    const error = getInviteMeetingError(meeting);
+    const when = popup.querySelector('#invitePeopleWhen');
+    when.classList.toggle('invalid', !!error);
+    if (error) {
+        when.textContent = error;
+    } else {
+        let range;
+        try {
+            range = CalendarInvite.formatMeetingTime(meeting, getInviteLocale());
+        } catch {
+            range = CalendarInvite.formatMeetingTime(meeting);
+        }
+        // The time zone is isolated so right-to-left languages don't reorder "Europe/Rome (GMT+01:00)".
+        when.textContent = `${range} · \u2068${CalendarInvite.formatTimeZone(meeting.timeZone, meeting.start.getTime())}\u2069`;
     }
-    const options = { start, durationMinutes: duration, hour12: isLocaleHour12() };
+    ['invitePeopleDate', 'invitePeopleTime'].forEach((id) =>
+        getInvitePickerField(popup.querySelector(`#${id}`)).setAttribute('aria-invalid', String(!!error))
+    );
+    [
+        ['invitePeopleGoogle', CalendarInvite.googleCalendarUrl],
+        ['invitePeopleOutlook', CalendarInvite.outlookCalendarUrl],
+    ].forEach(([id, build]) => {
+        const link = popup.querySelector(`#${id}`);
+        error ? link.removeAttribute('href') : (link.href = build(meeting));
+        link.setAttribute('aria-disabled', String(!!error));
+    });
+    ['invitePeopleIcs', 'invitePeopleCopyInvitation', 'invitePeopleSend'].forEach(
+        (id) => (popup.querySelector(`#${id}`).disabled = !!error)
+    );
+    return error ? null : meeting;
+}
+
+function fillInvitePeopleDefaults(popup) {
+    const timeZone = CalendarInvite.localTimeZone();
+    const now = Date.now();
+    const zones = popup.querySelector('#invitePeopleTimeZone');
+    CalendarInvite.timeZones([timeZone]).forEach((zone) =>
+        zones.add(new Option(CalendarInvite.formatTimeZone(zone, now), zone))
+    );
+    zones.value = timeZone;
+
+    const durations = popup.querySelector('#invitePeopleDuration');
+    INVITE_DURATIONS.forEach((minutes) =>
+        durations.add(new Option(CalendarInvite.formatMinutes(minutes, getInviteLocale()), String(minutes)))
+    );
+    durations.value = String(INVITE_DEFAULT_DURATION);
+
+    const { date, time } = CalendarInvite.utcToZonedParts(CalendarInvite.getDefaultStart(), timeZone);
+    popup.querySelector('#invitePeopleDate').value = date;
+    popup.querySelector('#invitePeopleTime').value = time;
+    popup.querySelector('#invitePeopleTitle').value = getDefaultInviteTitle();
+}
+
+// Dark flatpickr calendar and clock; the inputs keep 'YYYY-MM-DD' and 'HH:MM' for CalendarInvite.zonedTimeToUtc.
+function setupInvitePeoplePickers(popup, onChange) {
+    if (typeof flatpickr !== 'function') return [];
+    const hour12 = isLocaleHour12();
+    return [
+        flatpickr(popup.querySelector('#invitePeopleDate'), {
+            dateFormat: 'Y-m-d',
+            altInput: true,
+            altFormat: 'D, M j, Y',
+            minDate: 'today',
+            onChange,
+        }),
+        flatpickr(popup.querySelector('#invitePeopleTime'), {
+            enableTime: true,
+            noCalendar: true,
+            dateFormat: 'H:i',
+            altInput: true,
+            altFormat: hour12 ? 'h:i K' : 'H:i',
+            time_24hr: !hour12,
+            minuteIncrement: 5,
+            onChange,
+        }),
+    ];
+}
+
+function flashInviteCopied(button) {
+    const icon = button?.querySelector('i');
+    if (!icon) return;
+    button.classList.add('copied');
+    icon.classList.replace('fa-copy', 'fa-check');
+    clearTimeout(button.copiedTimer);
+    button.copiedTimer = setTimeout(() => {
+        button.classList.remove('copied');
+        icon.classList.replace('fa-check', 'fa-copy');
+    }, 1500);
+}
+
+function toggleInvitePeopleQr(popup) {
+    const qr = popup.querySelector('#invitePeopleQr');
+    const toggle = popup.querySelector('#invitePeopleQrToggle');
+    const open = qr.hidden;
+    if (open) {
+        try {
+            new QRious({ element: popup.querySelector('#invitePeopleQrCanvas'), value: getRoomURL(), size: 256 });
+        } catch (err) {
+            return console.warn('QR code unavailable', err);
+        }
+    }
+    qr.hidden = !open;
+    toggle.classList.toggle('active', open);
+    toggle.setAttribute('aria-expanded', String(open));
+}
+
+function downloadInviteIcs(meeting) {
+    const ics = CalendarInvite.buildIcs({
+        title: meeting.title,
+        description: meeting.description,
+        url: meeting.url,
+        start: meeting.start,
+        durationMinutes: Math.round((meeting.end - meeting.start) / 60000),
+        // The same meeting gets the same id, so importing the file again updates the event instead of adding one.
+        uid: `${CalendarInvite.toUtcStamp(meeting.start)}-${encodeURIComponent(roomId)}@${location.hostname || 'mirotalk'}`,
+        productName: 'MiroTalk P2P',
+    });
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    saveDataToFile(URL.createObjectURL(blob), CalendarInvite.toFileName(meeting.title));
+}
+
+function sendInviteEmail(popup, meeting) {
+    const input = popup.querySelector('#invitePeopleEmail');
+    const { valid, invalid } = CalendarInvite.parseEmails(input.value);
+    let error = '';
+    if (invalid.length) {
+        error = `${translateDialogText('Check these email addresses')}: ${invalid.join(', ')}`;
+    } else if (!valid.length) {
+        error = translateDialogText('Enter at least one email address');
+    } else if (valid.length > CalendarInvite.EMAILS_MAX) {
+        error = `${translateDialogText('Too many email addresses')} (max ${CalendarInvite.EMAILS_MAX})`;
+    }
+    input.setAttribute('aria-invalid', String(!!error));
+    if (error) {
+        Swal.showValidationMessage(error);
+        return input.focus();
+    }
+    Swal.resetValidationMessage();
+    input.value = valid.join(', ');
     let when;
     try {
-        when = CalendarInvite.formatMeetingTime({ ...options, locale: window.i18n?.getLang?.() || undefined });
+        when = CalendarInvite.formatMeetingTime(meeting);
     } catch {
-        when = CalendarInvite.formatMeetingTime(options);
+        when = '';
     }
-    popup.querySelector('#meetingInviteSummaryTime').textContent = when.time;
-    popup.querySelector('#meetingInviteSummaryZone').textContent = when.timeZone;
-    summary.hidden = false;
+    const subject = when ? `Invitation: ${meeting.title} (${when})` : `Invitation: ${meeting.title}`;
+    document.location = CalendarInvite.mailtoUrl({ to: valid, subject, body: meeting.description });
 }
 
-function setupMeetingDatePicker(popup, onChange) {
-    const input = popup?.querySelector('#datetimePicker');
-    if (!input) return;
-    const hour12 = isLocaleHour12();
-    const picker = flatpickr(input, {
-        enableTime: true,
-        dateFormat: 'Y-m-d H:i',
-        altInput: true,
-        altFormat: hour12 ? 'D, M j, Y · h:i K' : 'D, M j, Y · H:i',
-        time_24hr: !hour12,
-        minuteIncrement: 5,
-        minDate: 'today',
-        defaultDate: CalendarInvite.getDefaultStart(),
-        onChange,
-    });
-    // altInput (desktop) or mobileInput (native picker) is the visible field: keep label and a11y on it.
-    const visible = picker.mobileInput || picker.altInput;
-    if (visible) {
-        visible.id = 'datetimePickerDisplay';
-        visible.setAttribute('aria-label', input.getAttribute('aria-label') || '');
-        popup.querySelector('label[for="datetimePicker"]')?.setAttribute('for', visible.id);
-    }
-}
+function setupInvitePeople(popup) {
+    const $ = (id) => popup.querySelector(`#${id}`);
+    const roomURL = getRoomURL();
+    const url = $('invitePeopleUrl');
+    url.textContent = roomURL.replace(/^https?:\/\//, '');
+    url.title = roomURL;
+    fillInvitePeopleDefaults(popup);
 
-function setupMeetingDurationPicker(popup, onChange = () => {}) {
-    const output = popup?.querySelector('#meetingDurationInput');
-    const custom = popup?.querySelector('#meetingDurationCustom');
-    const hours = popup?.querySelector('#meetingDurationHours');
-    const minutes = popup?.querySelector('#meetingDurationMinutes');
-    if (!output || !custom || !hours || !minutes) return;
-
-    for (let h = 0; h <= 24; h++) hours.add(new Option(String(h), String(h)));
-    for (let m = 0; m < 60; m += 5) minutes.add(new Option(String(m).padStart(2, '0'), String(m)));
-
-    // Disable combinations outside 5 min – 24 h so the custom value is always valid.
-    const syncCustom = () => {
-        const isMax = hours.value === '24';
-        if (isMax) minutes.value = '0';
-        if (hours.value === '0' && minutes.value === '0') minutes.value = '5';
-        [...minutes.options].forEach((option) => {
-            option.disabled = (isMax && option.value !== '0') || (hours.value === '0' && option.value === '0');
-        });
-        output.value = String(Number(hours.value) * 60 + Number(minutes.value));
-        onChange();
+    const update = () => updateInvitePeople(popup);
+    const pickers = setupInvitePeoplePickers(popup, update);
+    // Refresh first: the room may have been locked or unlocked since the dialog opened.
+    const withMeeting = (action) => () => {
+        const meeting = update();
+        if (meeting) action(meeting);
     };
 
-    popup.querySelectorAll('input[name="meetingDuration"]').forEach((radio) => {
-        radio.addEventListener('change', () => {
-            if (!radio.checked) return;
-            const isCustom = radio.value === 'custom';
-            custom.hidden = !isCustom;
-            if (!isCustom) {
-                output.value = radio.value;
-                onChange();
-                return;
-            }
-            const current = Number(output.value) || 60;
-            hours.value = String(Math.floor(current / 60));
-            minutes.value = String(Math.floor((current % 60) / 5) * 5);
-            syncCustom();
-            hours.focus();
+    $('invitePeopleCopy').onclick = async () => {
+        if (await copyTextToClipboard(getRoomURL())) flashInviteCopied($('invitePeopleCopy'));
+    };
+    $('invitePeopleQrToggle').onclick = () => toggleInvitePeopleQr(popup);
+    [
+        'invitePeopleTitle',
+        'invitePeopleDate',
+        'invitePeopleTime',
+        'invitePeopleDuration',
+        'invitePeopleTimeZone',
+    ].forEach((id) => {
+        $(id).addEventListener('input', update);
+        $(id).addEventListener('change', update);
+    });
+    $('invitePeopleIcs').onclick = withMeeting(downloadInviteIcs);
+    ['invitePeopleGoogle', 'invitePeopleOutlook'].forEach((id) => {
+        $(id).addEventListener('click', (e) => {
+            if (!update()) e.preventDefault();
         });
     });
-    hours.addEventListener('change', syncCustom);
-    minutes.addEventListener('change', syncCustom);
-}
-
-function getMeetingDurationChipsHtml() {
-    const presets = [
-        { value: '15', label: translateDialogText('15 min') },
-        { value: '30', label: translateDialogText('30 min') },
-        { value: '45', label: translateDialogText('45 min') },
-        { value: '60', label: translateDialogText('1 h'), checked: true },
-        { value: '90', label: translateDialogText('1 h 30 min') },
-        { value: '120', label: translateDialogText('2 h') },
-        { value: 'custom', label: translateDialogText('Custom') },
-    ];
-    return presets
-        .map(
-            ({ value, label, checked }) => `
-                <label class="email-invitation-duration-chip${value === 'custom' ? ' is-custom' : ''}">
-                    <input type="radio" name="meetingDuration" value="${value}"${checked ? ' checked' : ''} />
-                    <span>${label}</span>
-                </label>`
-        )
-        .join('');
+    $('invitePeopleCopyInvitation').onclick = withMeeting(async (meeting) => {
+        if (await copyTextToClipboard(meeting.description)) flashInviteCopied($('invitePeopleCopyInvitation'));
+    });
+    $('invitePeopleEmailForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        withMeeting((meeting) => sendInviteEmail(popup, meeting))();
+    });
+    $('invitePeopleEmail').addEventListener('input', () => {
+        $('invitePeopleEmail').removeAttribute('aria-invalid');
+        Swal.resetValidationMessage();
+    });
+    update();
+    return pickers;
 }
 
 function shareRoomByEmail() {
+    let pickers = [];
     Swal.fire({
         allowOutsideClick: false,
-        allowEscapeKey: false,
+        allowEscapeKey: true,
         background: swBg,
-        imageUrl: images.message,
         position: 'center',
-        title: translateDialogText('Schedule email invitation'),
-        html: `
-            <div class="email-invitation-date-field">
-                <label for="datetimePicker">${translateDialogText('Meeting date and time')}</label>
-                <div class="email-invitation-date-control">
-                    <i class="fas fa-calendar-days" aria-hidden="true"></i>
-                    <input
-                        type="text"
-                        id="datetimePicker"
-                        class="flatpickr"
-                        placeholder="${translateDialogText('Choose date and time')}"
-                        aria-label="${translateDialogText('Meeting date and time')}"
-                    />
-                </div>
-            </div>
-            <div class="email-invitation-date-field">
-                <span id="meetingDurationLabel" class="email-invitation-field-title">${translateDialogText('Duration')}</span>
-                <div class="email-invitation-duration-presets" role="radiogroup" aria-labelledby="meetingDurationLabel">
-                    ${getMeetingDurationChipsHtml()}
-                </div>
-                <div id="meetingDurationCustom" class="email-invitation-duration-custom" hidden>
-                    <i class="fas fa-hourglass-half" aria-hidden="true"></i>
-                    <select id="meetingDurationHours" aria-label="${translateDialogText('hours')}"></select>
-                    <span class="email-invitation-duration-unit" aria-hidden="true">h</span>
-                    <select id="meetingDurationMinutes" aria-label="${translateDialogText('minutes')}"></select>
-                    <span class="email-invitation-duration-unit" aria-hidden="true">${translateDialogText('min')}</span>
-                </div>
-                <input type="hidden" id="meetingDurationInput" value="60" />
-            </div>
-            <p id="meetingInviteSummary" class="email-invitation-summary" aria-live="polite" hidden>
-                <i class="fas fa-clock" aria-hidden="true"></i>
-                <span id="meetingInviteSummaryTime" class="notranslate"></span>
-                <span id="meetingInviteSummaryZone" class="email-invitation-summary-zone notranslate"></span>
-            </p>
-        `,
-        showDenyButton: true,
-        showCancelButton: true,
-        confirmButtonText: translateDialogText('Open email'),
-        denyButtonText: translateDialogText('Download .ics'),
+        title: 'Invite people',
+        html: renderRoomTemplate('tpl-invite-people'),
+        showConfirmButton: false,
+        showCloseButton: true,
+        customClass: { popup: 'invite-people-popup' },
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-        didOpen: () => {
-            const popup = Swal.getPopup();
-            const refreshSummary = () => {
-                Swal.resetValidationMessage();
-                updateMeetingInviteSummary(popup);
-            };
-            setupMeetingDatePicker(popup, refreshSummary);
-            setupMeetingDurationPicker(popup, refreshSummary);
-            updateMeetingInviteSummary(popup);
+        didOpen: (popup) => {
+            pickers = setupInvitePeople(popup);
+            popup.querySelector('#invitePeopleCopy')?.focus();
         },
-        preDeny: () => {
-            const details = getEmailInvitationDetails();
-            if (details) downloadMeetingIcs(details);
-            // Keep the popup open so the invitation email can still be sent.
-            return false;
-        },
-        preConfirm: () => {
-            const details = getEmailInvitationDetails();
-            if (!details) return false;
-
-            const when = CalendarInvite.formatMeetingTime({
-                start: details.start,
-                durationMinutes: details.duration,
-                hour12: isLocaleHour12(),
-            });
-            const lines = [
-                `You're invited to a MiroTalk P2P meeting.`,
-                '',
-                `Date: ${when.date}`,
-                `Time: ${when.time} (${when.timeZone})`,
-                `Duration: ${when.duration}`,
-            ];
-            if (details.roomPassword) lines.push(`Password: ${details.roomPassword}`);
-            lines.push('', 'Join the meeting:', getRoomURL(), '');
-            const emailSubject = `Please join our MiroTalk P2P Video Chat Meeting`;
-            const emailBody = lines.join('\r\n');
-            document.location = `mailto:?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
-        },
+        // After the close animation, so the fields don't flash their raw values while fading out.
+        didDestroy: () => pickers.forEach((picker) => picker.destroy()),
     });
 }
 
@@ -25300,7 +25339,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.51',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.60',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
