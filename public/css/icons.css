@@ -1,0 +1,574 @@
+/*
+ * Outlined icons for the room: Material Symbols Rounded (Google, Apache License 2.0), subset to the icons used here.
+ * Loaded after Font Awesome: the markup keeps its fa-* classes and only the glyph changes. Brand icons, and any icon
+ * not listed below, still come from Font Awesome.
+ */
+@font-face {
+    font-family: 'Room Icons';
+    src: url('../fonts/material-symbols-rounded.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: block;
+    size-adjust: 125%;
+}
+
+.fas,
+.far,
+.fa-solid,
+.fa-regular {
+    font-family: 'Room Icons', 'Font Awesome 6 Free';
+}
+
+.fa-diagram-project,
+.fa-project-diagram {
+    --fa: '\e97a'; /* account_tree */
+}
+.fa-plus {
+    --fa: '\e145'; /* add */
+}
+.fa-bullseye {
+    --fa: '\e39e'; /* adjust */
+}
+.fa-table-cells {
+    --fa: '\e5c3'; /* apps */
+}
+.fa-arrow-right-long {
+    --fa: '\e941'; /* arrow_right_alt */
+}
+.fa-mouse-pointer {
+    --fa: '\f82f'; /* arrow_selector_tool */
+}
+.fa-paperclip {
+    --fa: '\e226'; /* attach_file */
+}
+.fa-wand-magic-sparkles {
+    --fa: '\e65f'; /* auto_awesome */
+}
+.fa-hand,
+.fa-hand-paper {
+    --fa: '\e764'; /* back_hand */
+}
+.fa-user-tag {
+    --fa: '\ea67'; /* badge */
+}
+.fa-square-poll-horizontal {
+    --fa: '\e172'; /* ballot */
+}
+.fa-ban {
+    --fa: '\f08c'; /* block */
+}
+.fa-brush {
+    --fa: '\e3ae'; /* brush */
+}
+.fa-calendar-days {
+    --fa: '\ebcc'; /* calendar_month */
+}
+.fa-phone-slash {
+    --fa: '\f0bc'; /* call_end */
+}
+.fa-camera-rotate {
+    --fa: '\efeb'; /* cameraswitch */
+}
+.fa-bullhorn {
+    --fa: '\ef49'; /* campaign */
+}
+.fa-shapes {
+    --fa: '\e72c'; /* category */
+}
+.fa-tower-cell {
+    --fa: '\ebba'; /* cell_tower */
+}
+.fa-comment {
+    --fa: '\e0c9'; /* chat */
+}
+.fa-check {
+    --fa: '\e668'; /* check */
+}
+.fa-circle-check {
+    --fa: '\f0be'; /* check_circle */
+}
+.fa-chevron-right {
+    --fa: '\e5cc'; /* chevron_right */
+}
+.fa-circle {
+    --fa: '\ef4a'; /* circle */
+}
+.fa-times,
+.fa-xmark {
+    --fa: '\e5cd'; /* close */
+}
+.fa-compress-alt {
+    --fa: '\f1cf'; /* close_fullscreen */
+}
+.fa-closed-captioning {
+    --fa: '\e996'; /* closed_caption */
+}
+.fa-cloud {
+    --fa: '\f15c'; /* cloud */
+}
+.fa-cloud-arrow-down {
+    --fa: '\e2c0'; /* cloud_download */
+}
+.fa-cloud-upload-alt {
+    --fa: '\e2c3'; /* cloud_upload */
+}
+.fa-eye-dropper {
+    --fa: '\e3b8'; /* colorize */
+}
+.fa-copy {
+    --fa: '\e14d'; /* content_copy */
+}
+.fa-paste {
+    --fa: '\e14f'; /* content_paste */
+}
+.fa-circle-half-stroke {
+    --fa: '\eb37'; /* contrast */
+}
+.fa-square {
+    --fa: '\e3c6'; /* crop_square */
+}
+.fa-moon {
+    --fa: '\e51c'; /* dark_mode */
+}
+.fa-trash,
+.fa-trash-alt {
+    --fa: '\e92e'; /* delete */
+}
+.fa-file-alt {
+    --fa: '\e873'; /* description */
+}
+.fa-object-ungroup {
+    --fa: '\ebb6'; /* deselect */
+}
+.fa-pen-ruler {
+    --fa: '\f10a'; /* design_services */
+}
+.fa-display {
+    --fa: '\e30c'; /* desktop_windows */
+}
+.fa-gem {
+    --fa: '\ead5'; /* diamond */
+}
+.fa-server {
+    --fa: '\e875'; /* dns */
+}
+.fa-check-double {
+    --fa: '\e877'; /* done_all */
+}
+.fa-door-closed {
+    --fa: '\effd'; /* door_front */
+}
+.fa-download {
+    --fa: '\f090'; /* download */
+}
+.fa-chalkboard-teacher {
+    --fa: '\e746'; /* draw */
+}
+.fa-leaf {
+    --fa: '\ea35'; /* eco */
+}
+.fa-pencil-alt,
+.fa-pen {
+    --fa: '\f097'; /* edit */
+}
+.fa-file-pen {
+    --fa: '\f88c'; /* edit_document */
+}
+.fa-circle-exclamation {
+    --fa: '\f8b6'; /* error */
+}
+.fa-forward {
+    --fa: '\e01f'; /* fast_forward */
+}
+.fa-heart {
+    --fa: '\e87e'; /* favorite */
+}
+.fa-file-import {
+    --fa: '\eaf3'; /* file_open */
+}
+.fa-file-arrow-down {
+    --fa: '\f17f'; /* file_save */
+}
+.fa-clone {
+    --fa: '\e3e0'; /* filter_none */
+}
+.fa-arrow-right-arrow-left {
+    --fa: '\e3e8'; /* flip */
+}
+.fa-folder-open {
+    --fa: '\e2c8'; /* folder_open */
+}
+.fa-bold {
+    --fa: '\e238'; /* format_bold */
+}
+.fa-fill-drip {
+    --fa: '\e23a'; /* format_color_fill */
+}
+.fa-italic {
+    --fa: '\e23f'; /* format_italic */
+}
+.fa-paint-roller {
+    --fa: '\e243'; /* format_paint */
+}
+.fa-underline {
+    --fa: '\e249'; /* format_underlined */
+}
+.fa-comments {
+    --fa: '\e8af'; /* forum */
+}
+.fa-expand {
+    --fa: '\e5d0'; /* fullscreen */
+}
+.fa-compress {
+    --fa: '\e5d1'; /* fullscreen_exit */
+}
+.fa-microphone-lines,
+.fa-wave-square {
+    --fa: '\e1b8'; /* graphic_eq */
+}
+.fa-table-cells-large {
+    --fa: '\e9b0'; /* grid_view */
+}
+.fa-users {
+    --fa: '\ea21'; /* group */
+}
+.fa-headphones {
+    --fa: '\f01f'; /* headphones */
+}
+.fa-ear-listen {
+    --fa: '\e023'; /* hearing */
+}
+.fa-clock-rotate-left {
+    --fa: '\e8b3'; /* history */
+}
+.fa-house-signal,
+.fa-home {
+    --fa: '\e9b2'; /* home */
+}
+.fa-hourglass-half {
+    --fa: '\e88b'; /* hourglass_empty */
+}
+.fa-user-clock {
+    --fa: '\ea5b'; /* hourglass_top */
+}
+.fa-user-check {
+    --fa: '\e174'; /* how_to_reg */
+}
+.fa-image {
+    --fa: '\e3f4'; /* image */
+}
+.fa-circle-info,
+.fa-info-circle {
+    --fa: '\e88e'; /* info */
+}
+.fa-eraser {
+    --fa: '\e6d0'; /* ink_eraser */
+}
+.fa-highlighter {
+    --fa: '\e6d1'; /* ink_highlighter */
+}
+.fa-share-from-square {
+    --fa: '\e6b8'; /* ios_share */
+}
+.fa-map-pin {
+    --fa: '\f027'; /* keep */
+}
+.fa-keyboard {
+    --fa: '\e312'; /* keyboard */
+}
+.fa-chevron-down {
+    --fa: '\e313'; /* keyboard_arrow_down */
+}
+.fa-chevron-up {
+    --fa: '\e316'; /* keyboard_arrow_up */
+}
+.fa-network-wired {
+    --fa: '\eb2f'; /* lan */
+}
+.fa-globe {
+    --fa: '\ea07'; /* language */
+}
+.fa-laptop {
+    --fa: '\e31e'; /* laptop */
+}
+.fa-layer-group {
+    --fa: '\e53b'; /* layers */
+}
+.fa-sun {
+    --fa: '\e518'; /* light_mode */
+}
+.fa-link {
+    --fa: '\e250'; /* link */
+}
+.fa-fire {
+    --fa: '\ef55'; /* local_fire_department */
+}
+.fa-location-dot {
+    --fa: '\f1db'; /* location_on */
+}
+.fa-lock {
+    --fa: '\e899'; /* lock */
+}
+.fa-lock-open,
+.fa-unlock {
+    --fa: '\e898'; /* lock_open */
+}
+.fa-right-to-bracket,
+.fa-arrow-right-to-bracket {
+    --fa: '\ea77'; /* login */
+}
+.fa-sign-out-alt,
+.fa-right-from-bracket,
+.fa-arrow-right-from-bracket {
+    --fa: '\e9ba'; /* logout */
+}
+.fa-envelope {
+    --fa: '\e159'; /* mail */
+}
+.fa-user-edit {
+    --fa: '\f02e'; /* manage_accounts */
+}
+.fa-envelope-circle-check {
+    --fa: '\f18c'; /* mark_email_read */
+}
+.fa-door-open,
+.fa-person-shelter {
+    --fa: '\eb4f'; /* meeting_room */
+}
+.fa-microchip {
+    --fa: '\e322'; /* memory */
+}
+.fa-bars {
+    --fa: '\e5d2'; /* menu */
+}
+.fa-microphone,
+.fa-microphone-alt {
+    --fa: '\e31d'; /* mic */
+}
+.fa-microphone-slash {
+    --fa: '\e02b'; /* mic_off */
+}
+.fa-chart-line {
+    --fa: '\f190'; /* monitoring */
+}
+.fa-face-smile,
+.fa-smile {
+    --fa: '\ea22'; /* mood */
+}
+.fa-broom {
+    --fa: '\e28d'; /* mop */
+}
+.fa-ellipsis-h {
+    --fa: '\e5d3'; /* more_horiz */
+}
+.fa-ellipsis-vertical,
+.fa-ellipsis-v {
+    --fa: '\e5d4'; /* more_vert */
+}
+.fa-film {
+    --fa: '\e404'; /* movie */
+}
+.fa-music {
+    --fa: '\e405'; /* music_note */
+}
+.fa-carrot {
+    --fa: '\e110'; /* nutrition */
+}
+.fa-ghost {
+    --fa: '\e91c'; /* opacity */
+}
+.fa-expand-alt {
+    --fa: '\f1ce'; /* open_in_full */
+}
+.fa-arrows-alt,
+.fa-up-down-left-right {
+    --fa: '\e89f'; /* open_with */
+}
+.fa-palette {
+    --fa: '\e40a'; /* palette */
+}
+.fa-pause {
+    --fa: '\e034'; /* pause */
+}
+.fa-pause-circle {
+    --fa: '\e1a2'; /* pause_circle */
+}
+.fa-user {
+    --fa: '\f0d3'; /* person */
+}
+.fa-user-plus {
+    --fa: '\ea4d'; /* person_add */
+}
+.fa-user-slash {
+    --fa: '\e510'; /* person_off */
+}
+.fa-camera-retro,
+.fa-camera {
+    --fa: '\e412'; /* photo_camera */
+}
+.fa-file-pdf {
+    --fa: '\e415'; /* picture_as_pdf */
+}
+.fa-images {
+    --fa: '\e911'; /* picture_in_picture_alt */
+}
+.fa-play {
+    --fa: '\e037'; /* play_arrow */
+}
+.fa-circle-play,
+.fa-play-circle {
+    --fa: '\e1c4'; /* play_circle */
+}
+.fa-power-off {
+    --fa: '\f8c7'; /* power_settings_new */
+}
+.fa-desktop {
+    --fa: '\e0df'; /* present_to_all */
+}
+.fa-spinner,
+.fa-circle-notch {
+    --fa: '\e9d0'; /* progress_activity */
+}
+.fa-qrcode {
+    --fa: '\e00a'; /* qr_code_2 */
+}
+.fa-circle-dot,
+.fa-record-vinyl {
+    --fa: '\e837'; /* radio_button_checked */
+}
+.fa-redo {
+    --fa: '\e15a'; /* redo */
+}
+.fa-minus {
+    --fa: '\e15b'; /* remove */
+}
+.fa-save,
+.fa-floppy-disk {
+    --fa: '\e161'; /* save */
+}
+.fa-clock {
+    --fa: '\efd6'; /* schedule */
+}
+.fa-graduation-cap {
+    --fa: '\e80c'; /* school */
+}
+.fa-search {
+    --fa: '\ef7a'; /* search */
+}
+.fa-shield-halved {
+    --fa: '\e32a'; /* security */
+}
+.fa-object-group {
+    --fa: '\e162'; /* select_all */
+}
+.fa-paper-plane {
+    --fa: '\e163'; /* send */
+}
+.fa-cogs,
+.fa-cog,
+.fa-gear {
+    --fa: '\e8b8'; /* settings */
+}
+.fa-share-alt,
+.fa-share-nodes {
+    --fa: '\e80d'; /* share */
+}
+.fa-user-shield {
+    --fa: '\f650'; /* shield_person */
+}
+.fa-shuffle {
+    --fa: '\e043'; /* shuffle */
+}
+.fa-mobile-screen {
+    --fa: '\e7ba'; /* smartphone */
+}
+.fa-gauge-high {
+    --fa: '\e9e4'; /* speed */
+}
+.fa-spell-check {
+    --fa: '\e8ce'; /* spellcheck */
+}
+.fa-flag-checkered {
+    --fa: '\f06e'; /* sports_score */
+}
+.fa-star {
+    --fa: '\f09a'; /* star */
+}
+.fa-star-half-stroke {
+    --fa: '\e839'; /* star_half */
+}
+.fa-sticky-note {
+    --fa: '\f1fc'; /* sticky_note_2 */
+}
+.fa-stop {
+    --fa: '\e047'; /* stop */
+}
+.fa-stop-circle {
+    --fa: '\ef71'; /* stop_circle */
+}
+.fa-strikethrough {
+    --fa: '\e257'; /* strikethrough_s */
+}
+.fa-swatchbook {
+    --fa: '\e41d'; /* style */
+}
+.fa-people-arrows {
+    --fa: '\e8d4'; /* swap_horiz */
+}
+.fa-hashtag {
+    --fa: '\e9ef'; /* tag */
+}
+.fa-font {
+    --fa: '\e262'; /* text_fields */
+}
+.fa-hand-pointer {
+    --fa: '\e913'; /* touch_app */
+}
+.fa-language {
+    --fa: '\e8e2'; /* translate */
+}
+.fa-sliders {
+    --fa: '\e429'; /* tune */
+}
+.fa-undo,
+.fa-rotate-left {
+    --fa: '\e166'; /* undo */
+}
+.fa-upload {
+    --fa: '\f09b'; /* upload */
+}
+.fa-file-export {
+    --fa: '\e9fc'; /* upload_file */
+}
+.fa-file-video {
+    --fa: '\eb87'; /* video_file */
+}
+.fa-video {
+    --fa: '\e04b'; /* videocam */
+}
+.fa-video-slash {
+    --fa: '\e04c'; /* videocam_off */
+}
+.fa-eye {
+    --fa: '\e8f4'; /* visibility */
+}
+.fa-eye-slash {
+    --fa: '\e8f5'; /* visibility_off */
+}
+.fa-volume-xmark {
+    --fa: '\e04f'; /* volume_off */
+}
+.fa-volume-high {
+    --fa: '\e050'; /* volume_up */
+}
+.fa-triangle-exclamation {
+    --fa: '\f083'; /* warning */
+}
+.fa-droplet {
+    --fa: '\e798'; /* water_drop */
+}
+.fa-magnifying-glass-plus {
+    --fa: '\e8ff'; /* zoom_in */
+}
+.fa-magnifying-glass-minus {
+    --fa: '\e900'; /* zoom_out */
+}

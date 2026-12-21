@@ -4,7 +4,7 @@
 
 .editor-room {
     --editor-accent: var(--room-switch-accent, #4678f9);
-    --editor-surface: rgba(18, 18, 21, 0.88);
+    --editor-surface: rgba(var(--ink-rgb), 0.05);
     z-index: 13;
     position: fixed;
     top: 50%;
@@ -21,8 +21,8 @@
     max-height: 100vh;
     padding: 10px;
     box-sizing: border-box;
-    color: #fff;
-    background: var(--wb-bg);
+    color: var(--ink);
+    background: var(--body-bg);
     border: var(--border);
     border-radius: 10px;
     box-shadow: var(--box-shadow);
@@ -41,7 +41,7 @@
     gap: 10px;
     min-height: 44px;
     padding: 4px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(var(--ink-rgb), 0.08);
     border-radius: 8px;
     background: var(--editor-surface);
     cursor: move;
@@ -86,7 +86,7 @@
     height: 32px;
     padding: 0;
     font-size: 0.88rem;
-    color: #fff;
+    color: var(--ink);
     background: transparent;
     border: none !important;
     border-radius: 6px;
@@ -95,7 +95,7 @@
 }
 
 .editor-header-options button:hover {
-    background: rgba(255, 255, 255, 0.11);
+    background: rgba(var(--ink-rgb), 0.11);
 }
 
 .editor-header-options button:focus-visible {
@@ -118,9 +118,9 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(var(--ink-rgb), 0.08);
     border-radius: 8px;
-    background: rgba(0, 0, 0, 0.25);
+    background: rgba(var(--well-rgb), 0.25);
 }
 
 /* Quill */
@@ -128,7 +128,7 @@
 .editor-room .ql-toolbar.ql-snow {
     flex: 0 0 auto;
     border: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
     background: var(--editor-surface);
 }
 
@@ -140,25 +140,25 @@
 }
 
 .editor-room .ql-editor {
-    color: #fff;
+    color: var(--ink);
     line-height: 1.55;
 }
 
 .editor-room .ql-editor.ql-blank::before {
-    color: rgba(255, 255, 255, 0.45);
+    color: var(--ink-muted);
 }
 
 .editor-room .ql-snow .ql-stroke {
-    stroke: #d6d6d6;
+    stroke: rgba(var(--ink-rgb), 0.8);
 }
 
 .editor-room .ql-snow .ql-fill,
 .editor-room .ql-snow .ql-stroke.ql-fill {
-    fill: #d6d6d6;
+    fill: rgba(var(--ink-rgb), 0.8);
 }
 
 .editor-room .ql-snow .ql-picker {
-    color: #d6d6d6;
+    color: var(--ink);
 }
 
 .editor-room .ql-snow.ql-toolbar button:hover .ql-stroke,
@@ -185,33 +185,33 @@
 }
 
 .editor-room .ql-snow .ql-picker-options {
-    background: #1d1d22;
-    border-color: rgba(255, 255, 255, 0.12) !important;
+    background: var(--body-bg);
+    border-color: rgba(var(--ink-rgb), 0.12) !important;
 }
 
 .editor-room .ql-snow .ql-tooltip {
     z-index: 2;
-    color: #fff;
-    background: #1d1d22;
-    border-color: rgba(255, 255, 255, 0.12);
+    color: var(--ink);
+    background: var(--body-bg);
+    border-color: rgba(var(--ink-rgb), 0.12);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .editor-room .ql-snow .ql-tooltip input[type='text'] {
-    color: #fff;
-    background: #2a2a2e;
-    border-color: rgba(255, 255, 255, 0.2);
+    color: var(--ink);
+    background: var(--select-bg);
+    border-color: rgba(var(--ink-rgb), 0.2);
 }
 
 .editor-room .ql-snow .ql-editor pre.ql-syntax,
 .editor-room .ql-snow .ql-editor .ql-code-block-container {
-    color: #e6e6e6;
-    background: rgba(0, 0, 0, 0.45);
+    color: var(--ink);
+    background: rgba(var(--well-rgb), 0.45);
 }
 
 .editor-room .ql-snow .ql-editor code {
-    color: #e6e6e6;
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.1);
 }
 
 .editor-room .ql-snow a {

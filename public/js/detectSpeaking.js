@@ -50,6 +50,7 @@ async function getMicrophoneVolumeIndicator(stream) {
                     // Send data to DataChannel
                     sendToDataChannel(data);
                     handleMyVolume(data); // Custom handling function
+                    showMicLevel(data.volume);
                 } else if (data.type === 'volumeIndicator') {
                     updateVolumeIndicator(data.volume); // Update volume indicator
                 }
@@ -66,6 +67,19 @@ async function getMicrophoneVolumeIndicator(stream) {
     } else {
         console.warn('Microphone volume indicator not supported for this browser');
     }
+}
+
+let micLevelTimer = null;
+
+/**
+ * Live level ring around the mic button, before and after joining (drawn in client.css)
+ * @param {number} volume 0-100
+ */
+function showMicLevel(volume) {
+    const buttons = [initAudioBtn, audioBtn];
+    buttons.forEach((btn) => btn.style.setProperty('--mic-level', volume / 100));
+    clearTimeout(micLevelTimer);
+    micLevelTimer = setTimeout(() => buttons.forEach((btn) => btn.style.removeProperty('--mic-level')), 200);
 }
 
 /**

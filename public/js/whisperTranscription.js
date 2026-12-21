@@ -386,7 +386,7 @@ function sendWhisperBlob(blob, mimeType) {
  */
 function whisperSetRunningUI(running) {
     if (typeof speechRecognitionIcon !== 'undefined' && speechRecognitionIcon) {
-        setColor(speechRecognitionIcon, running ? 'lime' : 'white');
+        setColor(speechRecognitionIcon, running ? 'lime' : '');
     }
     if (typeof speechRecognitionStart !== 'undefined' && speechRecognitionStart) {
         elemDisplay(speechRecognitionStart, !running, 'block');

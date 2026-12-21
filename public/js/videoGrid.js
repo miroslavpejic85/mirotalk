@@ -81,7 +81,7 @@ function resizeVideoMedia() {
     const Screens = getEcN('Screen');
     const Tiles = [...Cameras, ...Screens].filter((tile) => tile.dataset.overLimit !== 'true');
 
-    const Margin = 5;
+    const Margin = 8;
     let Width = videoMediaContainer.offsetWidth - Margin * 2;
     // The bottom padding is the space reserved for the buttons bar (see syncButtonsBarReserve)
     let reservedHeight = parseFloat(getComputedStyle(videoMediaContainer).paddingBottom) || 0;
@@ -287,7 +287,7 @@ function prefersReducedMotion() {
  * Call it right BEFORE changing the containers' size, so the transition kicks in.
  * @param {integer} duration animation length in ms (keep in sync with .layout-animating in videoGrid.css)
  */
-function animateVideoLayout(duration = 240) {
+function animateVideoLayout(duration = 400) {
     if (prefersReducedMotion()) return;
     const root = document.documentElement;
     root.classList.add('layout-animating');

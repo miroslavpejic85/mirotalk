@@ -106,7 +106,7 @@
 
 /* Pinned tiles lose the .Camera radius: follow the #videoPinMediaContainer corners */
 #videoPinMediaContainer > :is(#myVideoWrap, [id$='_videoWrap'])::after {
-    border-radius: 8px;
+    border-radius: var(--tile-radius);
 }
 
 .Camera,
@@ -114,16 +114,22 @@
     position: relative;
     vertical-align: middle;
     align-self: center;
-    border-radius: 10px;
     overflow: hidden;
     display: inline-block;
-    background: var(--body-bg);
-    border: var(--elem-border-color);
-    box-shadow: var(--box-shadow);
-    border-radius: 10px;
+    background: #2d2e31;
+    border-radius: var(--tile-radius);
     container-type: inline-size;
     container-name: camera;
     animation: show 0.24s var(--ds-ease-out) backwards;
+}
+
+/* Camera off: a calm wash of the avatar color */
+:is(#myVideoWrap, [id$='_videoWrap']) {
+    background: radial-gradient(
+        circle at 50% 45%,
+        color-mix(in srgb, var(--tile-tint, #5f6368) 58%, #202124),
+        color-mix(in srgb, var(--tile-tint, #5f6368) 34%, #202124) 75%
+    );
 }
 
 /* Shared video/audio URL player tile */
@@ -185,68 +191,112 @@
 # Video nav Bar
 --------------------------------------------------------------*/
 
+/* Tile actions: one small pill that fades in on hover. Status lives in .tile-badges, so the video stays clean. */
 .navbar {
     z-index: 8;
     position: absolute;
-    top: 0;
-    width: 100%;
-    background: var(--navbar-bg);
-    text-align: right;
+    top: 50%;
+    left: 50%;
     display: flex;
-    flex-wrap: nowrap;
-    justify-content: flex-end;
     align-items: center;
-    padding: 6px 12px 6px 6px;
-    gap: 4px;
-    row-gap: 4px;
+    gap: 2px;
     box-sizing: border-box;
+    width: max-content;
+    padding: 4px;
+    border-radius: var(--ds-radius-full);
+    background: rgba(32, 33, 36, 0.72);
+    backdrop-filter: blur(8px);
+    transform: translate(-50%, -50%);
+    animation: none; /* .fadein would hold opacity at 1 */
+    transition:
+        opacity 0.18s ease,
+        scale 0.18s var(--ds-ease-standard);
 }
 
-.navbar button {
+/* Screens: keep the middle of the shared content free */
+.Screen > .navbar,
+#videoPinMediaContainer > :not([id$='ideoWrap']) > .navbar {
+    top: 12px;
+    transform: translateX(-50%);
+}
+
+.navbar button,
+.tile-badges button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 10px;
-    font-size: 1.2rem;
-    text-decoration: none;
-    border: none;
-    border-radius: 10px;
-    background: var(--body-bg);
-    color: #fff;
-    margin: 3px;
     flex-shrink: 0;
     box-sizing: border-box;
-    transition: transform 0.2s ease;
-    transform-origin: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    font-size: 1.05rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
 }
 
 .navbar button:hover {
-    background: var(--btns-bg-color) !important;
-    cursor: pointer;
+    background: rgba(255, 255, 255, 0.16);
 }
 
-/* "Keep video buttons visible" off: header buttons appear only while hovering/focusing the tile or its ⋮ menu is open (hover devices only) */
+/* These also live in the tile's \22ee menu; my own camera state is on the toolbar */
+.navbar > .navbar-secondary-action,
+#myVideoStatusIcon {
+    display: none !important;
+}
+
+/* "Keep video buttons visible" off: the pill appears only while hovering/focusing the tile or its \22ee menu is open */
 @media (hover: hover) and (pointer: fine) {
     body.video-buttons-on-hover :has(> .navbar):not(:hover, :focus-within) > .navbar:not(.menu-open) {
-        display: none !important;
+        opacity: 0;
+        scale: 0.94;
+        pointer-events: none;
     }
 }
 
-#videoPinMediaContainer .navbar {
-    padding: 5px 10px 5px 5px;
-    gap: 3px;
-}
-
-#videoPinMediaContainer .navbar button {
-    min-width: 34px;
-    min-height: 34px;
-    padding: 8px;
-    margin: 2px;
-    font-size: 0.8rem;
+/* Touch screens have no hover: a compact pill in the corner */
+@media (hover: none) {
+    .Camera > .navbar {
+        top: 8px;
+        left: 8px;
+        padding: 0;
+        transform: none;
+    }
 }
 
 .navbar div {
     display: inline;
+}
+
+/* Raised hand and muted microphone */
+.tile-badges {
+    z-index: 8;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 6px;
+}
+
+.tile-badges button {
+    width: 32px;
+    height: 32px;
+    font-size: 0.85rem;
+    background: rgba(32, 33, 36, 0.6);
+}
+
+.tile-badges .fa-microphone-slash {
+    color: #fff !important;
+}
+
+/* An open microphone needs no badge; it shows on hover, where the host can mute it */
+:has(> .tile-badges):not(:hover, :focus-within) > .tile-badges > button.fa-microphone {
+    display: none;
 }
 
 /* Shared media: compact centered bar so the YouTube player's own top controls stay visible and clickable */
@@ -974,118 +1024,24 @@
     display: flex !important;
 }
 
-/* Extra small containers (mobile portrait, small screens) */
-@container camera (max-width: 250px) {
-    .navbar {
-        padding: 4px 10px 4px 4px;
-        gap: 3px;
-        row-gap: 3px;
-    }
+/* Small tiles */
+@container camera (max-width: 260px) {
     .navbar button {
-        font-size: 0.5rem;
-        padding: 6px;
-        min-width: 28px;
-        min-height: 28px;
-        margin: 1px;
+        width: 32px;
+        height: 32px;
+        font-size: 0.85rem;
     }
-}
-
-/* Small containers (mobile portrait) */
-@container camera (min-width: 251px) and (max-width: 350px) {
-    .navbar {
-        padding: 5px 10px 5px 5px;
-        gap: 3px;
-        row-gap: 3px;
-    }
-    .navbar button {
-        font-size: 0.5rem;
-        padding: 7px;
-        min-width: 30px;
-        min-height: 30px;
-        margin: 1.5px;
-    }
-}
-
-/* Medium-small containers (mobile landscape, small tablets) */
-@container camera (min-width: 351px) and (max-width: 500px) {
-    .navbar {
-        padding: 6px 11px 6px 6px;
-        gap: 4px;
-        row-gap: 4px;
-    }
-    .navbar button {
-        font-size: 0.7rem;
-        padding: 8px;
-        min-width: 32px;
-        min-height: 32px;
-        margin: 2px;
-    }
-}
-
-@container camera (max-width: 500px) {
-    .navbar-session-time,
-    .navbar > .navbar-secondary-action {
-        display: none !important;
-    }
-
-    .navbar button {
-        min-width: 32px;
-        min-height: 32px;
-        font-size: 0.75rem;
-    }
-}
-
-@container camera (max-width: 250px) {
     .navbar > .navbar-compact-action {
         display: none !important;
     }
-}
-
-/* Medium containers (tablets portrait) */
-@container camera (min-width: 501px) and (max-width: 700px) {
-    .navbar {
-        padding: 6px 12px 6px 6px;
-        gap: 4px;
-        row-gap: 4px;
+    .tile-badges {
+        top: 6px;
+        right: 6px;
     }
-    .navbar button {
-        font-size: 0.8rem;
-        padding: 9px;
-        min-width: 34px;
-        min-height: 34px;
-        margin: 2px;
-    }
-}
-
-/* Large containers (tablets landscape, desktop) */
-@container camera (min-width: 701px) and (max-width: 900px) {
-    .navbar {
-        padding: 7px 13px 7px 7px;
-        gap: 5px;
-        row-gap: 5px;
-    }
-    .navbar button {
-        font-size: 0.9rem;
-        padding: 9.5px;
-        min-width: 36px;
-        min-height: 36px;
-        margin: 2px;
-    }
-}
-
-/* Extra large containers (large desktop) */
-@container camera (min-width: 901px) {
-    .navbar {
-        padding: 8px 14px 8px 8px;
-        gap: 6px;
-        row-gap: 6px;
-    }
-    .navbar button {
-        font-size: 1rem;
-        padding: 10px;
-        min-width: 38px;
-        min-height: 38px;
-        margin: 3px;
+    .tile-badges button {
+        width: 26px;
+        height: 26px;
+        font-size: 0.7rem;
     }
 }
 
@@ -1195,12 +1151,11 @@
 .videoPeerName {
     z-index: 8;
     position: absolute;
-    padding: 4px;
-    margin: 10px;
+    margin: 14px 16px;
     bottom: 0;
     left: 0;
     color: #fff;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     display: block;
     /* Long names: one line, truncated with an ellipsis so they never cover the video (like Meet/Zoom) */
@@ -1230,10 +1185,10 @@
 }
 
 .videoPeerName.isPresenter::before {
-    content: '\f505';
-    font-family: 'Font Awesome 6 Free';
-    font-weight: 900;
-    color: #4caf50;
+    content: '\f650';
+    font-family: 'Room Icons';
+    vertical-align: -0.15em;
+    color: #81c995;
     margin-right: 6px;
 }
 
@@ -1544,17 +1499,13 @@ video[id$='___screen']::-webkit-media-controls-volume-control-container {
 .layout-animating #videoMediaContainer,
 .layout-animating #videoPinMediaContainer {
     transition:
-        width 0.24s var(--ds-ease-out),
-        height 0.24s var(--ds-ease-out),
-        top 0.24s var(--ds-ease-out),
-        left 0.24s var(--ds-ease-out),
-        padding-bottom 0.24s var(--ds-ease-out),
+        width 0.4s var(--ds-ease-standard),
+        height 0.4s var(--ds-ease-standard),
+        top 0.4s var(--ds-ease-standard),
+        left 0.4s var(--ds-ease-standard),
+        padding-bottom 0.4s var(--ds-ease-standard),
         opacity 500ms,
         background 0.2s;
-}
-
-.layout-animating #bottomButtons {
-    transition: left 0.24s var(--ds-ease-out);
 }
 
 /*--------------------------------------------------------------

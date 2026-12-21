@@ -69,6 +69,7 @@
     /* Motion */
     --ds-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
     --ds-ease-in: cubic-bezier(0.55, 0.06, 0.68, 0.19);
+    --ds-ease-standard: cubic-bezier(0.2, 0, 0, 1);
     --ds-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --ds-duration-fast: 120ms;
     --ds-duration-base: 180ms;

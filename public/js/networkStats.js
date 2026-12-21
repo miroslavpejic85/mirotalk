@@ -209,6 +209,8 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
+        const inkRgb = getComputedStyle(canvas).getPropertyValue('--ink-rgb');
+
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, targetWidth, targetHeight);
         ctx.scale(dpr, dpr);
@@ -224,7 +226,7 @@
         const maxValue = Math.max(1, ...values);
         const hasVisibleValues = values.some((value) => Number.isFinite(value) && value > 0);
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.strokeStyle = `rgba(${inkRgb}, 0.14)`;
         ctx.lineWidth = 1;
         for (let i = 0; i <= 3; i++) {
             const y = top + (plotHeight * i) / 3;
@@ -257,7 +259,7 @@
         });
 
         if (!hasVisibleValues && emptyLabel) {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+            ctx.fillStyle = `rgba(${inkRgb}, 0.68)`;
             ctx.font = "600 12px 'Inter', sans-serif";
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';

@@ -196,6 +196,7 @@ const initScreenShareBtn = getId('initScreenShareBtn');
 const initVideoMirrorBtn = getId('initVideoMirrorBtn');
 const initUsernameEmojiButton = getId('initUsernameEmojiButton');
 const initExitBtn = getId('initExitBtn');
+const initAmbient = getId('initAmbient');
 const initMediaNotice = getId('initMediaNotice');
 const initMediaNoticeText = getId('initMediaNoticeText');
 const initMediaRetryBtn = getId('initMediaRetryBtn');
@@ -919,7 +920,7 @@ let isChatAutoUnpinnedSidebarOpen = false;
 let isCaptionPinned = false;
 let chatSlideOutTimer = null;
 let captionSlideOutTimer = null;
-const PANEL_SLIDE_OUT_MS = 200; // keep in sync with .panel-slide-out in client.css
+const PANEL_SLIDE_OUT_MS = 350; // keep in sync with .panel-slide-out in client.css
 let isChatRoomVisible = false;
 let isParticipantsVisible = false;
 let isChatOpenedByParticipantsBtn = false;
@@ -2743,8 +2744,12 @@ async function whoAreYou() {
     Swal.fire({
         allowOutsideClick: false,
         allowEscapeKey: false,
-        background: swBg,
-        title: brand.app?.name || 'MiroTalk P2P',
+        background: 'transparent',
+        title: renderRoomTemplate('tpl-init-header', {
+            text: { roomId },
+            html: { brandName: brand.app?.name || 'MiroTalk P2P' },
+            attrs: { logo: brand.site?.shortcutIcon || '../images/logo.svg' },
+        }).replace(/\n\s*/g, ''), // SweetAlert2 turns newlines in the title into <br>
         position: 'center',
         input: 'text',
         inputLabel: 'Display name',
@@ -2753,9 +2758,9 @@ async function whoAreYou() {
         inputValue: window.localStorage.peer_name ? window.localStorage.peer_name : '',
         html: initUser, // inject html
         confirmButtonText: `Join meeting`,
-        customClass: { popup: 'init-modal-size', confirmButton: 'init-join-button' },
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+        customClass: { container: 'init-page', popup: 'init-modal-size', confirmButton: 'init-join-button' },
+        showClass: { popup: 'animate__animated animate__fadeIn' },
+        hideClass: { popup: 'animate__animated animate__fadeOut' },
         willOpen: (popup) => {
             elemDisplay(loadingDiv, false);
             // SweetAlert2 replaces the input id when inputLabel is set; restore it for existing lookups.
@@ -2804,6 +2809,7 @@ async function whoAreYou() {
 
     // Show initUser injected into Swal html
     initUser.classList.toggle('hidden');
+    startInitAmbient();
 
     // select video - audio
 
@@ -5524,14 +5530,14 @@ function handleRemovePeer(config) {
  */
 let themeMap = {
     dark: {
-        '--body-bg': 'radial-gradient(#2a2a2e, #121214)',
-        '--msger-bg': 'radial-gradient(#2a2a2e, #121214)',
-        '--msger-private-bg': 'radial-gradient(#2a2a2e, #121214)',
-        '--wb-bg': 'radial-gradient(#2a2a2e, #121214)',
+        '--body-bg': '#202124',
+        '--msger-bg': '#2d2e31',
+        '--msger-private-bg': '#2d2e31',
+        '--wb-bg': '#1b1c1f',
         '--elem-border-color': '1px solid rgba(255, 255, 255, 0.08)',
         '--navbar-bg': 'rgba(18, 18, 20, 0.85)',
         '--select-bg': '#333338',
-        '--tab-btn-active': '#3d3d42',
+        '--tab-btn-active': '#414a58',
         '--box-shadow': '0px 4px 12px 0px rgba(0, 0, 0, 0.5)',
         '--left-msg-bg': '#2c2c30',
         '--right-msg-bg': '#3a3a40',
@@ -5539,17 +5545,18 @@ let themeMap = {
         '--btn-bar-bg-color': '#E8E8EC',
         '--btn-bar-color': '#121214',
         '--btns-bg-color': 'rgba(18, 18, 20, 0.75)',
-        '--dd-color': '#E8E8EC',
+        '--dd-color': '#8AB4F8',
         '--swal-confirm-bg': '#315bd6',
-        '--toggle-off-bg': '#000000',
-        '--toggle-on-bg': 'green',
+        '--swal-join-bg': '#315bd6',
+        '--toggle-off-bg': '#5f6368',
+        '--toggle-on-bg': '#315bd6',
         '--toggle-on-ink': '#FFFFFF',
     },
     grey: {
-        '--body-bg': 'radial-gradient(#3b3f47, #1e2028)',
-        '--msger-bg': 'radial-gradient(#3b3f47, #1e2028)',
-        '--msger-private-bg': 'radial-gradient(#3b3f47, #1e2028)',
-        '--wb-bg': 'radial-gradient(#434750, #252830)',
+        '--body-bg': '#2b2e36',
+        '--msger-bg': '#2b2e36',
+        '--msger-private-bg': '#2b2e36',
+        '--wb-bg': '#2b2e36',
         '--elem-border-color': '1px solid rgba(255, 255, 255, 0.08)',
         '--navbar-bg': 'rgba(30, 32, 40, 0.85)',
         '--select-bg': '#32363e',
@@ -5564,10 +5571,10 @@ let themeMap = {
         '--dd-color': '#E0E0E6',
     },
     green: {
-        '--body-bg': 'radial-gradient(#1a3a32, #0d1f1a)',
-        '--msger-bg': 'radial-gradient(#1a3a32, #0d1f1a)',
-        '--msger-private-bg': 'radial-gradient(#1a3a32, #0d1f1a)',
-        '--wb-bg': 'radial-gradient(#1a3a32, #0d1f1a)',
+        '--body-bg': '#12291f',
+        '--msger-bg': '#12291f',
+        '--msger-private-bg': '#12291f',
+        '--wb-bg': '#12291f',
         '--elem-border-color': '1px solid rgba(72, 199, 154, 0.15)',
         '--navbar-bg': 'rgba(13, 31, 26, 0.88)',
         '--select-bg': '#17332b',
@@ -5582,10 +5589,10 @@ let themeMap = {
         '--dd-color': '#48C79A',
     },
     blue: {
-        '--body-bg': 'radial-gradient(#1b2a4a, #0f1729)',
-        '--msger-bg': 'radial-gradient(#1b2a4a, #0f1729)',
-        '--msger-private-bg': 'radial-gradient(#1b2a4a, #0f1729)',
-        '--wb-bg': 'radial-gradient(#1b2a4a, #0f1729)',
+        '--body-bg': '#141f38',
+        '--msger-bg': '#141f38',
+        '--msger-private-bg': '#141f38',
+        '--wb-bg': '#141f38',
         '--elem-border-color': '1px solid rgba(96, 165, 250, 0.15)',
         '--navbar-bg': 'rgba(15, 23, 41, 0.88)',
         '--select-bg': '#182440',
@@ -5600,10 +5607,10 @@ let themeMap = {
         '--dd-color': '#60A5FA',
     },
     red: {
-        '--body-bg': 'radial-gradient(#3d1520, #1c0a10)',
-        '--msger-bg': 'radial-gradient(#3d1520, #1c0a10)',
-        '--msger-private-bg': 'radial-gradient(#3d1520, #1c0a10)',
-        '--wb-bg': 'radial-gradient(#3d1520, #1c0a10)',
+        '--body-bg': '#2a0f17',
+        '--msger-bg': '#2a0f17',
+        '--msger-private-bg': '#2a0f17',
+        '--wb-bg': '#2a0f17',
         '--elem-border-color': '1px solid rgba(248, 113, 113, 0.15)',
         '--navbar-bg': 'rgba(28, 10, 16, 0.88)',
         '--select-bg': '#35121c',
@@ -5618,10 +5625,10 @@ let themeMap = {
         '--dd-color': '#F87171',
     },
     purple: {
-        '--body-bg': 'radial-gradient(#2a1840, #150d24)',
-        '--msger-bg': 'radial-gradient(#2a1840, #150d24)',
-        '--msger-private-bg': 'radial-gradient(#2a1840, #150d24)',
-        '--wb-bg': 'radial-gradient(#2a1840, #150d24)',
+        '--body-bg': '#1d1230',
+        '--msger-bg': '#1d1230',
+        '--msger-private-bg': '#1d1230',
+        '--wb-bg': '#1d1230',
         '--elem-border-color': '1px solid rgba(192, 132, 252, 0.15)',
         '--navbar-bg': 'rgba(21, 13, 36, 0.88)',
         '--select-bg': '#241538',
@@ -5636,10 +5643,10 @@ let themeMap = {
         '--dd-color': '#C084FC',
     },
     orange: {
-        '--body-bg': 'radial-gradient(#3d2410, #1e1208)',
-        '--msger-bg': 'radial-gradient(#3d2410, #1e1208)',
-        '--msger-private-bg': 'radial-gradient(#3d2410, #1e1208)',
-        '--wb-bg': 'radial-gradient(#3d2410, #1e1208)',
+        '--body-bg': '#2a190b',
+        '--msger-bg': '#2a190b',
+        '--msger-private-bg': '#2a190b',
+        '--wb-bg': '#2a190b',
         '--elem-border-color': '1px solid rgba(251, 191, 36, 0.15)',
         '--navbar-bg': 'rgba(30, 18, 8, 0.88)',
         '--select-bg': '#352010',
@@ -5654,10 +5661,10 @@ let themeMap = {
         '--dd-color': '#FBBF24',
     },
     yellow: {
-        '--body-bg': 'radial-gradient(#3a3418, #1e1c0e)',
-        '--msger-bg': 'radial-gradient(#3a3418, #1e1c0e)',
-        '--msger-private-bg': 'radial-gradient(#3a3418, #1e1c0e)',
-        '--wb-bg': 'radial-gradient(#3a3418, #1e1c0e)',
+        '--body-bg': '#2b2612',
+        '--msger-bg': '#2b2612',
+        '--msger-private-bg': '#2b2612',
+        '--wb-bg': '#2b2612',
         '--elem-border-color': '1px solid rgba(250, 204, 21, 0.15)',
         '--navbar-bg': 'rgba(30, 28, 14, 0.88)',
         '--select-bg': '#322e15',
@@ -5745,7 +5752,7 @@ function setTheme() {
     if (themeCustom.keep) return setCustomTheme();
 
     mirotalkTheme.selectedIndex = lsSettings.theme;
-    const theme = mirotalkTheme.value;
+    const theme = mirotalkTheme.value || 'dark'; // the saved index may point to a theme that no longer exists
     const vars = themeMap[theme];
 
     if (!vars) {
@@ -5799,9 +5806,9 @@ const buttonsBarPositionMap = {
     },
     horizontal: {
         '--bottom-btns-top': 'auto',
-        '--bottom-btns-left': '50%',
+        '--bottom-btns-left': '0',
         '--bottom-btns-bottom': '0',
-        '--bottom-btns-translate-X': '-50%',
+        '--bottom-btns-translate-X': '0%',
         '--bottom-btns-translate-Y': '0%',
         '--bottom-btns-margin-bottom': '16px',
         '--bottom-btns-flex-direction': 'row',
@@ -5831,7 +5838,6 @@ function setButtonsBarPosition(position) {
         dropdown.classList.toggle('dropend', position === 'vertical');
     });
     bottomButtons.dataset.position = position;
-    updateButtonsBarPinnedOffset();
     syncButtonsBarReserve();
     refreshMainButtonsToolTipPlacement();
 }
@@ -5849,15 +5855,6 @@ function syncButtonsBarReserve() {
     animateVideoLayout();
     setSP('--buttons-bar-reserve', `${reserve}px`);
     if (prefersReducedMotion()) resizeVideoMedia();
-}
-
-/**
- * Center the horizontal buttons bar over the video area (75% wide) when chat/caption is pinned
- */
-function updateButtonsBarPinnedOffset() {
-    if (isMobileDevice || mainButtonsBarPosition !== 'horizontal') return;
-    const isPanelPinned = isChatPinned || isCaptionPinned;
-    setSP('--bottom-btns-left', isPanelPinned ? '37.5%' : buttonsBarPositionMap.horizontal['--bottom-btns-left']);
 }
 
 /**
@@ -6715,7 +6712,7 @@ async function loadLocalMedia(stream, kind) {
 
             //my current session time
             myCurrentSessionTime.setAttribute('id', 'myCurrentSessionTime');
-            myCurrentSessionTime.className = 'notranslate navbar-session-time';
+            myCurrentSessionTime.className = 'notranslate';
 
             // my peer name
             myVideoPeerName.setAttribute('id', 'myVideoPeerName');
@@ -6800,7 +6797,8 @@ async function loadLocalMedia(stream, kind) {
             // my video nav bar
             myVideoNavBar.className = 'navbar fadein';
 
-            myVideoNavBar.appendChild(myCurrentSessionTime);
+            getId('roomInfoName').innerText = roomId;
+            getId('roomInfo').appendChild(myCurrentSessionTime);
 
             appendPinButton(myVideoNavBar, myVideoPinBtn);
 
@@ -6849,8 +6847,6 @@ async function loadLocalMedia(stream, kind) {
             handleDropdownEvents(myDropdownDiv, myDropdownBtn, myDropdownContent);
 
             myVideoNavBar.appendChild(myVideoStatusIcon);
-            myVideoNavBar.appendChild(myAudioStatusIcon);
-            myVideoNavBar.appendChild(myHandStatusIcon);
 
             myVideoNavBar.appendChild(myDropdownDiv);
 
@@ -6873,6 +6869,7 @@ async function loadLocalMedia(stream, kind) {
 
             // add elements to video wrap div
             myVideoWrap.appendChild(myVideoNavBar);
+            myVideoWrap.appendChild(createTileBadges(myHandStatusIcon, myAudioStatusIcon));
             myVideoWrap.appendChild(myVideoAvatarImage);
             myVideoWrap.appendChild(myLocalMedia);
             myVideoWrap.appendChild(myPitchMeter);
@@ -7462,15 +7459,12 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             buttons.remote.showSnapShotBtn && remoteVideoNavBar.appendChild(remoteVideoToImgBtn);
 
             remoteVideoNavBar.appendChild(remoteVideoStatusIcon);
-            remoteVideoNavBar.appendChild(remoteAudioStatusIcon);
 
             // Disabled audio volume control on Mobile devices
             if (!isMobileDevice && buttons.remote.showAudioVolume) {
                 if (!peer_audio) remoteAudioVolume.style.display = 'none';
                 remoteVideoNavBar.appendChild(remoteAudioVolume);
             }
-            remoteVideoNavBar.appendChild(remoteHandStatusIcon);
-
             remoteVideoNavBar.appendChild(remoteDropdownDiv);
 
             remoteMedia.setAttribute('id', peer_id + '___video');
@@ -7488,6 +7482,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
 
             // add elements to videoWrap div
             remoteVideoWrap.appendChild(remoteVideoNavBar);
+            remoteVideoWrap.appendChild(createTileBadges(remoteHandStatusIcon, remoteAudioStatusIcon));
             remoteVideoWrap.appendChild(remoteVideoAvatarImage);
             remoteVideoWrap.appendChild(remotePitchMeter);
             remoteVideoWrap.appendChild(remoteMedia);
@@ -8033,6 +8028,18 @@ function syncRemoteScreenAudioVolume(peer_id) {
         audio.dataset.peerVolume = volume.value / 100;
         applyOutputVolume(audio);
     }
+}
+
+/**
+ * Status badges in the tile corner: they stay visible while the action buttons only show on hover
+ * @param {...HTMLElement} icons raised hand, microphone
+ * @returns {HTMLElement}
+ */
+function createTileBadges(...icons) {
+    const badges = document.createElement('div');
+    badges.className = 'tile-badges';
+    badges.append(...icons);
+    return badges;
 }
 
 /**
@@ -8584,6 +8591,20 @@ function isValidEmail(email) {
 }
 
 /**
+ * Avatar color derived from the first two letters of the name
+ * @param {string} peerName
+ * @returns {string} css color
+ */
+function getAvatarColor(peerName) {
+    const charCodeRed = peerName.charCodeAt(0);
+    const charCodeGreen = peerName.charCodeAt(1) || charCodeRed;
+    const red = Math.pow(charCodeRed, 7) % 200;
+    const green = Math.pow(charCodeGreen, 7) % 200;
+    const blue = (red + green) % 200;
+    return `rgb(${red}, ${green}, ${blue})`;
+}
+
+/**
  * Create round svg image with first 2 letters of peerName in center
  * Thank you: https://github.com/phpony
  *
@@ -8591,12 +8612,7 @@ function isValidEmail(email) {
  * @param {integer} avatarImgSize width and height in px
  */
 function genAvatarSvg(peerName, avatarImgSize) {
-    const charCodeRed = peerName.charCodeAt(0);
-    const charCodeGreen = peerName.charCodeAt(1) || charCodeRed;
-    const red = Math.pow(charCodeRed, 7) % 200;
-    const green = Math.pow(charCodeGreen, 7) % 200;
-    const blue = (red + green) % 200;
-    const bgColor = `rgb(${red}, ${green}, ${blue})`;
+    const bgColor = getAvatarColor(peerName);
     const textColor = '#ffffff';
     const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" 
@@ -8650,6 +8666,8 @@ function setPeerAvatarImgName(videoAvatarImageId, peerName, peerAvatar) {
     const videoAvatarImageElement = getId(videoAvatarImageId);
     if (!videoAvatarImageElement) return;
     videoAvatarImageElement.style.pointerEvents = 'none';
+    // Camera-off tiles take the color of the avatar
+    videoAvatarImageElement.parentElement?.style.setProperty('--tile-tint', getAvatarColor(peerName));
 
     // If a valid avatar image URL is provided
     if (peerAvatar && isValidAvatarURL(peerAvatar)) {
@@ -9117,7 +9135,6 @@ function toggleVideoPin(position) {
 }
 
 function refreshPinnedVideoLayout() {
-    updateButtonsBarPinnedOffset();
     if (!isVideoPinned) return;
     const participantMode = participantViewMode.value;
     toggleVideoPin(participantMode.startsWith('speaker-') ? participantMode : pinVideoPositionSelect.value);
@@ -12734,7 +12751,7 @@ function setMySettingsBtn() {
     } else {
         switchPinChatByDefault.addEventListener('change', (e) => {
             pinChatByDefault = e.currentTarget.checked;
-            lsSettings.pin_chat_by_default = pinChatByDefault;
+            lsSettings.dock_chat = pinChatByDefault;
             lS.setSettings(lsSettings);
             userLog(
                 'switch',
@@ -13612,7 +13629,7 @@ function loadSettingsFromLocalStorage() {
             ? lsSettings.chat_time_12h
             : buttons?.chat?.chatTimeFormat === '12h'
     );
-    pinChatByDefault = lsSettings.pin_chat_by_default;
+    pinChatByDefault = lsSettings.dock_chat;
     msgerShowChatOnMsg.checked = showChatOnMessage;
     msgerSpeechMsg.checked = speechInMessages;
     msgerTime12h.checked = chatTime12h;
@@ -14974,6 +14991,19 @@ function initVideoContainerShow(show = true) {
 }
 
 /**
+ * Pre-join ambient light: a tiny copy of the preview, blurred by CSS, glows behind it
+ */
+function startInitAmbient() {
+    const context = initAmbient.getContext('2d');
+    const timer = setInterval(() => {
+        if (!Swal.getPopup()?.contains(initUser)) return clearInterval(timer);
+        const isLive = initVideo.readyState >= 2 && initVideo.style.display !== 'none';
+        initAmbient.classList.toggle('is-live', isLive);
+        if (isLive) context.drawImage(initVideo, 0, 0, initAmbient.width, initAmbient.height);
+    }, 150);
+}
+
+/**
  * Show/hide the pre-join camera-off placeholder
  * Keep the preview area when video is enabled in config: "Camera is off" if a camera exists, else "No camera available"
  * @param {boolean} show
@@ -14982,8 +15012,6 @@ function initVideoOffShow(show = true) {
     const canShow = show && buttons.main.showVideoBtn;
     elemDisplay(initVideoOff, canShow, 'flex');
     if (show) initVideoContainerShow(canShow);
-    // Depends only on camera availability, so it stays stacked while screen sharing
-    initUser.classList.toggle('is-stacked', buttons.main.showVideoBtn && initVideoSelect.options.length === 0);
     if (canShow) {
         const initVideoLoader = getId('initVideoLoader');
         if (initVideoLoader) initVideoLoader.style.display = 'none';
@@ -17587,7 +17615,7 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
                 <button
                     id="msg-delete-${chatMessagesId}"
                     class="${className.trash}"
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="deleteMessage('msg-${chatMessagesId}')"
                 ></button>`;
     // Image/GIF-only messages have no text to read or edit; Copy copies the image URL instead.
@@ -17597,7 +17625,7 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
                 <button
                     id="msg-edit-${chatMessagesId}"
                     class="${className.edit}"
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="editMessage('msg-${chatMessagesId}')"
                 ></button>`;
     }
@@ -17605,14 +17633,14 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
                 <button
                     id="msg-copy-${chatMessagesId}"
                     class="${className.copy}" 
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="copyToClipboard('message-${chatMessagesId}')"
                 ></button>`;
     messageActionsHTML += `
                 <button
                     id="msg-reaction-${chatMessagesId}"
                     class="reaction-toggle-btn"
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="toggleReactionPicker('${normalizedMsgId}', this)"
                 >😊</button>`;
     if (isSpeechSynthesisSupported && !isImageOnly) {
@@ -17620,7 +17648,7 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
                 <button
                     id="msg-speech-${chatMessagesId}"
                     class="${className.speech}" 
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="speechElementText(false, '${escapeJsString(getFrom)}', 'message-${chatMessagesId}')"
                 ></button>`;
     }
@@ -19291,7 +19319,6 @@ function hideShowMySettings() {
         setTippy(mySettingsBtn, 'Close the settings', bottomButtonsPlacement);
         isMySettingsVisible = true;
         syncSettingsVideoPreview();
-        videoMediaContainer.style.opacity = 0.3;
         screenReaderAccessibility.announceMessage('Settings opened');
         return;
     }
@@ -19300,7 +19327,6 @@ function hideShowMySettings() {
     setTippy(mySettingsBtn, 'Open the settings', bottomButtonsPlacement);
     isMySettingsVisible = false;
     syncSettingsVideoPreview();
-    videoMediaContainer.style.opacity = 1;
     screenReaderAccessibility.announceMessage('Settings closed');
 }
 
@@ -22222,7 +22248,7 @@ function whiteboardAddObj(type) {
             const text = new fabric.IText('Lorem Ipsum', {
                 top: 0,
                 left: 0,
-                fontFamily: 'Montserrat',
+                fontFamily: 'Roboto',
                 fill: wbCanvas.freeDrawingBrush.color,
                 strokeWidth: wbCanvas.freeDrawingBrush.width,
                 stroke: wbCanvas.freeDrawingBrush.color,
@@ -22332,7 +22358,7 @@ function whiteboardAddObj(type) {
                         top: 10,
                         width: 320,
                         fontSize: 20,
-                        fontFamily: 'Montserrat',
+                        fontFamily: 'Roboto',
                         fill: frameColor,
                     }),
                 ],

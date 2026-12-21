@@ -52,10 +52,12 @@
         <!-- https://cdnjs.com/libraries/font-awesome -->
 
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+        <link rel="stylesheet" href="../css/icons.css" />
 
         <!-- https://animate.style 4 using for swal fadeIn-Out -->
 
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+        <link rel="stylesheet" href="../css/material.css" />
 
         <!-- flatpickr  https://flatpickr.js.org/themes/ -->
 
@@ -203,20 +205,73 @@
 
         <div id="initUser" class="init-user hidden">
             <!-- <p>Please allow the camera & microphone access to use this app.</p> -->
-            <div id="initVideoContainer" class="init-video-container">
-                <div id="initVideoLoader" class="init-video-loader">
-                    <div class="loading-spinner">
-                        <div class="spinner-ring"></div>
-                        <img class="spinner-logo" src="../images/logo.svg" alt="logo" />
+            <div class="init-topbar">
+                <button
+                    id="initExitBtn"
+                    class="fas fa-arrow-right-from-bracket"
+                    type="button"
+                    aria-label="Leave meeting"
+                ></button>
+            </div>
+            <div class="init-stage">
+                <canvas id="initAmbient" class="init-ambient" width="32" height="18" aria-hidden="true"></canvas>
+                <div id="initVideoContainer" class="init-video-container">
+                    <div id="initVideoLoader" class="init-video-loader">
+                        <div class="loading-spinner">
+                            <div class="spinner-ring"></div>
+                            <img class="spinner-logo" src="../images/logo.svg" alt="logo" />
+                        </div>
+                    </div>
+                    <video id="initVideo" playsinline="true" autoplay="" class="mirror"></video>
+                    <div id="initVideoOff" class="init-video-off" aria-label="Turn on camera">
+                        <div id="initVideoOffAvatar" class="init-video-off-avatar">
+                            <i class="fas fa-video-slash"></i>
+                        </div>
+                        <span id="initVideoOffText" class="init-video-off-text" aria-live="polite">Camera is off</span>
+                        <span id="initVideoOffHint" class="init-video-off-hint">Click to turn on camera</span>
                     </div>
                 </div>
-                <video id="initVideo" playsinline="true" autoplay="" class="mirror"></video>
-                <div id="initVideoOff" class="init-video-off" aria-label="Turn on camera">
-                    <div id="initVideoOffAvatar" class="init-video-off-avatar">
-                        <i class="fas fa-video-slash"></i>
-                    </div>
-                    <span id="initVideoOffText" class="init-video-off-text" aria-live="polite">Camera is off</span>
-                    <span id="initVideoOffHint" class="init-video-off-hint">Click to turn on camera</span>
+                <div class="init-dock">
+                    <button
+                        id="initVideoBtn"
+                        class="fas fa-video"
+                        type="button"
+                        aria-label="Stop the video"
+                        data-aria-from-tooltip="true"
+                    ></button>
+                    <button
+                        id="initAudioBtn"
+                        class="fas fa-microphone"
+                        type="button"
+                        aria-label="Stop the audio"
+                        data-aria-from-tooltip="true"
+                    ></button>
+                    <button
+                        id="initScreenShareBtn"
+                        class="fas fa-desktop"
+                        type="button"
+                        aria-label="Toggle screen sharing"
+                    ></button>
+                    <button
+                        id="initVideoMirrorBtn"
+                        class="fas fa-arrow-right-arrow-left"
+                        type="button"
+                        aria-label="Toggle video mirror"
+                    ></button>
+                    <button
+                        id="initAutoFramingBtn"
+                        class="fas fa-expand"
+                        type="button"
+                        aria-label="Auto framing"
+                        aria-pressed="false"
+                        hidden
+                    ></button>
+                    <button
+                        id="initUsernameEmojiButton"
+                        class="fas fa-smile"
+                        type="button"
+                        aria-label="Toggle username emoji"
+                    ></button>
                 </div>
             </div>
             <div class="initComands" role="group" aria-label="Devices">
@@ -225,55 +280,9 @@
                     <span id="initMediaNoticeText"></span>
                     <button id="initMediaRetryBtn" type="button">Try again</button>
                 </div>
-                <button
-                    id="initVideoBtn"
-                    class="fas fa-video"
-                    type="button"
-                    aria-label="Stop the video"
-                    data-aria-from-tooltip="true"
-                ></button>
-                <button
-                    id="initAudioBtn"
-                    class="fas fa-microphone"
-                    type="button"
-                    aria-label="Stop the audio"
-                    data-aria-from-tooltip="true"
-                ></button>
-                <button
-                    id="initScreenShareBtn"
-                    class="fas fa-desktop"
-                    type="button"
-                    aria-label="Toggle screen sharing"
-                ></button>
-                <button
-                    id="initVideoMirrorBtn"
-                    class="fas fa-arrow-right-arrow-left"
-                    type="button"
-                    aria-label="Toggle video mirror"
-                ></button>
-                <button
-                    id="initAutoFramingBtn"
-                    class="fas fa-expand"
-                    type="button"
-                    aria-label="Auto framing"
-                    aria-pressed="false"
-                    hidden
-                ></button>
-                <button
-                    id="initUsernameEmojiButton"
-                    class="fas fa-smile"
-                    type="button"
-                    aria-label="Toggle username emoji"
-                ></button>
-                <button
-                    id="initExitBtn"
-                    class="fas fa-sign-out-alt red"
-                    type="button"
-                    aria-label="Leave meeting"
-                ></button>
                 <select
                     id="initVideoSelect"
-                    class="form-select text-light bg-dark select-with-icon select-icon-video"
+                    class="select-with-icon select-icon-video"
                     aria-label="Select camera"
                 ></select>
                 <div id="initBackgroundEffectsSection" hidden>
@@ -281,7 +290,7 @@
                         <div class="init-background-select-field">
                             <select
                                 id="initBackgroundEffectSelect"
-                                class="form-select text-light bg-dark select-with-icon select-icon-image"
+                                class="select-with-icon select-icon-image"
                                 aria-label="Background"
                                 title="Background"
                             >
@@ -317,12 +326,12 @@
                 </div>
                 <select
                     id="initMicrophoneSelect"
-                    class="form-select text-light bg-dark select-with-icon select-icon-mic"
+                    class="select-with-icon select-icon-mic"
                     aria-label="Select microphone"
                 ></select>
                 <select
                     id="initSpeakerSelect"
-                    class="form-select text-light bg-dark select-with-icon select-icon-speaker"
+                    class="select-with-icon select-icon-speaker"
                     aria-label="Speakers"
                 ></select>
                 <div id="initBackgroundPicker" class="init-background-picker is-collapsed">
@@ -356,6 +365,7 @@
 
         <!-- Start bottom buttons -->
         <div id="bottomButtons" class="fadein">
+            <div id="roomInfo" class="notranslate"><span id="roomInfoName"></span></div>
             <div id="audioSplit" class="split-btn">
                 <span id="pushToTalkStatus" class="push-to-talk-status hidden" role="status" aria-live="polite"
                     >Transmitting...</span
@@ -470,48 +480,50 @@
                     </div>
                 </div>
             </div>
-            <button
-                id="chatRoomBtn"
-                class="fas fa-comment"
-                type="button"
-                aria-label="Toggle chat"
-                aria-pressed="false"
-            ></button>
-            <div id="participantsSplit" class="split-btn">
+            <div id="panelButtons">
                 <button
-                    id="participantsBtn"
-                    class="fas fa-users"
+                    id="chatRoomBtn"
+                    class="fas fa-comment"
                     type="button"
-                    aria-label="Show participants"
-                    aria-expanded="false"
-                >
-                    <span id="participantsCountBadge"></span>
-                </button>
-                <div id="participantsActionsDropdown" class="dropdown dropup">
+                    aria-label="Toggle chat"
+                    aria-pressed="false"
+                ></button>
+                <div id="participantsSplit" class="split-btn">
                     <button
-                        id="participantsActionsButton"
-                        class="dropdown-toggle device-dropdown-toggle"
+                        id="participantsBtn"
+                        class="fas fa-users"
                         type="button"
-                        data-bs-toggle="dropdown"
+                        aria-label="Show participants"
                         aria-expanded="false"
-                        aria-label="Participant actions"
                     >
-                        <i class="fas fa-chevron-up"></i>
+                        <span id="participantsCountBadge"></span>
                     </button>
-                    <div
-                        id="participantsActionsMenu"
-                        class="dropdown-menu text-start app-dropdown-menu"
-                        aria-labelledby="participantsActionsButton"
-                    >
-                        <button id="participantsInviteBtn" class="app-dropdown-action" type="button">
-                            <i class="fas fa-user-plus"></i> Invite...
+                    <div id="participantsActionsDropdown" class="dropdown dropup">
+                        <button
+                            id="participantsActionsButton"
+                            class="dropdown-toggle device-dropdown-toggle"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            aria-label="Participant actions"
+                        >
+                            <i class="fas fa-chevron-up"></i>
                         </button>
-                        <button id="participantsCopyInviteLinkBtn" class="app-dropdown-action" type="button">
-                            <i class="fas fa-link"></i> Copy invite link
-                        </button>
-                        <button id="participantsEmailInviteBtn" class="app-dropdown-action" type="button">
-                            <i class="fas fa-envelope"></i> Send email invitation
-                        </button>
+                        <div
+                            id="participantsActionsMenu"
+                            class="dropdown-menu text-start app-dropdown-menu"
+                            aria-labelledby="participantsActionsButton"
+                        >
+                            <button id="participantsInviteBtn" class="app-dropdown-action" type="button">
+                                <i class="fas fa-user-plus"></i> Invite...
+                            </button>
+                            <button id="participantsCopyInviteLinkBtn" class="app-dropdown-action" type="button">
+                                <i class="fas fa-link"></i> Copy invite link
+                            </button>
+                            <button id="participantsEmailInviteBtn" class="app-dropdown-action" type="button">
+                                <i class="fas fa-envelope"></i> Send email invitation
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1206,6 +1218,7 @@
                     aria-controls="mySettingsNav"
                     aria-expanded="false"
                 ></button>
+                <h2 id="mySettingsTitle">Settings</h2>
                 <button id="mySettingsCloseBtn" class="fas fa-times panel-close-button"></button>
             </header>
             <main class="mySettingsMain">
@@ -1217,7 +1230,7 @@
                 ></button>
                 <div id="mySettingsNav" class="tab">
                     <span class="settings-nav-label">Meeting</span>
-                    <button id="tabRoomBtn" class="fas fa-home tablinks">
+                    <button id="tabRoomBtn" class="fas fa-home tablinks active">
                         <p class="tabButtonText">Room</p>
                     </button>
                     <button id="tabRecordingBtn" class="fas fa-record-vinyl tablinks">
@@ -2214,7 +2227,7 @@
                                     <span>Purple</span>
                                 </div>
                                 <div class="theme-card" data-theme="orange" data-index="6">
-                                    <i class="fa-solid fa-sun"></i>
+                                    <i class="fa-solid fa-carrot"></i>
                                     <span>Orange</span>
                                 </div>
                                 <div class="theme-card" data-theme="yellow" data-index="7">
@@ -3284,6 +3297,18 @@ Note</textarea>
 
         <template id="tpl-room-busy-message">
             The room is limited to <span data-template-text="maxUsers"></span> users. Please try again later
+        </template>
+
+        <template id="tpl-init-header">
+            <span class="init-brand">
+                <img data-template-attr-src="logo" alt="" />
+                <span data-template-html="brandName"></span>
+            </span>
+            <span class="init-heading">Ready when you are</span>
+            <span class="init-room notranslate">
+                <i class="fas fa-hashtag" aria-hidden="true"></i>
+                <span data-template-text="roomId" dir="auto"></span>
+            </span>
         </template>
 
         <template id="tpl-username-in-use-message">

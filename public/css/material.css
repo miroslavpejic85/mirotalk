@@ -1,0 +1,1086 @@
+/*
+ * Material look for the room, after Google Meet: flat tonal surfaces, pill buttons, outlined fields, round icon buttons.
+ * Loaded last, so it restyles the panels of client.css, poll.css, quiz.css, breakout.css and editor.css in one place.
+ */
+
+:root {
+    --surface: var(--msger-bg);
+    --outline: rgba(var(--ink-rgb), 0.36);
+    --dialog-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+/*--------------------------------------------------------------
+# Chat: quiet surfaces
+--------------------------------------------------------------*/
+
+.msger-header,
+.msger-private-header,
+.caption-header,
+.msger-composer,
+.msger-conversation-banner {
+    background: transparent;
+    border: none;
+    backdrop-filter: none;
+}
+
+.msger-pinned .msger-header {
+    cursor: default;
+}
+
+.msger-panel-heading h3,
+.msger-pinned .msger-panel-heading h3 {
+    font-size: 1.125rem !important;
+    font-weight: 400;
+}
+
+.msger-header :is(.msger-sidebar-label, #msgerCPBtn),
+.msger-pinned :is(#msgerMaxBtn, #msgerMinBtn),
+.msger-pinned .msger-conversation-banner :is(.msger-sidebar-label, .msger-conversation-meta) {
+    display: none !important;
+}
+
+/* The side card names the conversation only when it is a private one */
+.msger-pinned:not(:has(.msger-private-chat-entry .msger-chat-item.active)) .msger-conversation-banner {
+    display: none;
+}
+
+.msger-pinned .msger-chat {
+    padding: 8px 16px;
+}
+
+.msger-pinned .msger-composer {
+    padding: 8px 16px 14px;
+}
+
+.msger-draggable.msger-pinned.msger-pinned-sidebar-open .msger-sidebar {
+    border-radius: var(--tile-radius);
+}
+
+:is(.msger-header-options, .caption-header-options, .msger-sidebar-header-options) :is(button, .dropdown-toggle-custom),
+.msger-input-buttons button {
+    border: none !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+:is(.msger-header-options, .caption-header-options, .msger-sidebar-header-options)
+    :is(button, .dropdown-toggle-custom):hover,
+.msger-input-buttons button:hover {
+    background: rgba(var(--ink-rgb), 0.1) !important;
+    transform: none;
+}
+
+.msger-header-options .dropdown-menu-custom button,
+.msger-sidebar-header-options .msger-invite-btn {
+    border-radius: 10px !important;
+}
+
+:is(#msgerTogglePin, #captionTogglePin).active {
+    color: var(--dd-color) !important;
+}
+
+.msger-input-buttons {
+    gap: 2px;
+    padding-top: 6px;
+}
+
+#msgerSendBtn {
+    color: var(--dd-color);
+}
+
+.msger-input {
+    border: 1px solid rgba(var(--ink-rgb), 0.24);
+    background: transparent;
+}
+
+.msger-input:focus {
+    border-color: var(--dd-color);
+    outline: 1px solid var(--dd-color);
+    box-shadow: none;
+}
+
+:is(.left-msg, .right-msg) :is(.msg-bubble, .private-msg-bubble) {
+    box-shadow: none;
+}
+
+.left-msg .msg-bubble {
+    background: var(--left-msg-bg);
+}
+
+.right-msg .msg-bubble {
+    background: var(--right-msg-bg);
+}
+
+:is(.left-msg, .right-msg) .private-msg-bubble {
+    background: var(--private-msg-bg);
+}
+
+.msg-img {
+    width: 32px;
+    height: 32px;
+    border: none;
+    box-shadow: none;
+}
+
+.msger-chat-item {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+.msger-chat-item:is(.active, :hover) {
+    background: rgba(var(--ink-rgb), 0.08);
+}
+
+/* Message actions float above the bubble on hover; touch screens keep them in the bubble */
+@media (hover: hover) and (pointer: fine) {
+    .msg-text hr:has(+ .msg-footer) {
+        display: none;
+    }
+    .msg-footer {
+        margin-top: 0;
+    }
+    .msg-actions {
+        position: absolute;
+        z-index: 2;
+        top: calc(100% - 10px);
+        flex-wrap: nowrap;
+        gap: 0;
+        padding: 2px;
+        border-radius: var(--ds-radius-full);
+        background: var(--body-bg);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+        opacity: 0;
+        translate: 0 -4px;
+        pointer-events: none;
+        transition:
+            opacity 0.15s ease,
+            translate 0.15s var(--ds-ease-standard);
+    }
+    .left-msg .msg-actions {
+        left: 8px;
+    }
+    .right-msg .msg-actions {
+        right: 8px;
+    }
+    .msg:is(:hover, :focus-within) .msg-actions {
+        opacity: 1;
+        translate: 0 0;
+        pointer-events: auto;
+    }
+}
+
+/* Toolbar: the view button holds its icon in a child, so center it like the others */
+#participantViewButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#participantViewButton i {
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+@media screen and (max-width: 830px) {
+    #bottomButtons .split-btn > button:not(.device-dropdown-toggle) {
+        width: 42px;
+    }
+}
+
+@media screen and (max-width: 500px) {
+    #bottomButtons:not([data-position='vertical']) {
+        padding: 5px 6px;
+        border-radius: 22px;
+    }
+    #bottomButtons .split-btn > button:not(.device-dropdown-toggle) {
+        width: var(--compact-btn-width);
+    }
+    #participantViewButton i {
+        font-size: 0.95rem;
+    }
+}
+
+/* Messages: name and time above, only the text sits in a bubble; my own need neither name nor avatar */
+.msg {
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+:is(.left-msg, .right-msg) :is(.msg-bubble, .private-msg-bubble):not(.msg-caption-bubble) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 85%;
+    padding: 0;
+    background: none;
+}
+
+.right-msg :is(.msg-bubble, .private-msg-bubble) {
+    align-items: flex-end;
+}
+
+.msg-info {
+    gap: 8px;
+    margin: 0 4px 4px;
+}
+
+.right-msg :is(.msg-info-name, .msg-img),
+.msg-grouped .msg-info {
+    display: none;
+}
+
+.msg-grouped {
+    margin-top: -10px;
+}
+
+.msg:not(.caption-msg) .msg-text {
+    position: relative;
+    padding: 9px 14px;
+    border-radius: 4px 18px 18px;
+    background: rgba(var(--ink-rgb), 0.09);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.msg.right-msg .msg-text {
+    border-radius: 18px 4px 18px 18px;
+    background: color-mix(in srgb, var(--dd-color) 28%, var(--body-bg));
+}
+
+.msg .private-msg-bubble .msg-text {
+    background: var(--private-msg-bg);
+}
+
+/* Composer: one rounded field that holds the text and its tools */
+.msger-composer,
+.msger-pinned .msger-composer {
+    margin: 4px 14px 14px;
+    padding: 4px 8px 6px;
+    border: 1px solid rgba(var(--ink-rgb), 0.28);
+    border-radius: 24px;
+    transition: border-color 0.15s ease;
+}
+
+.msger-composer:focus-within {
+    border-color: var(--dd-color);
+}
+
+.msger-composer .msger-input,
+.msger-composer .msger-input:focus {
+    height: auto;
+    min-height: 40px;
+    padding: 10px 8px 4px;
+    border: none;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    field-sizing: content;
+}
+
+.msger-input-buttons {
+    padding: 0;
+}
+
+.msger-input-buttons button {
+    width: 34px;
+    height: 34px;
+}
+
+/* Nothing typed yet: nothing to clear or send */
+.msger-composer:has(#msgerInput:placeholder-shown) #msgerCleanTextBtn {
+    display: none;
+}
+
+.msger-composer:has(#msgerInput:placeholder-shown) #msgerSendBtn {
+    color: var(--ink-muted);
+}
+
+.msger-draggable.msger-draggable .msger-header #msgerCPBtn {
+    display: none !important;
+}
+
+.msger-draggable #msgerTogglePin.active {
+    color: var(--dd-color) !important;
+}
+
+/*--------------------------------------------------------------
+# Settings: one flat surface
+--------------------------------------------------------------*/
+
+#mySettings {
+    --panel-bg: var(--surface);
+    width: min(860px, calc(100vw - 32px));
+    padding: 0;
+    border: none;
+    border-radius: 20px;
+    background: var(--panel-bg);
+    box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.35),
+        0 0 0 200vmax rgba(0, 0, 0, 0.5); /* dims the meeting behind */
+    backdrop-filter: none;
+    animation: panelPop 0.2s var(--ds-ease-standard);
+}
+
+#mySettingsHeader {
+    min-height: 0;
+    padding: 18px 16px 14px 24px;
+}
+
+#mySettingsTitle {
+    margin-inline: 0 auto;
+    font-size: 1.375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+#mySettingsCloseBtn {
+    background: transparent;
+}
+
+#mySettingsNav {
+    gap: 0;
+    padding: 0 0 16px;
+    background: var(--panel-bg);
+}
+
+#mySettingsNav button {
+    height: 44px;
+    margin: 0;
+    padding: 0 20px 0 24px;
+    gap: 16px;
+    border: none;
+    border-radius: 0 999px 999px 0;
+    font-size: 1.05rem;
+}
+
+.tabButtonText {
+    font-size: 0.875rem !important;
+    font-weight: 400;
+}
+
+#mySettingsNav button.active .tabButtonText {
+    font-weight: 500;
+}
+
+/* The chosen tab already names the page; phones hide the tabs, so they keep the intro */
+.settings-nav-label {
+    display: none !important;
+}
+
+@media screen and (min-width: 831px) {
+    #mySettings .mySettingsMain {
+        height: min(600px, calc(100dvh - 130px));
+    }
+    #mySettingsNav {
+        width: 224px;
+        flex-shrink: 0;
+    }
+    #mySettings .settings-section-intro {
+        display: none;
+    }
+    #mySettings .tabActions {
+        height: 100%;
+        max-height: none;
+        box-sizing: border-box;
+        padding: 0 24px 24px;
+    }
+}
+
+#mySettings .settings-subsection {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+}
+
+#mySettings .settings-subsection + .settings-subsection {
+    margin-top: 28px;
+}
+
+#mySettings .settings-subsection-title {
+    margin: 4px 0 10px;
+    color: var(--dd-color);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+#mySettings :is(.settings-subsection-title, .settings-field > .title, td > .title) > i {
+    display: none;
+}
+
+#mySettings .settings-field,
+#mySettings :is(#mySettingsTable, .mySettingsTable) tr + tr {
+    border: none;
+}
+
+#mySettings .settings-field > .title {
+    margin-bottom: 6px;
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+}
+
+#mySettings select {
+    height: 48px;
+    max-width: 420px;
+    padding: 0 14px;
+    border: 1px solid rgba(var(--ink-rgb), 0.38);
+    border-radius: 8px;
+    background: transparent;
+    font-size: 0.9375rem;
+}
+
+#mySettings select:hover {
+    border-color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.04);
+}
+
+#mySettings .settings-video-preview {
+    border: none;
+    border-radius: var(--tile-radius);
+}
+
+/* Title starts after the phone menu button */
+@media screen and (max-width: 830px) {
+    #mySettingsTitle {
+        margin-inline-start: 48px;
+    }
+}
+
+.msg-grouped .msg-img {
+    visibility: hidden;
+    height: 0;
+}
+
+:is(.msger-sidebar-header, .msger-private-chat-entry) :is(button.dropdown-toggle, #msgerSidebarCloseBtn) {
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.msger-sidebar-header {
+    align-items: center;
+}
+
+.msger-sidebar-label {
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/*--------------------------------------------------------------
+# Dialogs
+--------------------------------------------------------------*/
+
+body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show:not(.init-page) {
+    background: rgba(0, 0, 0, 0.5) !important;
+}
+
+.swal2-popup:not(.init-modal-size, .swal2-toast) {
+    padding: 28px 24px 24px !important;
+    border: none !important;
+    border-radius: 24px !important;
+    background: var(--surface) !important;
+    box-shadow: var(--dialog-shadow) !important;
+    backdrop-filter: none;
+}
+
+.swal2-popup:not(.init-modal-size, .swal2-toast) .swal2-title {
+    padding: 0 16px 8px;
+    font-size: 1.375rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.swal2-popup:not(.init-modal-size, .swal2-toast) .swal2-html-container {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-close {
+    border-radius: 50%;
+}
+
+.swal2-popup .swal2-actions .swal2-styled {
+    padding: 0 24px;
+    border-radius: 999px !important;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.swal2-popup .swal2-actions .swal2-styled.swal2-confirm:not(.mirotalk-swal-destructive) {
+    color: var(--body-bg) !important;
+    background-color: var(--dd-color) !important;
+}
+
+.swal2-popup .swal2-actions .swal2-styled:is(.swal2-cancel, .swal2-deny):not(.mirotalk-swal-destructive) {
+    color: var(--dd-color) !important;
+    background-color: transparent !important;
+    box-shadow: inset 0 0 0 1px var(--outline) !important;
+}
+
+.swal2-popup:not(.init-modal-size) :is(.swal2-input, .swal2-textarea, .swal2-select) {
+    border: 1px solid var(--outline) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+
+.swal2-popup:not(.init-modal-size) :is(.swal2-input, .swal2-textarea, .swal2-select):focus {
+    border-color: var(--dd-color) !important;
+    outline: 1px solid var(--dd-color);
+}
+
+/*--------------------------------------------------------------
+# Tool windows: polls, quizzes, breakout rooms, editor
+--------------------------------------------------------------*/
+
+.poll-room,
+.editor-room {
+    --poll-accent: var(--dd-color);
+    --editor-accent: var(--dd-color);
+    gap: 0;
+    padding: 0;
+    border: none;
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: var(--dialog-shadow);
+    animation: panelPop 0.2s var(--ds-ease-standard);
+}
+
+.poll-header,
+.editor-header {
+    min-height: 40px;
+    padding: 16px 16px 10px 24px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+
+.poll-title-mark,
+.editor-title-mark {
+    display: none;
+}
+
+.poll-title-text,
+.editor-title-text {
+    font-size: 1.25rem;
+    font-weight: 400;
+}
+
+:is(.poll-header-options, .editor-header-options) button {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 1rem;
+}
+
+.poll-body {
+    gap: 16px;
+    padding: 12px 24px 24px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+
+.poll-tabs {
+    gap: 0;
+    padding: 0 24px;
+    border: none;
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.12);
+    border-radius: 0;
+    background: transparent;
+}
+
+.poll-tab,
+.poll-tab:hover,
+.poll-tab.active {
+    position: relative;
+    min-height: 46px;
+    border-radius: 0;
+    background: transparent;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.poll-tab.active {
+    color: var(--dd-color);
+}
+
+.poll-tab::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 56px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--dd-color);
+    translate: -50% 0;
+    scale: 0 1;
+    transition: scale 0.2s var(--ds-ease-standard);
+}
+
+.poll-tab.active::after {
+    scale: 1 1;
+}
+
+.poll-form {
+    gap: 12px;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+:is(.poll-card, .quiz-form-question, .quiz-question) {
+    padding: 16px;
+    border: none;
+    border-radius: 16px;
+    background: rgba(var(--ink-rgb), 0.06);
+}
+
+:is(.poll-form, .breakout-room) input:is([type='text'], [type='number']),
+.breakout-select {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--outline);
+    border-radius: 8px;
+    background: transparent;
+    font-size: 0.9375rem;
+}
+
+.poll-btn {
+    min-height: 40px;
+    padding: 0 22px;
+    border: 1px solid var(--outline) !important;
+    border-radius: 999px;
+    color: var(--dd-color);
+    background: transparent;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.poll-btn-small {
+    min-height: 32px;
+    padding: 0 14px;
+    font-size: 0.8125rem;
+}
+
+.poll-btn-primary,
+.poll-btn-primary:hover {
+    border-color: transparent !important;
+    color: var(--body-bg);
+    background: var(--dd-color);
+}
+
+.poll-btn-primary:hover {
+    filter: brightness(1.08);
+}
+
+.poll-form-option-remove {
+    border-radius: 50%;
+}
+
+/*--------------------------------------------------------------
+# Cards and menus
+--------------------------------------------------------------*/
+
+.share-card,
+.lobby-panel {
+    border: none;
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--dialog-shadow);
+    backdrop-filter: none;
+}
+
+.share-card-header h2 {
+    font-size: 1.25rem;
+    font-weight: 400;
+}
+
+.share-card-invite {
+    color: var(--body-bg);
+    background: var(--dd-color);
+}
+
+.share-card-link {
+    border-radius: 12px;
+}
+
+.share-card .share-card-action {
+    padding: 12px;
+    border: none;
+}
+
+.share-card-actions {
+    gap: 0;
+}
+
+.app-dropdown-menu,
+.navbar-dropdown-content,
+#bottomButtons .dropdown-menu.app-dropdown-menu {
+    padding: 8px;
+    border: none;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface) 97%, var(--ink));
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+    backdrop-filter: none;
+}
+
+.navbar-dropdown-item {
+    min-height: 40px;
+    padding: 0 12px;
+    color: var(--ink);
+}
+
+.navbar-dropdown-content .navbar-dropdown-item button:not([style*='color']) {
+    color: inherit !important;
+}
+
+.navbar-dropdown-item:hover,
+.navbar-dropdown-item.active {
+    background: rgba(var(--ink-rgb), 0.09);
+}
+
+.tippy-box {
+    border-radius: 6px;
+    background: #e3e3e3;
+    color: #1f1f1f;
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.tippy-box .tippy-arrow {
+    display: none;
+}
+
+/*--------------------------------------------------------------
+# Toasts: a floating pill, its tint drains away with the timer
+--------------------------------------------------------------*/
+
+@keyframes toastIn {
+    from {
+        opacity: 0;
+        translate: 0 -28px;
+        scale: 0.86;
+    }
+}
+
+@keyframes toastOut {
+    to {
+        opacity: 0;
+        translate: 0 -20px;
+        scale: 0.94;
+    }
+}
+
+body.swal2-toast-shown .swal2-container.swal2-container {
+    width: auto;
+    max-width: calc(100vw - 24px);
+    padding: 14px 24px 40px; /* room for the shadow */
+    overflow: visible !important;
+    background: transparent !important;
+}
+
+.swal2-popup.swal2-toast {
+    --tone: var(--dd-color);
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    width: max-content !important;
+    max-width: min(460px, calc(100vw - 24px)) !important;
+    min-height: 52px;
+    padding: 6px 8px 6px 8px !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(var(--ink-rgb), 0.08) !important;
+    border-radius: 27px !important;
+    background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow:
+        0 10px 34px rgba(0, 0, 0, 0.34),
+        0 2px 6px rgba(0, 0, 0, 0.16) !important;
+}
+
+.swal2-popup.swal2-toast.swal2-icon-success {
+    --tone: #81c995;
+}
+
+.swal2-popup.swal2-toast.swal2-icon-warning {
+    --tone: #fdd663;
+}
+
+.swal2-popup.swal2-toast.swal2-icon-error {
+    --tone: #f28b82;
+}
+
+.swal2-popup.swal2-toast.swal2-show {
+    animation: toastIn 0.42s var(--ds-ease-spring) !important;
+}
+
+.swal2-popup.swal2-toast.swal2-hide {
+    animation: toastOut 0.18s var(--ds-ease-in) forwards !important;
+}
+
+.swal2-popup.swal2-toast > :not(.swal2-timer-progress-bar-container) {
+    z-index: 1;
+}
+
+.swal2-popup.swal2-toast .swal2-icon {
+    zoom: 1;
+    align-self: center;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    margin: 0;
+    border: none;
+    border-radius: 50%;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 20%, transparent);
+    animation: none !important;
+}
+
+.swal2-popup.swal2-toast .swal2-icon > * {
+    display: none !important;
+}
+
+.swal2-popup.swal2-toast .swal2-icon::before {
+    content: '\e88e'; /* info */
+    margin: auto;
+    font: 400 1.05rem/1 'Room Icons';
+}
+
+.swal2-popup.swal2-toast .swal2-icon.swal2-success::before {
+    content: '\e668'; /* check */
+}
+
+.swal2-popup.swal2-toast .swal2-icon.swal2-warning::before {
+    content: '\f083'; /* warning */
+}
+
+.swal2-popup.swal2-toast .swal2-icon.swal2-error::before {
+    content: '\f8b6'; /* error */
+}
+
+.swal2-popup.swal2-toast :is(.swal2-title, .swal2-html-container) {
+    margin: 0 12px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.swal2-popup.swal2-toast .swal2-title:not(:empty) ~ .swal2-html-container {
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: var(--ink-muted) !important;
+}
+
+.swal2-popup.swal2-toast .swal2-close {
+    align-self: center;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border-radius: 50%;
+    color: var(--ink-muted);
+    font-size: 1.35rem;
+}
+
+.swal2-popup.swal2-toast .swal2-close:hover {
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.1);
+}
+
+.swal2-popup.swal2-toast .swal2-timer-progress-bar-container {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    height: 100%;
+    border-radius: 0;
+    pointer-events: none;
+}
+
+.swal2-popup.swal2-toast .swal2-timer-progress-bar {
+    height: 100%;
+    background: color-mix(in srgb, var(--tone) 13%, transparent) !important;
+}
+
+/*--------------------------------------------------------------
+# Loading
+--------------------------------------------------------------*/
+
+@keyframes auroraDrift {
+    from {
+        translate: -5% -3%;
+        rotate: 0deg;
+        scale: 1;
+    }
+    to {
+        translate: 5% 4%;
+        rotate: 24deg;
+        scale: 1.18;
+    }
+}
+
+@keyframes logoBreathe {
+    50% {
+        scale: 0.86;
+    }
+}
+
+#loadingDiv {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 24px;
+    overflow: hidden;
+    border-radius: 0;
+    background: var(--body-bg);
+    box-shadow: none;
+    transform: none;
+    transition:
+        opacity 0.35s ease,
+        display 0.35s allow-discrete;
+}
+
+/* Hidden inline by client.js: fade out instead of vanishing */
+#loadingDiv[style*='none'] {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#loadingDiv::before {
+    content: '';
+    position: absolute;
+    inset: -20%;
+    z-index: -1;
+    background:
+        radial-gradient(closest-side, rgba(66, 133, 244, 0.32), transparent) 22% 30% / 46% 52% no-repeat,
+        radial-gradient(closest-side, rgba(168, 85, 247, 0.28), transparent) 78% 34% / 44% 50% no-repeat,
+        radial-gradient(closest-side, rgba(251, 113, 133, 0.26), transparent) 54% 82% / 50% 48% no-repeat;
+    animation: auroraDrift 9s ease-in-out infinite alternate;
+}
+
+#loadingDiv h1 {
+    margin: 26px 0 0;
+    font-size: 1.5rem;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+#loadingDiv p {
+    margin: 0 auto;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+}
+
+/* Also used on each video tile while its camera starts */
+.spinner-ring {
+    border: none;
+    background: conic-gradient(from 90deg, transparent 12%, #4285f4 45%, #a855f7 72%, #fb7185);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    animation: spin 1.1s linear infinite;
+}
+
+.spinner-ring::before {
+    content: none;
+}
+
+.spinner-logo {
+    animation: logoBreathe 2.2s ease-in-out infinite;
+}
+
+/*--------------------------------------------------------------
+# Remaining boxes
+--------------------------------------------------------------*/
+
+/* Room actions: list rows instead of boxed buttons (client.js shows them with an inline display) */
+#mySettings #tabRoom .settings-subsection button:not(.settings-icon-btn) {
+    display: flex !important;
+    align-items: center;
+    gap: 14px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 12px;
+    border: none !important;
+    border-radius: 12px;
+    background: transparent;
+    font-size: 0.9375rem;
+    line-height: 1;
+}
+
+#mySettings #tabRoom .settings-subsection button.hidden:not(.settings-icon-btn),
+#mySettings #tabRoom .settings-subsection button[style*='none']:not(.settings-icon-btn) {
+    display: none !important;
+}
+
+#mySettings #tabRoom .settings-subsection button:hover {
+    background: rgba(var(--ink-rgb), 0.08);
+}
+
+#bottomButtons :is(#audioMenu, #videoMenu, #settingsExtraMenu) :is(.device-menu-header, .extra-menu-group) {
+    color: var(--ink-muted) !important;
+    font-size: 0.75rem !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+
+#bottomButtons :is(#audioMenu, #videoMenu, #settingsExtraMenu) .device-menu-action-btn:not(:hover) {
+    background: transparent;
+}
+
+.mirotalk-leave-feedback-popup .swal2-image {
+    display: none !important;
+}
+
+.swal2-popup:not(.swal2-toast) .swal2-image {
+    max-height: 72px;
+    margin-bottom: 8px;
+}
+
+.invite-people-popup :is(input, select) {
+    border: 1px solid var(--outline) !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+}
+
+.invite-people-popup .invite-people-section :is(button, a) {
+    border-radius: 999px !important;
+}
+
+#whiteboard {
+    border: none;
+    border-radius: 20px;
+    box-shadow: var(--dialog-shadow);
+}
+
+#mySettings :is(#tabProfile, #tabRecording, #tabAudio) button {
+    min-height: 40px;
+    padding-inline: 18px;
+    border: 1px solid var(--outline);
+    border-radius: 999px;
+    background: transparent;
+}
+
+#mySettings .tabcontent button::before {
+    vertical-align: -0.15em;
+}
+
+/* Pinned tile: same gap and corners as the grid (its inline size is 100%) */
+#videoPinMediaContainer > [id$='Wrap'] {
+    max-width: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+    margin: 8px !important;
+    overflow: hidden;
+    border-radius: var(--tile-radius);
+}
