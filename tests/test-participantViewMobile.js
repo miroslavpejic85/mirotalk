@@ -28,8 +28,9 @@ function setup(isMobile) {
     const select = html.match(
         /<div class="select-with-icon">\s*<i class="pv-icon select-value-icon"[^>]*><\/i>\s*<select id="participantViewMode"[\s\S]*?<\/select>\s*<\/div>/
     )[0];
+    const menu = html.match(/<div\s+id="participantViewMenu"[\s\S]*?<\/button>\s*<\/div>/)[0];
     const dom = new JSDOM(
-        `${select}<select id="pinVideoPositionSelect"><option value="speaker-left"></option>
+        `${select}${menu}<select id="pinVideoPositionSelect"><option value="speaker-left"></option>
         <option value="speaker-top"></option><option value="speaker-bottom"></option><option value="speaker-1:1"></option></select>
         <div id="videoMediaContainer"></div><div id="videoPinMediaContainer"></div>`,
         { runScripts: 'outside-only' }
@@ -96,11 +97,17 @@ function setup(isMobile) {
 }
 
 describe('Participant view on mobile (P2P)', () => {
-    it('offers only grid, speaker top/bottom and 1:1 on mobile', () => {
-        const { api, select } = setup(true);
+    it('offers only grid, speaker top/bottom and 1:1 on mobile, in settings and in the toolbar menu', () => {
+        const { api, select, window } = setup(true);
         api.removeUnsupportedMobileParticipantViews();
         assert.deepEqual(
             [...select.options].map((o) => o.value),
+            ['grid', 'speaker-top', 'speaker-bottom', 'speaker-1:1']
+        );
+        assert.deepEqual(
+            [...window.document.querySelectorAll('#participantViewMenu [data-participant-view]')].map(
+                (b) => b.dataset.participantView
+            ),
             ['grid', 'speaker-top', 'speaker-bottom', 'speaker-1:1']
         );
     });

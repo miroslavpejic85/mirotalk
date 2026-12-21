@@ -1636,7 +1636,8 @@ body {
     #bottomButtons #audioMenu,
     #bottomButtons #videoMenu,
     #bottomButtons #settingsExtraMenu,
-    #bottomButtons #participantsActionsMenu {
+    #bottomButtons #participantsActionsMenu,
+    #bottomButtons #participantViewMenu {
         min-width: unset;
         width: auto !important;
         max-width: 90vw !important;
@@ -1655,7 +1656,8 @@ body {
     #bottomButtons #audioMenu,
     #bottomButtons #videoMenu,
     #bottomButtons #settingsExtraMenu,
-    #bottomButtons #participantsActionsMenu {
+    #bottomButtons #participantsActionsMenu,
+    #bottomButtons #participantViewMenu {
         width: max-content !important;
         right: auto !important;
         left: 50% !important;
@@ -5085,6 +5087,8 @@ button {
         display: none !important;
     }
     #bottomButtons {
+        /* 8 buttons (mic, camera, hand, chat, participants, view, settings, leave) + 2 chevrons fit one row down to ~420px */
+        --compact-btn-width: clamp(26px, calc((100vw - 114px) / 8), 38px);
         gap: 0.3rem;
         padding: 3px;
         border-radius: 14px;
@@ -5101,10 +5105,10 @@ button {
         flex-shrink: 0;
     }
     #bottomButtons button {
-        width: 38px;
+        width: var(--compact-btn-width);
         height: 38px;
         font-size: 0.95rem;
-        padding: 8px;
+        padding: 8px 0;
         margin: 0 1px;
     }
     #bottomButtons .device-dropdown-toggle {
@@ -5115,12 +5119,13 @@ button {
         font-size: 0.8rem;
     }
     #bottomButtons:not([data-position='vertical']) #leaveRoomBtn {
-        width: 48px;
+        width: calc(var(--compact-btn-width) + 10px);
     }
 }
 
 @media screen and (max-width: 360px) {
     #bottomButtons {
+        --compact-btn-width: clamp(26px, calc((100vw - 96px) / 8), 38px);
         gap: 0.15rem;
         padding: 2px;
     }

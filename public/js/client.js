@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.60
+ * @version 2.4.61
  *
  */
 
@@ -9139,6 +9139,9 @@ function removeUnsupportedMobileParticipantViews() {
     participantViewMode.querySelectorAll('option').forEach((option) => {
         if (!MOBILE_PARTICIPANT_VIEW_MODES.includes(option.value)) option.remove();
     });
+    document.querySelectorAll('#participantViewMenu [data-participant-view]').forEach((button) => {
+        if (!MOBILE_PARTICIPANT_VIEW_MODES.includes(button.dataset.participantView)) button.remove();
+    });
 }
 
 function setParticipantViewMode(requestedMode, persist = true, notify = true) {
@@ -13359,12 +13362,12 @@ function setupMySettings() {
         setScreenCameraLayout(screenCamLayoutSelect.value);
     });
 
-    // Mobile has no manual pin/unpin and no bottom-bar layout dropdown, but keeps the Layout tab
+    elemDisplay(participantViewDropdown, true, 'block');
+    // Mobile has no manual pin/unpin, but keeps the Layout tab and the bottom-bar layout dropdown
     if (!isMobileDevice) {
         pinVideoPositionSelect.addEventListener('change', (e) => {
             setParticipantViewMode(pinVideoPositionSelect.value);
         });
-        elemDisplay(participantViewDropdown, true, 'block');
     } else {
         elemDisplay(pinUnpinGridDiv, false);
         elemDisplay(btnsBarSelect.closest('.settings-field'), false);
@@ -13663,7 +13666,10 @@ function loadSettingsFromLocalStorage() {
         elemDisplay(participantViewDropdown, false);
     }
     BtnAspectRatio.value = String(lsSettings.video_aspect_ratio || 0);
-    if (isMobileDevice) screenCamLayoutSelect.querySelector('option[value="split"]')?.remove();
+    if (isMobileDevice) {
+        screenCamLayoutSelect.querySelector('option[value="split"]')?.remove();
+        participantViewMenu.querySelector('[data-screen-cam-layout="split"]')?.remove();
+    }
     ScreenCameraLayout.setSnapToCorners(isMobileDevice);
     updateScreenCameraLayoutUI(ScreenCameraLayout.setMode(mobileScreenCameraLayout(lsSettings.screen_cam_layout)));
     setSP('--video-object-fit', videoObjFitSelect.value);
@@ -25339,7 +25345,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.60',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.61',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
