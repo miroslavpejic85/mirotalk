@@ -14309,7 +14309,7 @@ function positionShareCard() {
     card.style.left = `${Math.round(left)}px`;
     card.style.bottom = `${Math.round(window.innerHeight - bottomEdge)}px`;
     // Short screens (e.g. phones in landscape with the QR open): scroll inside the card
-    card.style.maxHeight = `${Math.max(0, Math.round(bottomEdge - 16))}px`;
+    card.style.maxHeight = `${Math.max(120, Math.round(bottomEdge - 16))}px`;
     // Narrow screens: the card spans the feed width
     card.style.right = window.innerWidth <= 560 ? `${Math.round(window.innerWidth - feed.right + gap)}px` : '';
     // Follow the tiles when the layout changes
