@@ -1320,6 +1320,16 @@ video.mirror::-webkit-media-controls {
     transform: scaleX(-1);
 }
 
+/* Remote camera/screen tiles are video-only (audio plays via a separate <audio>), so the native mute is always disabled */
+video[id$='___video']::-webkit-media-controls-mute-button,
+video[id$='___video']::-webkit-media-controls-volume-slider,
+video[id$='___video']::-webkit-media-controls-volume-control-container,
+video[id$='___screen']::-webkit-media-controls-mute-button,
+video[id$='___screen']::-webkit-media-controls-volume-slider,
+video[id$='___screen']::-webkit-media-controls-volume-control-container {
+    display: none !important;
+}
+
 /*--------------------------------------------------------------
 # Camera inside the screen share tile (screenCameraLayout.js)
 --------------------------------------------------------------*/
