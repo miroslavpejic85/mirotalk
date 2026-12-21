@@ -1632,8 +1632,6 @@ function handleRoomTimeLimitReached() {
         title: 'Time Limit Reached',
         text: 'The room has reached its time limit and is closing, new participants are not allowed to join.',
         confirmButtonText: `OK`,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then(() => {
         openURL('/');
     });
@@ -2170,8 +2168,6 @@ function handleUnauthorized() {
         title: 'Ops, Unauthorized',
         text: 'The host has user authentication enabled',
         confirmButtonText: `Login`,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then(() => {
         // Login required to join room
         openURL(`/login/?room=${encodeURIComponent(roomId)}`);
@@ -2191,8 +2187,6 @@ function handleRoomNotAllowed() {
         title: 'Room not allowed',
         text: 'Your account is not allowed to join this room',
         confirmButtonText: `OK`,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then(() => {
         openURL('/');
     });
@@ -2219,8 +2213,6 @@ function roomIsBusy() {
         }),
         showDenyButton: false,
         confirmButtonText: `OK`,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             openURL('/');
@@ -2759,8 +2751,6 @@ async function whoAreYou() {
         html: initUser, // inject html
         confirmButtonText: `Join meeting`,
         customClass: { container: 'init-page', popup: 'init-modal-size', confirmButton: 'init-join-button' },
-        showClass: { popup: 'animate__animated animate__fadeIn' },
-        hideClass: { popup: 'animate__animated animate__fadeOut' },
         willOpen: (popup) => {
             elemDisplay(loadingDiv, false);
             // SweetAlert2 replaces the input id when inputLabel is set; restore it for existing lookups.
@@ -2890,8 +2880,6 @@ function userNameAlreadyInRoom() {
         html: renderRoomTemplate('tpl-username-in-use-message'),
         showDenyButton: false,
         confirmButtonText: `OK`,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             openURL('/');
@@ -6541,8 +6529,6 @@ function showMediaUnavailable(kind) {
         showCancelButton: true,
         confirmButtonText: 'Try again',
         cancelButtonText: 'Close',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) retryMediaAccess([kind]);
     });
@@ -7173,8 +7159,6 @@ function checkShareScreen() {
             showDenyButton: true,
             confirmButtonText: `Yes`,
             denyButtonText: `No`,
-            showClass: { popup: 'animate__animated animate__fadeInDown' },
-            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         }).then((result) => {
             if (result.isConfirmed) {
                 screenShareBtn.click();
@@ -8161,7 +8145,8 @@ function handleDropdownEvents(dropdownDiv, dropdownBtn, dropdownContent) {
         // Use the whole viewport height; the menu only scrolls when it is taller than the window.
         dropdownContent.style.maxHeight = Math.max(0, window.innerHeight - viewportPadding * 2) + 'px';
         const triggerRect = dropdownBtn.getBoundingClientRect();
-        const menuRect = dropdownContent.getBoundingClientRect();
+        // Not its bounding rect, which is scaled down while the menu opens
+        const menuRect = { width: dropdownContent.offsetWidth, height: dropdownContent.offsetHeight };
         const spaceBelow = window.innerHeight - triggerRect.bottom - gap - viewportPadding;
         const spaceAbove = triggerRect.top - gap - viewportPadding;
         let top;
@@ -10749,8 +10734,6 @@ function confirmTranscriptionStartWithAudioOff() {
         showCancelButton: true,
         confirmButtonText: 'Turn on microphone',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             if (!myAudioStatus && audioBtn) {
@@ -11696,8 +11679,6 @@ function confirmClearEditor() {
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Clear editor',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             roomEditor.clear();
@@ -11895,8 +11876,6 @@ function confirmDeleteQuiz() {
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Delete quiz',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) playSound('delete');
         return result.isConfirmed;
@@ -11971,8 +11950,6 @@ function confirmDeletePoll() {
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Delete poll',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) playSound('delete');
         return result.isConfirmed;
@@ -12166,8 +12143,6 @@ async function handleBreakoutMove(data) {
             timer: 5000,
             timerProgressBar: true,
             confirmButtonText: 'Go now',
-            showClass: { popup: 'animate__animated animate__fadeInDown' },
-            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         });
     }
     exitRoom(url);
@@ -12186,8 +12161,6 @@ function handleBreakoutMessage(data) {
         title: translateDialogText('Message from {name}').replace('{name}', data.peer_name || 'Presenter'),
         text: data.message,
         confirmButtonText: 'OK',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     });
 }
 
@@ -12208,8 +12181,6 @@ function handleBreakoutHelp(data) {
         showCancelButton: true,
         confirmButtonText: 'Join room',
         cancelButtonText: 'Later',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) roomBreakouts?.join(data.room_index);
     });
@@ -12231,8 +12202,6 @@ function promptBreakoutMessage(roomName) {
         showCancelButton: true,
         confirmButtonText: 'Send',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => (result.isConfirmed ? result.value : null));
 }
 
@@ -12251,8 +12220,6 @@ function confirmCloseBreakouts() {
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Close rooms',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => result.isConfirmed);
 }
 
@@ -14793,8 +14760,6 @@ function shareRoomByEmail() {
         showConfirmButton: false,
         showCloseButton: true,
         customClass: { popup: 'invite-people-popup' },
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         didOpen: (popup) => {
             pickers = setupInvitePeople(popup);
             popup.querySelector('#invitePeopleCopy')?.focus();
@@ -16808,6 +16773,7 @@ function chatUnpin(slideOut = false) {
             finishChatUnpin();
             if (!isChatRoomVisible) {
                 elemDisplay(msgerDraggable, false);
+                skipTransitions(msgerDraggable); // it already slid out
                 elemDisplay(msgerCP, false);
             }
         }, PANEL_SLIDE_OUT_MS);
@@ -16961,7 +16927,10 @@ function captionUnpin(slideOut = false) {
         captionSlideOutTimer = setTimeout(() => {
             captionSlideOutTimer = null;
             finishCaptionUnpin();
-            if (!isCaptionBoxVisible) elemDisplay(captionDraggable, false);
+            if (!isCaptionBoxVisible) {
+                elemDisplay(captionDraggable, false);
+                skipTransitions(captionDraggable); // it already slid out
+            }
         }, PANEL_SLIDE_OUT_MS);
         return;
     }
@@ -17034,8 +17003,6 @@ function cleanMessages() {
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Clear chat',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         // clean chat messages
         if (result.isConfirmed) {
@@ -17069,8 +17036,6 @@ function cleanCaptions() {
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Clear captions',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         // clean chat messages
         if (result.isConfirmed) {
@@ -18144,8 +18109,6 @@ function deleteMessage(id) {
         confirmButtonText: canDeleteForEveryone ? 'Delete for me' : 'Delete',
         denyButtonText: 'Delete for everyone',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             removeChatMessageElement(msgEl);
@@ -18246,8 +18209,6 @@ function editMessage(id) {
         showCancelButton: true,
         confirmButtonText: 'Save',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         preConfirm: (value) => {
             const text = (value || '').trim();
             if (!text) {
@@ -19528,8 +19489,6 @@ async function updateMyPeerAvatarByUrl() {
         inputPlaceholder: 'https://example.com/avatar.jpg',
         confirmButtonText: 'Apply',
         showCancelButton: true,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         inputValidator: (value) => {
             if (!value) return 'Please enter an image URL';
             if (value.startsWith('data:')) return 'Base64 avatars are not supported';
@@ -20844,8 +20803,6 @@ function disableAllPeers(element) {
         showCancelButton: true,
         confirmButtonText: dialog.confirmButtonText,
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             switch (element) {
@@ -20886,8 +20843,6 @@ function ejectEveryone() {
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Eject everyone',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             emitPeersAction('ejectAll');
@@ -20947,8 +20902,6 @@ async function getActiveRooms() {
         showConfirmButton: false,
         showCloseButton: true,
         customClass: { popup: 'active-rooms-swal' },
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     });
 }
 
@@ -20965,8 +20918,6 @@ async function switchToRoom(targetRoom) {
         showDenyButton: true,
         confirmButtonText: 'Join',
         denyButtonText: 'Stay',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     });
     if (!result.isConfirmed) return;
     exitRoom(getBreakoutRoomURL(targetRoom));
@@ -21015,8 +20966,6 @@ function disablePeer(peer_id, element) {
         showCancelButton: true,
         confirmButtonText: confirmButtonText,
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             switch (element) {
@@ -21070,8 +21019,6 @@ function handleRoomAction(config, emit = false) {
                     inputPlaceholder: 'Set Room password',
                     confirmButtonText: 'Lock room',
                     cancelButtonText: 'Cancel',
-                    showClass: { popup: 'animate__animated animate__fadeInDown' },
-                    hideClass: { popup: 'animate__animated animate__fadeOutUp' },
                     inputValidator: (pwd) => {
                         if (!pwd) return 'Please enter the Room password';
                         thisRoomPassword = pwd;
@@ -21209,8 +21156,6 @@ function confirmLobbyOff() {
         showCancelButton: true,
         confirmButtonText: 'Disable lobby',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) handleRoomAction({ action: 'lobbyOff' }, true);
     });
@@ -21296,8 +21241,6 @@ function showLobbyWaiting() {
         showConfirmButton: false,
         showCancelButton: true,
         cancelButtonText: 'Leave',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (isWaitingInLobby && result.dismiss === Swal.DismissReason.cancel) {
             isWaitingInLobby = false;
@@ -21327,8 +21270,6 @@ function handleLobbyRejected() {
         title: 'Request denied',
         text: 'The host did not let you join this room.',
         confirmButtonText: 'Ok',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then(() => {
         openURL('/newcall');
     });
@@ -21360,8 +21301,6 @@ function confirmJoinLock(lock) {
         showCancelButton: true,
         confirmButtonText: lock ? 'Lock room' : 'Unlock room',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) handleRoomAction({ action: lock ? 'joinLockOn' : 'joinLockOff' }, true);
     });
@@ -21383,8 +21322,6 @@ function handleRoomJoinLocked() {
         title: 'Oops, Room is Locked',
         text: 'The host has locked the room, new participants are not allowed to join.',
         confirmButtonText: `Ok`,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then(() => {
         openURL('/newcall');
     });
@@ -21408,8 +21345,6 @@ function handleRoomBanned() {
         title: 'Oops, You are banned',
         text: 'A presenter banned you from this room, you are not allowed to join it again.',
         confirmButtonText: `Ok`,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then(() => {
         openURL('/newcall');
     });
@@ -21431,8 +21366,6 @@ function handleRoomLocked() {
         text: 'The room is locked, try with another one.',
         showDenyButton: false,
         confirmButtonText: `Ok`,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) openURL('/newcall');
     });
@@ -21453,8 +21386,6 @@ function handleUnlockTheRoom() {
         input: 'text',
         inputPlaceholder: 'Enter the Room password',
         confirmButtonText: `OK`,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         inputValidator: (pwd) => {
             if (!pwd) return 'Please enter the Room password';
             thisRoomPassword = pwd;
@@ -22219,8 +22150,6 @@ function whiteboardAddObj(type) {
                 input: 'text',
                 showCancelButton: true,
                 confirmButtonText: 'OK',
-                showClass: { popup: 'animate__animated animate__fadeInDown' },
-                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
             }).then((result) => {
                 if (result.isConfirmed) {
                     let wbCanvasImgURL = result.value;
@@ -22488,8 +22417,6 @@ function createStickyNote() {
         showCancelButton: true,
         confirmButtonText: 'Create',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         preConfirm: () => {
             return {
                 text: getId('stickyNoteText').value,
@@ -22758,8 +22685,6 @@ async function openFilePickerModal(config) {
             }
             return selectedFile;
         },
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     });
 
     return result.isConfirmed ? result.value || selectedFile : null;
@@ -23654,8 +23579,6 @@ function confirmCleanBoard() {
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Clear board',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             whiteboardAction(getWhiteboardAction('clear'));
@@ -23770,8 +23693,6 @@ function showWhiteboardShortcuts() {
         title: 'Whiteboard Shortcuts',
         html: whiteboardShortcutsContent.innerHTML,
         confirmButtonText: 'Got it!',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     });
 }
 
@@ -24302,8 +24223,6 @@ function endDownload() {
                 showCancelButton: true,
                 confirmButtonText: `Save`,
                 cancelButtonText: 'Cancel',
-                showClass: { popup: 'animate__animated animate__fadeInDown' },
-                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
             }).then((result) => {
                 if (result.isConfirmed) saveBlobToFile(blob, file);
             });
@@ -24323,8 +24242,6 @@ function endDownload() {
             showCancelButton: true,
             confirmButtonText: `Save`,
             cancelButtonText: 'Cancel',
-            showClass: { popup: 'animate__animated animate__fadeInDown' },
-            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         }).then((result) => {
             if (result.isConfirmed) saveBlobToFile(blob, file);
         });
@@ -24461,8 +24378,6 @@ function sendVideoUrl(peer_id = null, peer_name = '', broadcast = !peer_id) {
         confirmButtonText: 'Share',
         cancelButtonText: 'Cancel',
         focusConfirm: false,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         didOpen: (popup) => {
             const input = popup.querySelector('#shareMediaPopupUrl');
             const field = popup.querySelector('#shareMediaPopupField');
@@ -25360,8 +25275,6 @@ function kickOut(peer_id, ban = false) {
         cancelButtonText: 'Cancel',
         // SweetAlert 11.4.8 focuses inputs after its initial button focus.
         didOpen: () => Swal.getCancelButton().focus(),
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             // send peer to kick out from room, a banned peer can't rejoin it
@@ -25406,8 +25319,6 @@ function handleCaptionActions(config) {
                 text: `${peer_name} wants to start the captions for this session. Would you like to enable them?`,
                 confirmButtonText: `Yes`,
                 denyButtonText: `No`,
-                showClass: { popup: 'animate__animated animate__fadeInDown' },
-                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
             }).then((result) => {
                 if (result.isConfirmed) {
                     if (!isCaptionBoxVisible) {
@@ -25482,8 +25393,6 @@ function handleKickedOut(config) {
         willClose: () => {
             clearInterval(timerInterval);
         },
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then(() => {
         return exitRoom('/newcall');
     });
@@ -25508,8 +25417,6 @@ function showAbout() {
                 aboutHtml,
             },
         }),
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     });
 }
 
@@ -25596,8 +25503,6 @@ async function confirmRecordingDownload({ blob, file }) {
                 return false;
             },
             preDeny: () => downloadStarted,
-            showClass: { popup: 'animate__animated animate__fadeInDown' },
-            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         });
         return result.isDenied && downloadStarted;
     } finally {
@@ -25629,8 +25534,6 @@ function leaveFeedback() {
         customClass: {
             popup: 'mirotalk-leave-feedback-popup',
         },
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
             return exitRoom();
@@ -26036,8 +25939,6 @@ function userLog(type, message, timerOrPosition, timer, enabled) {
                 icon: type,
                 title: type === 'warning' ? 'Warning' : 'Error',
                 text: message,
-                showClass: { popup: 'animate__animated animate__fadeInDown' },
-                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
             });
         case 'info':
         case 'success':
@@ -26055,8 +25956,6 @@ function userLog(type, message, timerOrPosition, timer, enabled) {
                 icon: 'success',
                 title: 'Success',
                 html: message,
-                showClass: { popup: 'animate__animated animate__fadeInDown' },
-                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
             });
         case 'switch':
             return showSwalToast(
@@ -26126,8 +26025,6 @@ function msgHTML(icon, imageUrl, title, html, position = 'center', redirectURL =
         imageUrl: imageUrl,
         title: title,
         html: html,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed && redirectURL) {
             openURL(redirectURL);
@@ -26426,6 +26323,14 @@ function getName(name) {
  */
 function elemDisplay(element, display, mode = 'inline') {
     element.style.display = display ? mode : 'none';
+}
+
+/**
+ * Apply the element's current style at once, without its enter/leave transition (see motion.css)
+ * @param {HTMLElement} element
+ */
+function skipTransitions(element) {
+    element.getAnimations().forEach((animation) => animation.cancel());
 }
 
 /**

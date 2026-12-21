@@ -493,8 +493,6 @@
                 text: confirmText,
                 background: 'var(--body-bg, rgba(0, 0, 0, 0.7))',
                 color: 'var(--white, #fff)',
-                showClass: { popup: 'animate__animated animate__fadeInDown' },
-                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
                 showCancelButton: true,
                 confirmButtonText: confirmButton,
                 cancelButtonText: cancelButton,

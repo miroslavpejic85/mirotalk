@@ -155,7 +155,7 @@
         translate: 0 -4px;
         pointer-events: none;
         transition:
-            opacity 0.15s ease,
+            opacity 0.15s var(--ds-ease-standard),
             translate 0.15s var(--ds-ease-standard);
     }
     .left-msg .msg-actions {
@@ -261,7 +261,7 @@
     padding: 4px 8px 6px;
     border: 1px solid rgba(var(--ink-rgb), 0.28);
     border-radius: 24px;
-    transition: border-color 0.15s ease;
+    transition: border-color 0.15s var(--ds-ease-standard);
 }
 
 .msger-composer:focus-within {
@@ -321,7 +321,6 @@
         0 24px 60px rgba(0, 0, 0, 0.35),
         0 0 0 200vmax rgba(0, 0, 0, 0.5); /* dims the meeting behind */
     backdrop-filter: none;
-    animation: panelPop 0.2s var(--ds-ease-standard);
 }
 
 #mySettingsHeader {
@@ -548,7 +547,6 @@ body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show:not(.init-page
     border-radius: 24px;
     background: var(--surface);
     box-shadow: var(--dialog-shadow);
-    animation: panelPop 0.2s var(--ds-ease-standard);
 }
 
 .poll-header,
@@ -949,7 +947,7 @@ body.swal2-toast-shown .swal2-container.swal2-container {
     box-shadow: none;
     transform: none;
     transition:
-        opacity 0.35s ease,
+        opacity 0.35s var(--ds-ease-standard),
         display 0.35s allow-discrete;
 }
 

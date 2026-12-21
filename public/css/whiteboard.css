@@ -22,16 +22,6 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    /* fade in */
-    -webkit-animation: fadeIn ease-in 1;
-    -moz-animation: fadeIn ease-in 1;
-    animation: fadeIn ease-in 1;
-    -webkit-animation-fill-mode: forwards;
-    -moz-animation-fill-mode: forwards;
-    animation-fill-mode: forwards;
-    -webkit-animation-duration: 1s;
-    -moz-animation-duration: 1s;
-    animation-duration: 1s;
     overflow: visible;
     box-sizing: border-box;
 }
@@ -66,7 +56,7 @@
     border-radius: 4px;
     opacity: 1;
     transform: translate(-50%, calc(-100% - 6px));
-    transition: opacity 180ms ease-out;
+    transition: opacity 180ms var(--ds-ease-standard);
 }
 
 .whiteboard-participant-label.is-hiding {
@@ -126,7 +116,7 @@
     color: #ffffff;
     font-size: 0.8rem;
     cursor: pointer;
-    transition: background 0.18s ease;
+    transition: background 0.18s var(--ds-ease-standard);
 }
 
 .whiteboard-zoom-controls .whiteboard-zoom-value {
@@ -255,9 +245,9 @@
     border-radius: 6px;
     cursor: pointer;
     transition:
-        background 0.18s ease,
-        color 0.18s ease,
-        box-shadow 0.18s ease;
+        background 0.18s var(--ds-ease-standard),
+        color 0.18s var(--ds-ease-standard),
+        box-shadow 0.18s var(--ds-ease-standard);
 }
 
 .whiteboard-header-title button:hover,
@@ -540,7 +530,7 @@
     color: var(--text-color);
     font-weight: 500;
     font-size: 0.85rem;
-    transition: all 0.2s ease;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 .wb-shortcuts-list li:hover {
@@ -579,7 +569,7 @@
     font-size: 1rem;
     font-family: var(--ds-font-sans);
     resize: vertical;
-    transition: all 0.3s ease;
+    transition: all 0.2s var(--ds-ease-standard);
     box-shadow: 0 2px 8px rgba(255, 215, 0, 0.08);
     box-sizing: border-box;
 }
@@ -607,7 +597,7 @@
     border: none !important;
     border-radius: 10px;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s var(--ds-ease-standard);
     box-shadow: 0 1px 4px rgba(255, 215, 0, 0.07);
 }
 
@@ -672,8 +662,8 @@
     z-index: 100;
     opacity: 0;
     transition:
-        background-color 0.2s ease,
-        opacity 0.3s ease-in-out;
+        background-color 0.2s var(--ds-ease-standard),
+        opacity 0.3s var(--ds-ease-standard);
 }
 
 .whiteboard-bottom-handle:hover {
@@ -699,8 +689,8 @@
     z-index: 100;
     opacity: 0;
     transition:
-        background-color 0.2s ease,
-        opacity 0.3s ease-in-out;
+        background-color 0.2s var(--ds-ease-standard),
+        opacity 0.3s var(--ds-ease-standard);
 }
 
 .whiteboard-bottom-left-handle:hover {

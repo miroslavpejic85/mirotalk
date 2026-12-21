@@ -28,8 +28,6 @@
     box-shadow: var(--box-shadow);
     overflow: hidden;
     resize: both;
-    /* fade in on open (shared by polls and breakout rooms), same as the whiteboard */
-    animation: fadeIn 1s ease-in 1 forwards;
 }
 
 .poll-room.hidden,
@@ -103,7 +101,7 @@
     border: none !important;
     border-radius: 6px;
     cursor: pointer;
-    transition: background 0.18s ease;
+    transition: background 0.18s var(--ds-ease-standard);
 }
 
 .poll-header-options button:hover {
@@ -155,8 +153,8 @@
     border-radius: 6px;
     cursor: pointer;
     transition:
-        background 0.18s ease,
-        color 0.18s ease;
+        background 0.18s var(--ds-ease-standard),
+        color 0.18s var(--ds-ease-standard);
 }
 
 .poll-tab:hover {
@@ -203,8 +201,8 @@
     border-radius: 8px;
     cursor: pointer;
     transition:
-        background 0.18s ease,
-        border-color 0.18s ease;
+        background 0.18s var(--ds-ease-standard),
+        border-color 0.18s var(--ds-ease-standard);
 }
 
 .poll-btn:hover {
@@ -445,7 +443,7 @@
     border: 1px solid rgba(var(--ink-rgb), 0.12) !important;
     border-radius: 8px;
     cursor: pointer;
-    transition: border-color 0.18s ease;
+    transition: border-color 0.18s var(--ds-ease-standard);
 }
 
 .poll-option:hover:not(:disabled) {
@@ -464,7 +462,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     background: color-mix(in srgb, var(--poll-accent) 22%, transparent);
-    transition: width 0.35s ease;
+    transition: width 0.35s var(--ds-ease-standard);
     pointer-events: none;
 }
 

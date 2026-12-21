@@ -96,7 +96,7 @@
         linear-gradient(#000 0 0);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.45s ease;
+    transition: opacity 0.45s var(--ds-ease-standard);
 }
 
 :is(#myVideoWrap, [id$='_videoWrap']).speaking::after {
@@ -120,7 +120,7 @@
     border-radius: var(--tile-radius);
     container-type: inline-size;
     container-name: camera;
-    animation: show 0.24s var(--ds-ease-out) backwards;
+    animation: show 0.42s var(--ds-ease-emphasized) backwards;
 }
 
 /* Camera off: a calm wash of the avatar color */
@@ -209,7 +209,7 @@
     transform: translate(-50%, -50%);
     animation: none; /* .fadein would hold opacity at 1 */
     transition:
-        opacity 0.18s ease,
+        opacity 0.18s var(--ds-ease-standard),
         scale 0.18s var(--ds-ease-standard);
 }
 
@@ -237,7 +237,7 @@
     color: #fff;
     font-size: 1.05rem;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: background-color 0.15s var(--ds-ease-standard);
 }
 
 .navbar button:hover {
@@ -822,9 +822,9 @@
     overflow-wrap: anywhere;
     pointer-events: auto;
     transition:
-        background 0.15s ease,
-        border-color 0.15s ease,
-        box-shadow 0.15s ease;
+        background 0.15s var(--ds-ease-standard),
+        border-color 0.15s var(--ds-ease-standard),
+        box-shadow 0.15s var(--ds-ease-standard);
     touch-action: none;
     user-select: none;
 }
@@ -886,8 +886,8 @@
     pointer-events: none;
     transform: translateY(2px);
     transition:
-        opacity 0.15s ease,
-        transform 0.15s ease;
+        opacity 0.15s var(--ds-ease-standard),
+        transform 0.15s var(--ds-ease-standard);
 }
 
 .video-drawing-text-author-below > .video-drawing-text-author {
@@ -968,7 +968,7 @@
     font-size: calc(12px * var(--video-drawing-annotation-scale));
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.15s ease;
+    transition: opacity 0.15s var(--ds-ease-standard);
     cursor: pointer;
 }
 
@@ -1083,7 +1083,7 @@
     font-size: 0.85rem;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.15s ease;
+    transition: background 0.15s var(--ds-ease-standard);
 }
 
 .navbar-dropdown-item:hover {
@@ -1168,7 +1168,7 @@
     text-shadow:
         0 1px 2px rgba(0, 0, 0, 0.8),
         0 0 6px rgba(0, 0, 0, 0.5);
-    transition: bottom 0.2s ease;
+    transition: bottom 0.2s var(--ds-ease-standard);
 }
 
 /* Screen share with the presenter camera overlaid bottom-left (screenCameraLayout.js): keep its name on the right,
@@ -1207,7 +1207,7 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    transition: box-shadow 0.2s ease;
+    transition: box-shadow 0.2s var(--ds-ease-standard);
 }
 
 /*--------------------------------------------------------------
@@ -1223,7 +1223,7 @@
     top: 50% !important;
     left: 50% !important;
     transform: translate(-50%, -50%) !important;
-    transition: box-shadow 0.2s ease;
+    transition: box-shadow 0.2s var(--ds-ease-standard);
 }
 
 .videoDefault {
@@ -1231,7 +1231,7 @@
     width: 100%;
     height: 100%;
     border-radius: 10px;
-    transition: box-shadow 0.2s ease;
+    transition: box-shadow 0.2s var(--ds-ease-standard);
 }
 
 video {
@@ -1241,7 +1241,7 @@ video {
     border-radius: 10px;
     cursor: pointer;
     transform-origin: center;
-    transition: transform 0.3s ease-in-out;
+    transition: transform 0.3s var(--ds-ease-standard);
 }
 
 video:hover {
@@ -1323,8 +1323,8 @@ video[id$='___screen']::-webkit-media-controls-volume-control-container {
 
 .screen-cam-overlay.screen-cam-snapping {
     transition:
-        left 0.2s ease,
-        top 0.2s ease;
+        left 0.2s var(--ds-ease-standard),
+        top 0.2s var(--ds-ease-standard);
 }
 
 .screen-cam-overlay > .navbar {
@@ -1528,7 +1528,7 @@ video[id$='___screen']::-webkit-media-controls-volume-control-container {
     pointer-events: none;
     opacity: 0;
     transition:
-        opacity 0.2s ease,
+        opacity 0.2s var(--ds-ease-standard),
         transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }

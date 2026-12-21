@@ -805,8 +805,6 @@ function confirmVoiceLeaveRoom() {
         showDenyButton: true,
         confirmButtonText: 'Yes',
         denyButtonText: 'No',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) leaveRoom();
     });

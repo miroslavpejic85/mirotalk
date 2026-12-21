@@ -55,10 +55,63 @@ function Area(Increment, Count, Width, Height, Margin = 10) {
     else return Increment;
 }
 
+const TILE_GLIDE_MS = 420;
+const tileRects = new Map(); // tile -> where it was painted last
+let tileGlideRaf = null;
+let tileGlideKey = '';
+
 /**
  * Resize video elements
  */
 function resizeVideoMedia() {
+    layoutVideoMedia();
+    // Once per frame, after every change made in it
+    if (!tileGlideRaf) tileGlideRaf = requestAnimationFrame(glideTiles);
+}
+
+/**
+ * Tiles glide to their new place when someone joins, leaves, is pinned or focused, instead of jumping.
+ * Plain resizes only record the positions: there the tiles must follow the window.
+ */
+function glideTiles() {
+    tileGlideRaf = null;
+    const tiles = ['videoMediaContainer', 'videoPinMediaContainer'].flatMap((id) => [...getId(id).children]);
+    const key = [isHideALLVideosActive, ...tiles.map((tile) => tile.parentElement.id + tile.id)].join();
+    const isGliding = key !== tileGlideKey && !prefersReducedMotion();
+    tileGlideKey = key;
+
+    const previous = new Map(tileRects);
+    tileRects.clear();
+    tiles.forEach((tile) => {
+        if (!tile.offsetParent) return; // hidden
+        // From the layout, so an animation in progress does not count
+        const parent = tile.offsetParent.getBoundingClientRect();
+        const width = tile.offsetWidth;
+        const height = tile.offsetHeight;
+        const x = parent.left + tile.offsetLeft - tile.offsetParent.scrollLeft + width / 2;
+        const y = parent.top + tile.offsetTop - tile.offsetParent.scrollTop + height / 2;
+        tileRects.set(tile, { x, y, width, height });
+
+        const from = previous.get(tile);
+        if (!isGliding || !from || !width || !height) return;
+        // Moving a tile to the other container restarts its entrance
+        tile.getAnimations().forEach((animation) => animation.cancel());
+        const scale = Math.sqrt((from.width * from.height) / (width * height));
+        if (Math.abs(from.x - x) < 1 && Math.abs(from.y - y) < 1 && Math.abs(scale - 1) < 0.01) return;
+        tile.animate(
+            [
+                { translate: `${from.x - x}px ${from.y - y}px`, scale },
+                { translate: '0 0', scale: 1 },
+            ],
+            { duration: TILE_GLIDE_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+        );
+    });
+}
+
+/**
+ * Compute the size of each tile
+ */
+function layoutVideoMedia() {
     // Focus mode: the focused tile fills the grid (speaker views are left while focused)
     if (isHideALLVideosActive) {
         const container = getId('videoMediaContainer');

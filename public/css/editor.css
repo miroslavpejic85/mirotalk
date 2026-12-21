@@ -91,7 +91,7 @@
     border: none !important;
     border-radius: 6px;
     cursor: pointer;
-    transition: background 0.18s ease;
+    transition: background 0.18s var(--ds-ease-standard);
 }
 
 .editor-header-options button:hover {

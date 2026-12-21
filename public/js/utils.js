@@ -7,8 +7,6 @@ function popup(icon, text, position = 'center') {
         icon,
         color: '#FFFFFF',
         confirmButtonColor: '#1A84F5',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     };
     if (['success', 'info'].includes(icon)) {
         return showSwalToast({ ...options, position: position === 'center' ? 'top-end' : position, titleText: text });

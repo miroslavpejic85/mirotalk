@@ -132,7 +132,7 @@ body {
     pointer-events: none;
     transition:
         transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-        opacity 0.35s ease;
+        opacity 0.35s var(--ds-ease-standard);
     will-change: transform, opacity;
 }
 
@@ -164,8 +164,8 @@ body {
     color: #fff;
     white-space: normal;
     transition:
-        border-color 0.4s ease,
-        box-shadow 0.4s ease;
+        border-color 0.4s var(--ds-ease-standard),
+        box-shadow 0.4s var(--ds-ease-standard);
 }
 
 .disconnect-banner.reconnected .disconnect-banner-inner {
@@ -189,9 +189,9 @@ body {
     color: #ff6b6b;
     flex-shrink: 0;
     transition:
-        background 0.4s ease,
-        border-color 0.4s ease,
-        color 0.4s ease;
+        background 0.4s var(--ds-ease-standard),
+        border-color 0.4s var(--ds-ease-standard),
+        color 0.4s var(--ds-ease-standard);
     animation: bannerIconPulse 1.8s ease-in-out infinite;
 }
 
@@ -215,7 +215,7 @@ body {
     font-weight: 500;
     letter-spacing: 0.02em;
     color: #ff6b6b;
-    transition: color 0.4s ease;
+    transition: color 0.4s var(--ds-ease-standard);
 }
 
 .disconnect-banner.reconnected #disconnectBannerTitle {
@@ -238,7 +238,7 @@ body {
     font-size: 15px;
     color: rgba(255, 255, 255, 0.45);
     flex-shrink: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.3s var(--ds-ease-standard);
 }
 
 .disconnect-banner.reconnected .disconnect-banner-spinner {
@@ -570,7 +570,7 @@ body {
     height: 108%;
     opacity: 0;
     filter: blur(44px) saturate(1.5);
-    transition: opacity 0.6s ease;
+    transition: opacity 0.6s var(--ds-ease-standard);
     pointer-events: none;
 }
 
@@ -657,8 +657,8 @@ body {
     background: rgba(0, 0, 0, 0.25);
     user-select: none;
     transition:
-        background-color var(--ds-duration-base, 200ms) ease,
-        border-color var(--ds-duration-base, 200ms) ease;
+        background-color var(--ds-duration-base, 200ms) var(--ds-ease-standard),
+        border-color var(--ds-duration-base, 200ms) var(--ds-ease-standard);
 }
 
 .init-video-off.clickable {
@@ -686,8 +686,8 @@ body {
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.08);
     transition:
-        background-color var(--ds-duration-base, 200ms) ease,
-        transform var(--ds-duration-fast, 120ms) ease;
+        background-color var(--ds-duration-base, 200ms) var(--ds-ease-standard),
+        transform var(--ds-duration-fast, 120ms) var(--ds-ease-standard);
 }
 
 .init-video-off-avatar.initials {
@@ -929,9 +929,9 @@ body {
     box-shadow: none;
     cursor: pointer;
     transition:
-        border-color 0.2s ease,
-        background-color 0.2s ease,
-        box-shadow 0.2s ease;
+        border-color 0.2s var(--ds-ease-standard),
+        background-color 0.2s var(--ds-ease-standard),
+        box-shadow 0.2s var(--ds-ease-standard);
 }
 
 .init-user option {
@@ -1033,8 +1033,8 @@ body {
             opacity: 0;
             translate: 0 6px;
             transition:
-                opacity 0.16s ease,
-                translate 0.16s ease,
+                opacity 0.16s var(--ds-ease-standard),
+                translate 0.16s var(--ds-ease-standard),
                 overlay 0.16s allow-discrete,
                 display 0.16s allow-discrete;
         }
@@ -1106,10 +1106,10 @@ body {
     background-color: rgba(var(--ink-rgb), 0.06);
     cursor: pointer;
     transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease,
+        background-color 0.2s var(--ds-ease-standard),
+        border-color 0.2s var(--ds-ease-standard),
         box-shadow 0.1s linear,
-        transform 0.12s ease;
+        transform 0.12s var(--ds-ease-standard);
 }
 
 .init-user button:hover {
@@ -1289,8 +1289,8 @@ body {
     border: 1px solid rgba(var(--ink-rgb), 0.35) !important;
     border-radius: 16px !important;
     transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
+        border-color 0.2s var(--ds-ease-standard),
+        box-shadow 0.2s var(--ds-ease-standard);
 }
 
 .init-modal-size #usernameInput:focus {
@@ -1571,7 +1571,7 @@ body {
     border-radius: 0;
     background: transparent;
     color: var(--ink);
-    transition: background 0.2s ease;
+    transition: background 0.2s var(--ds-ease-standard);
 }
 
 #bottomButtons #exitMenu button + button {
@@ -1744,13 +1744,6 @@ body {
     margin: 0;
 }
 
-/* Pills turn into rounded squares while pressed or switched on/off */
-#bottomButtons > button:active,
-#bottomButtons .split-btn > button:active,
-#bottomButtons :is(.fa-microphone-slash, .fa-video-slash, .is-active) {
-    border-radius: 16px;
-}
-
 #bottomButtons .split-btn .device-dropdown-toggle {
     margin: 0;
     background: transparent;
@@ -1771,10 +1764,9 @@ body {
     border: none !important;
     border-radius: var(--ds-radius-full, 999px);
     transition:
-        background-color 0.15s ease,
-        border-radius 0.25s var(--ds-ease-standard),
+        background-color 0.15s var(--ds-ease-standard),
         box-shadow 0.1s linear,
-        color 0.15s ease;
+        color 0.15s var(--ds-ease-standard);
 }
 
 #bottomButtons > :is(button, .split-btn, .dropdown) > :is(button, i):hover,
@@ -1810,14 +1802,11 @@ body {
     background: color-mix(in srgb, #d93025 28%, transparent);
 }
 
-/* Leave: a distinct red pill so it is instantly recognizable and hard to confuse with mute. */
+/* Leave: solid red so it is instantly recognizable and hard to confuse with mute. */
 #bottomButtons #leaveRoomBtn {
     color: #fff !important;
+    width: 48px;
     background: #d93025;
-}
-
-#bottomButtons:not([data-position='vertical']) #leaveRoomBtn {
-    width: 76px;
 }
 
 #bottomButtons #leaveRoomBtn:hover,
@@ -1846,8 +1835,8 @@ body {
     border-radius: 12px;
     background: none;
     transition:
-        background 0.2s ease,
-        transform 0.15s ease;
+        background 0.2s var(--ds-ease-standard),
+        transform 0.15s var(--ds-ease-standard);
 }
 
 /* Same look as SFU: white on a gray highlight */
@@ -1873,19 +1862,6 @@ body {
 
 #bottomButtons .dropdown {
     position: relative;
-}
-
-@keyframes menuPop {
-    from {
-        opacity: 0;
-        scale: 0.92;
-        translate: 0 12px;
-    }
-}
-
-#bottomButtons .dropdown-menu.show {
-    transform-origin: bottom center;
-    animation: menuPop 0.18s var(--ds-ease-standard);
 }
 
 #bottomButtons .split-btn .dropdown-menu {
@@ -2088,7 +2064,7 @@ body {
     color: var(--ink);
     font-weight: 500;
     gap: 8px;
-    transition: all 0.2s ease;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 #bottomButtons #audioMenu .device-menu-action-btn:hover,
@@ -2157,7 +2133,7 @@ body {
     height: 100%;
     border-radius: 2px;
     background-color: rgba(var(--ink-rgb), 0.18);
-    transition: background-color 0.08s ease;
+    transition: background-color 0.08s var(--ds-ease-standard);
 }
 
 .device-menu-audio-meter .device-meter-bar.active {
@@ -2259,7 +2235,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     #bottomButtons .device-dropdown-toggle i {
-        transition: transform 0.15s ease;
+        transition: transform 0.15s var(--ds-ease-standard);
     }
 
     #bottomButtons .device-dropdown-toggle:hover:not(:disabled) i {
@@ -2349,8 +2325,8 @@ body {
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
     backdrop-filter: blur(10px);
     transition:
-        width 0.4s ease-in-out,
-        height 0.4s ease-in-out;
+        width 0.4s var(--ds-ease-standard),
+        height 0.4s var(--ds-ease-standard);
 }
 
 .caption {
@@ -2395,7 +2371,7 @@ body {
     background: rgba(var(--ink-rgb), 0.1) !important;
     color: var(--ink);
     border-radius: 8px;
-    transition: all 0.25s ease;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 .caption-header-title button:hover,
@@ -2465,7 +2441,7 @@ body {
     cursor: pointer;
     border: 1px solid rgba(var(--ink-rgb), 0.1);
     color: var(--ink);
-    transition: all 0.25s ease;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 .caption-inputarea select:hover {
@@ -2506,7 +2482,7 @@ body {
     border: none;
     border-radius: 8px;
     --caption-button-hover: rgba(0, 0, 0, 0.1);
-    transition: all 0.25s ease;
+    transition: all 0.2s var(--ds-ease-standard);
     font-weight: 500;
 }
 
@@ -2593,7 +2569,7 @@ body {
     border-radius: 20px;
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(22px);
-    transition: width 0.5s ease-in-out;
+    transition: width 0.5s var(--ds-ease-standard);
 }
 
 /* Pinned chat/captions: a rounded card beside the video, ending above the toolbar */
@@ -2904,7 +2880,7 @@ body {
 
 .msger-chat-avatar {
     object-fit: cover;
-    transition: box-shadow 0.18s ease;
+    transition: box-shadow 0.18s var(--ds-ease-standard);
 }
 
 /* Active speaker (handleSpeakingParticipant in client.js): same color as the speaking tile ring (videoGrid.css) */
@@ -3231,7 +3207,7 @@ body {
     background: var(--body-bg);
     color: var(--ink);
     border-radius: 12px;
-    transition: all 0.25s ease;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 .msger-header-options .dropdown-toggle-custom {
@@ -3277,7 +3253,7 @@ body {
     font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
-    transition: filter 0.15s ease;
+    transition: filter 0.15s var(--ds-ease-standard);
 }
 
 .empty-participants-invite:hover {
@@ -3289,9 +3265,9 @@ body {
     background: color-mix(in srgb, var(--dd-color) 15%, transparent) !important;
     color: var(--dd-color) !important;
     transition:
-        color 0.2s ease,
-        background 0.2s ease,
-        transform 0.15s ease;
+        color 0.2s var(--ds-ease-standard),
+        background 0.2s var(--ds-ease-standard),
+        transform 0.15s var(--ds-ease-standard);
 }
 
 .msger-header-participants-btn:hover {
@@ -3353,18 +3329,6 @@ body {
     align-items: flex-end;
     font-size: 0.85rem;
     margin-bottom: 12px;
-    animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 
 .msg:last-of-type {
@@ -3585,7 +3549,7 @@ body {
     font-size: 11px;
     line-height: 1.2;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.2s var(--ds-ease-standard);
     user-select: none;
 }
 
@@ -3617,7 +3581,7 @@ body {
     border-radius: 999px;
     border: 1px solid rgba(102, 170, 255, 0.5);
     opacity: 0;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.2s var(--ds-ease-standard);
 }
 
 .reaction-badge.my-reaction::before {
@@ -3745,7 +3709,7 @@ a {
 }
 a:hover {
     color: var(--hover-color);
-    transition: all 0.3s ease-in-out;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 #chat-msg-a {
@@ -3756,10 +3720,10 @@ button {
     padding: 10px 20px;
     cursor: pointer;
     transition:
-        color 0.3s ease,
-        background-color 0.3s ease,
-        border-color 0.3s ease,
-        transform 0.3s ease;
+        color 0.3s var(--ds-ease-standard),
+        background-color 0.3s var(--ds-ease-standard),
+        border-color 0.3s var(--ds-ease-standard),
+        transform 0.3s var(--ds-ease-standard);
     outline: none;
 }
 
@@ -4053,7 +4017,7 @@ button {
     margin: 0;
     background: transparent;
     backdrop-filter: none;
-    transition: all 0.25s ease;
+    transition: all 0.2s var(--ds-ease-standard);
     scrollbar-width: thin;
     scrollbar-color: rgba(var(--ink-rgb), 0.16) transparent;
 }
@@ -4104,7 +4068,7 @@ button {
     border: none;
     border-radius: 0;
     box-sizing: border-box;
-    transition: all 0.25s ease;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 #searchPeerBarName:focus {
@@ -4737,8 +4701,8 @@ button {
     font-size: 0.88rem;
     cursor: pointer;
     transition:
-        background 0.18s ease,
-        color 0.18s ease;
+        background 0.18s var(--ds-ease-standard),
+        color 0.18s var(--ds-ease-standard);
 }
 
 .room-emoji-close-btn:hover {
@@ -4782,9 +4746,9 @@ button {
     font-weight: 500;
     cursor: pointer;
     transition:
-        background 0.18s ease,
-        color 0.18s ease,
-        box-shadow 0.18s ease;
+        background 0.18s var(--ds-ease-standard),
+        color 0.18s var(--ds-ease-standard),
+        box-shadow 0.18s var(--ds-ease-standard);
 }
 
 .room-emoji-tab:hover {
@@ -5059,7 +5023,6 @@ button {
     border: 1px solid rgba(var(--ink-rgb), 0.1);
     border-radius: 18px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-    animation: share-card-in 0.2s ease-out;
 }
 
 .share-card[hidden],
@@ -5099,8 +5062,8 @@ button {
     border: 0;
     border-radius: 50%;
     transition:
-        background 0.15s ease,
-        color 0.15s ease;
+        background 0.15s var(--ds-ease-standard),
+        color 0.15s var(--ds-ease-standard);
 }
 
 .share-card-icon-btn:hover,
@@ -5125,7 +5088,7 @@ button {
     border-radius: 999px;
     font-size: 0.9rem;
     font-weight: 500;
-    transition: filter 0.15s ease;
+    transition: filter 0.15s var(--ds-ease-standard);
 }
 
 .share-card-invite:hover {
@@ -5201,8 +5164,8 @@ button {
     font-size: 0.88rem;
     font-weight: 500;
     transition:
-        background 0.15s ease,
-        color 0.15s ease;
+        background 0.15s var(--ds-ease-standard),
+        color 0.15s var(--ds-ease-standard);
 }
 
 .share-card-action:hover {
@@ -5237,13 +5200,6 @@ button {
     .share-card {
         right: 12px;
         width: auto;
-    }
-}
-
-@keyframes share-card-in {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
     }
 }
 
@@ -5429,8 +5385,8 @@ button {
     #bottomButtons .device-dropdown-toggle i {
         font-size: 0.8rem;
     }
-    #bottomButtons:not([data-position='vertical']) #leaveRoomBtn {
-        width: 54px;
+    #bottomButtons #leaveRoomBtn {
+        width: 42px;
     }
 }
 
@@ -5475,8 +5431,8 @@ button {
     #bottomButtons .device-dropdown-toggle i {
         font-size: 0.8rem;
     }
-    #bottomButtons:not([data-position='vertical']) #leaveRoomBtn {
-        width: calc(var(--compact-btn-width) + 10px);
+    #bottomButtons #leaveRoomBtn {
+        width: 38px;
     }
 }
 
@@ -5539,9 +5495,9 @@ button {
     box-shadow: none;
     cursor: pointer;
     transition:
-        border-color 0.2s ease,
-        background 0.2s ease,
-        box-shadow 0.2s ease;
+        border-color 0.2s var(--ds-ease-standard),
+        background 0.2s var(--ds-ease-standard),
+        box-shadow 0.2s var(--ds-ease-standard);
 }
 
 #mySettings select:hover {
@@ -5601,7 +5557,7 @@ button {
     border-radius: 50%;
     float: right;
     background: rgba(var(--ink-rgb), 0.06);
-    transition: all 0.25s ease;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 #mySettingsCloseBtn:hover {
@@ -5668,11 +5624,11 @@ button {
     background: rgba(var(--ink-rgb), 0.05);
     cursor: pointer;
     transition:
-        border-color 0.25s ease,
-        background 0.25s ease,
-        box-shadow 0.25s ease,
-        transform 0.25s ease,
-        opacity 0.25s ease;
+        border-color 0.25s var(--ds-ease-standard),
+        background 0.25s var(--ds-ease-standard),
+        box-shadow 0.25s var(--ds-ease-standard),
+        transform 0.25s var(--ds-ease-standard),
+        opacity 0.25s var(--ds-ease-standard);
     user-select: none;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -5681,7 +5637,7 @@ button {
 .theme-card i {
     font-size: 1.2rem;
     color: rgba(var(--ink-rgb), 0.7);
-    transition: color 0.25s ease;
+    transition: color 0.25s var(--ds-ease-standard);
 }
 
 .theme-card span {
@@ -5825,7 +5781,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     padding: 4px;
     border: 2px dashed transparent;
     border-radius: 12px;
-    transition: border-color 0.2s ease;
+    transition: border-color 0.2s var(--ds-ease-standard);
 }
 
 .room-bg-grid.drag-over {
@@ -5862,10 +5818,10 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     box-shadow: none;
     cursor: pointer;
     transition:
-        border-color 0.25s ease,
-        background-color 0.25s ease,
-        box-shadow 0.25s ease,
-        transform 0.25s ease;
+        border-color 0.25s var(--ds-ease-standard),
+        background-color 0.25s var(--ds-ease-standard),
+        box-shadow 0.25s var(--ds-ease-standard),
+        transform 0.25s var(--ds-ease-standard);
 }
 
 #mySettings .room-bg-card.hidden {
@@ -5913,9 +5869,9 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     color: var(--ink);
     cursor: pointer;
     transition:
-        border-color 0.2s ease,
-        background 0.2s ease,
-        box-shadow 0.2s ease;
+        border-color 0.2s var(--ds-ease-standard),
+        background 0.2s var(--ds-ease-standard),
+        box-shadow 0.2s var(--ds-ease-standard);
 }
 
 #themeColorPicker:hover {
@@ -6133,9 +6089,9 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     color: var(--ink);
     background-color: transparent;
     transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease,
-        transform 0.2s ease;
+        background-color 0.2s var(--ds-ease-standard),
+        border-color 0.2s var(--ds-ease-standard),
+        transform 0.2s var(--ds-ease-standard);
 }
 
 #activeRoomsBtn {
@@ -6453,7 +6409,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     font-size: 1.6rem;
     color: rgba(255, 255, 255, 0.58);
     background: rgba(255, 255, 255, 0.08);
-    transition: transform 0.15s ease;
+    transition: transform 0.15s var(--ds-ease-standard);
 }
 
 #mySettings .settings-video-preview-off.clickable:hover .settings-video-preview-avatar {
@@ -6603,7 +6559,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     border-radius: 10px;
     outline: 2px dashed transparent;
     outline-offset: 2px;
-    transition: outline-color 0.2s ease;
+    transition: outline-color 0.2s var(--ds-ease-standard);
 }
 
 #mySettings .camera-bg-grid {
@@ -6649,8 +6605,8 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     box-shadow: none;
     cursor: pointer;
     transition:
-        background-color 0.2s ease,
-        box-shadow 0.2s ease;
+        background-color 0.2s var(--ds-ease-standard),
+        box-shadow 0.2s var(--ds-ease-standard);
 }
 
 /* Frame and check badge are overlays: they paint above the thumbnail and ignore `border: none !important` menus */
@@ -6661,7 +6617,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     border: 2px solid rgba(var(--ink-rgb), 0.12);
     border-radius: inherit;
     pointer-events: none;
-    transition: border-color 0.2s ease;
+    transition: border-color 0.2s var(--ds-ease-standard);
 }
 
 :is(#initBackgroundImageGrid, #backgroundEffectsSection, #videoMenu) .camera-bg-card:hover:not(:disabled)::after {
@@ -7134,7 +7090,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
         border: none;
         border-radius: 50%;
         background: transparent;
-        transition: all 0.25s ease;
+        transition: all 0.2s var(--ds-ease-standard);
     }
     #mySettingsNavToggleBtn:hover {
         background: var(--right-msg-bg);
@@ -7151,7 +7107,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
         opacity: 0;
         pointer-events: none;
         background: rgba(0, 0, 0, 0.45);
-        transition: opacity 0.2s ease;
+        transition: opacity 0.2s var(--ds-ease-standard);
     }
     #mySettings.settings-nav-open .settings-nav-backdrop {
         opacity: 1;
@@ -7177,7 +7133,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
         border-radius: 10px;
         background: var(--body-bg);
         transform: translateX(-105%);
-        transition: transform 0.2s ease;
+        transition: transform 0.2s var(--ds-ease-standard);
     }
     #mySettings.settings-nav-open .tab {
         transform: translateX(0);
@@ -7274,9 +7230,9 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     outline: none;
     cursor: pointer;
     transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
+        background-color 0.2s var(--ds-ease-standard),
+        border-color 0.2s var(--ds-ease-standard),
+        box-shadow 0.2s var(--ds-ease-standard);
 }
 
 .tab button::before {
@@ -7351,7 +7307,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     margin: 0 2px;
     background-color: #ddd;
     border-radius: 8px;
-    transition: all 0.3s ease;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 .volume-bar.active {
@@ -7818,8 +7774,8 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     border-radius: 50%;
     background: transparent;
     transition:
-        background 0.15s ease,
-        color 0.15s ease;
+        background 0.15s var(--ds-ease-standard),
+        color 0.15s var(--ds-ease-standard);
 }
 
 .invite-people-icon-btn:hover,
@@ -7942,8 +7898,8 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     color-scheme: dark;
     text-overflow: ellipsis;
     transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease;
+        border-color 0.15s var(--ds-ease-standard),
+        box-shadow 0.15s var(--ds-ease-standard);
 }
 
 .invite-people select {
@@ -7999,8 +7955,8 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     text-decoration: none;
     white-space: nowrap;
     transition:
-        background 0.15s ease,
-        border-color 0.15s ease;
+        background 0.15s var(--ds-ease-standard),
+        border-color 0.15s var(--ds-ease-standard);
 }
 
 .invite-people-action span {
@@ -8125,9 +8081,9 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     color: var(--ink);
     cursor: pointer;
     transition:
-        border-color 0.18s ease,
-        background 0.18s ease,
-        box-shadow 0.18s ease;
+        border-color 0.18s var(--ds-ease-standard),
+        background 0.18s var(--ds-ease-standard),
+        box-shadow 0.18s var(--ds-ease-standard);
 }
 
 .mirotalk-file-dropzone:hover,
@@ -8248,7 +8204,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     background: rgba(var(--ink-rgb), 0.08);
     color: var(--ink);
     cursor: pointer;
-    transition: background 0.18s ease;
+    transition: background 0.18s var(--ds-ease-standard);
 }
 
 .mirotalk-file-preview-remove:hover {
@@ -8375,8 +8331,8 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     border-color: rgba(var(--ink-rgb), 0.25);
     cursor: pointer;
     transition:
-        border-color 0.18s ease,
-        background 0.18s ease;
+        border-color 0.18s var(--ds-ease-standard),
+        background 0.18s var(--ds-ease-standard);
 }
 
 .share-media-popup__file:hover,
@@ -8489,41 +8445,12 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 --------------------------------------------------------------*/
 
 .fadein {
-    -webkit-animation: fadeIn ease-in 1;
-    -moz-animation: fadeIn ease-in 1;
-    animation: fadeIn ease-in 1;
-    -webkit-animation-fill-mode: forwards;
-    -moz-animation-fill-mode: forwards;
-    animation-fill-mode: forwards;
-    -webkit-animation-duration: 1s;
-    -moz-animation-duration: 1s;
-    animation-duration: 1s;
-}
-
-@-webkit-keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@-moz-keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
+    animation: fadeIn 0.25s linear backwards;
 }
 
 @keyframes fadeIn {
     from {
         opacity: 0;
-    }
-    to {
-        opacity: 1;
     }
 }
 
@@ -8770,11 +8697,11 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     color: var(--ink);
     background-color: rgba(var(--ink-rgb), 0.04);
     transition:
-        transform 0.23s ease,
-        background 0.23s ease,
-        border-color 0.23s ease,
-        color 0.23s ease,
-        box-shadow 0.23s ease;
+        transform 0.23s var(--ds-ease-standard),
+        background 0.23s var(--ds-ease-standard),
+        border-color 0.23s var(--ds-ease-standard),
+        color 0.23s var(--ds-ease-standard),
+        box-shadow 0.23s var(--ds-ease-standard);
 }
 
 #sendAbortBtn,
@@ -8907,7 +8834,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 
 #about a:not(.about-primary-action):hover {
     color: var(--hover-color);
-    transition: all 0.3s ease-in-out;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 #about img {
@@ -8930,9 +8857,9 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     font-size: 1rem;
     font-weight: 500;
     transition:
-        background-color 0.2s ease,
-        box-shadow 0.2s ease,
-        transform 0.2s ease;
+        background-color 0.2s var(--ds-ease-standard),
+        box-shadow 0.2s var(--ds-ease-standard),
+        transform 0.2s var(--ds-ease-standard);
     cursor: pointer;
 }
 
@@ -9026,7 +8953,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     overflow: hidden;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.45s ease;
+    transition: opacity 0.45s var(--ds-ease-standard);
 }
 
 .speechbar.metering {
@@ -9038,7 +8965,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     width: 100%;
     border-radius: inherit;
     background: var(--audio-meter);
-    transition: height 0.15s ease-out;
+    transition: height 0.15s var(--ds-ease-standard);
 }
 
 /*--------------------------------------------------------------
@@ -9055,9 +8982,9 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     border-radius: 8px;
     padding: 6px 10px;
     transition:
-        border-color 0.2s ease,
-        background 0.2s ease,
-        box-shadow 0.2s ease;
+        border-color 0.2s var(--ds-ease-standard),
+        background 0.2s var(--ds-ease-standard),
+        box-shadow 0.2s var(--ds-ease-standard);
 }
 
 #recognitionDialect:hover,
@@ -9102,9 +9029,9 @@ select {
     border-radius: 8px;
     cursor: pointer;
     transition:
-        border-color 0.2s ease,
-        background 0.2s ease,
-        box-shadow 0.2s ease;
+        border-color 0.2s var(--ds-ease-standard),
+        background 0.2s var(--ds-ease-standard),
+        box-shadow 0.2s var(--ds-ease-standard);
 }
 
 select:hover {
@@ -9168,18 +9095,6 @@ hr {
     width: 50%;
 }
 
-.fadein {
-    -webkit-animation: fadeIn ease-in 1;
-    -moz-animation: fadeIn ease-in 1;
-    animation: fadeIn ease-in 1;
-    -webkit-animation-fill-mode: forwards;
-    -moz-animation-fill-mode: forwards;
-    animation-fill-mode: forwards;
-    -webkit-animation-duration: 1s;
-    -moz-animation-duration: 1s;
-    animation-duration: 1s;
-}
-
 .clw {
     color: var(--ink);
 }
@@ -9208,7 +9123,7 @@ hr {
     outline: none;
     cursor: pointer;
     background-color: var(--toggle-off-bg, #5f6368);
-    transition: background-color ease 0.2s;
+    transition: background-color var(--ds-ease-standard) 0.2s;
 }
 
 .toggle:before {
@@ -9246,8 +9161,8 @@ hr {
     background-color: var(--body-bg);
     cursor: pointer;
     transition:
-        border-color 0.2s ease,
-        background 0.2s ease;
+        border-color 0.2s var(--ds-ease-standard),
+        background 0.2s var(--ds-ease-standard);
 }
 
 .dropdown-toggle:hover {
@@ -9284,8 +9199,8 @@ hr {
     background: var(--body-bg);
     cursor: pointer;
     transition:
-        border-color 0.2s ease,
-        background 0.2s ease;
+        border-color 0.2s var(--ds-ease-standard),
+        background 0.2s var(--ds-ease-standard);
 }
 
 .dropdown-toggle-custom:hover {
@@ -9324,7 +9239,7 @@ hr {
     border-radius: 10px;
     font-size: 0.88rem;
     line-height: 1.35;
-    transition: background 0.2s ease;
+    transition: background 0.2s var(--ds-ease-standard);
 }
 
 /* Same icon column for every action, whatever the glyph width or state */
@@ -9649,7 +9564,7 @@ hr {
 #applyAudioOptionsBtn:hover {
     background: var(--select-bg);
     transform: scale(0.95);
-    transition: all 0.3s ease-in-out;
+    transition: all 0.2s var(--ds-ease-standard);
 }
 
 /*--------------------------------------------------------------
@@ -9831,23 +9746,6 @@ body {
     pointer-events: none;
 }
 
-/* Floating chat/caption panels pop in instead of appearing abruptly (uses `scale`, so it composes with the centering transform) */
-@keyframes panelPop {
-    from {
-        opacity: 0;
-        scale: 0.96;
-    }
-    to {
-        opacity: 1;
-        scale: 1;
-    }
-}
-
-.msger-draggable,
-.caption-draggable {
-    animation: panelPop 0.2s var(--ds-ease-out);
-}
-
 @keyframes sidebarReveal {
     from {
         opacity: 0;
@@ -9891,8 +9789,8 @@ body {
     pointer-events: none;
     transform: translate(-50%, -12px);
     transition:
-        opacity 0.2s ease,
-        transform 0.2s ease,
+        opacity 0.2s var(--ds-ease-standard),
+        transform 0.2s var(--ds-ease-standard),
         visibility 0.2s;
 }
 .audio-unlock-prompt.is-visible {
@@ -10007,7 +9905,6 @@ body {
     color: var(--ink);
     font-family: var(--ds-font-sans);
     overflow: hidden;
-    animation: lobbyPanelIn 0.2s ease-out;
 }
 
 .lobby-panel.hidden {
@@ -10061,8 +9958,8 @@ body {
     color: var(--ink);
     cursor: pointer;
     transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease;
+        background-color 0.2s var(--ds-ease-standard),
+        border-color 0.2s var(--ds-ease-standard);
 }
 
 .lobby-toggle-btn:hover {
@@ -10168,17 +10065,6 @@ body {
     display: none;
 }
 
-@keyframes lobbyPanelIn {
-    from {
-        opacity: 0;
-        transform: translateY(-8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .lobby-panel {
         animation: none;
@@ -10208,9 +10094,9 @@ body {
     pointer-events: none;
     transform: translate(-50%, 16px);
     transition:
-        opacity 0.2s ease,
-        transform 0.2s ease,
-        border-color 0.2s ease,
+        opacity 0.2s var(--ds-ease-standard),
+        transform 0.2s var(--ds-ease-standard),
+        border-color 0.2s var(--ds-ease-standard),
         visibility 0.2s;
 }
 .voice-caption.is-visible {

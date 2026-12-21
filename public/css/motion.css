@@ -1,0 +1,301 @@
+/*
+ * Motion: how surfaces enter and leave.
+ *
+ * Panels and menus are shown by toggling `display` (inline style, .show, .hidden or [hidden]). Transitions with
+ * @starting-style and allow-discrete animate both ways and can be reversed midway, with no script involved.
+ * Browsers without them simply show and hide at once. `prefers-reduced-motion` is handled in _tokens.css.
+ */
+
+@keyframes contentIn {
+    from {
+        opacity: 0;
+        translate: 0 14px;
+    }
+}
+
+/*--------------------------------------------------------------
+# Dialogs (SweetAlert2)
+--------------------------------------------------------------*/
+
+@keyframes dialogIn {
+    from {
+        opacity: 0;
+        translate: 0 36px;
+        scale: 0.92;
+    }
+    45% {
+        opacity: 1;
+    }
+}
+
+@keyframes dialogOut {
+    to {
+        opacity: 0;
+        translate: 0 12px;
+        scale: 0.96;
+    }
+}
+
+.swal2-popup.swal2-show:not(.swal2-toast) {
+    animation: dialogIn 0.42s var(--ds-ease-emphasized);
+}
+
+.swal2-popup.swal2-hide:not(.swal2-toast) {
+    animation: dialogOut 0.16s var(--ds-ease-in) forwards;
+}
+
+.swal2-container.swal2-container {
+    transition: background-color 0.24s linear;
+}
+
+.swal2-popup.swal2-show:not(.swal2-toast, .init-modal-size)
+    > :is(
+        .swal2-icon,
+        .swal2-image,
+        .swal2-title,
+        .swal2-html-container,
+        .swal2-input,
+        .swal2-textarea,
+        .swal2-actions
+    ) {
+    animation: contentIn 0.36s 0.05s var(--ds-ease-emphasized) backwards;
+}
+
+.swal2-popup.swal2-show:not(.swal2-toast, .init-modal-size)
+    > :is(.swal2-html-container, .swal2-input, .swal2-textarea) {
+    animation-delay: 0.09s;
+}
+
+.swal2-popup.swal2-show:not(.swal2-toast, .init-modal-size) > .swal2-actions {
+    animation-delay: 0.13s;
+}
+
+/* The join page only fades: moving it would re-anchor the brand and top bar pinned to the window corners */
+.swal2-popup.init-modal-size.swal2-show {
+    animation: fadeIn 0.4s var(--ds-ease-standard);
+}
+
+.swal2-popup.init-modal-size.swal2-hide {
+    animation: pageOut 0.2s var(--ds-ease-in) forwards;
+}
+
+/* Not fadeIn reversed: the same name would not restart, and SweetAlert2 waits for its end to remove the page */
+@keyframes pageOut {
+    to {
+        opacity: 0;
+    }
+}
+
+/*--------------------------------------------------------------
+# Panels
+--------------------------------------------------------------*/
+
+:is(#mySettings, .poll-room, .editor-room, .file-transfer-card, .msger-draggable, .caption-draggable) {
+    transition:
+        opacity 0.2s linear,
+        translate 0.38s var(--ds-ease-emphasized),
+        scale 0.38s var(--ds-ease-emphasized),
+        display 0.38s allow-discrete,
+        width 0.38s var(--ds-ease-standard),
+        height 0.38s var(--ds-ease-standard);
+}
+
+/* `scale` also scales the centering translate(-50%, -50%): from this origin the panel grows in place */
+:is(#mySettings, .poll-room, .editor-room, .file-transfer-card, .msger-draggable, .caption-draggable) {
+    transform-origin: 0 0;
+}
+
+/* Being resized by hand or by script while open must stay immediate */
+:is(#mySettings, .poll-room, .editor-room, .file-transfer-card) {
+    transition-property: opacity, translate, scale, display;
+}
+
+:is(#mySettings, .poll-room, .editor-room, .file-transfer-card, .msger-draggable, .caption-draggable):is(
+    .hidden,
+    [style*='display: none']
+) {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.97;
+    pointer-events: none;
+    transition-duration: 0.15s;
+    transition-timing-function: var(--ds-ease-in);
+}
+
+@starting-style {
+    :is(#mySettings, .poll-room, .editor-room, .file-transfer-card, .msger-draggable, .caption-draggable) {
+        opacity: 0;
+        translate: 0 32px;
+        scale: 0.94;
+    }
+}
+
+/* Fade only: the canvas is measured while it opens, and the toolbar holds fixed children a transform would capture */
+#whiteboard {
+    transition: opacity 0.25s linear;
+}
+
+:is(#bottomButtons, .videoPeerName) {
+    transition:
+        opacity 0.2s linear,
+        display 0.2s allow-discrete;
+}
+
+:is(#bottomButtons, .videoPeerName)[style*='display: none'] {
+    opacity: 0;
+    pointer-events: none;
+}
+
+@starting-style {
+    #whiteboard,
+    #bottomButtons,
+    .videoPeerName {
+        opacity: 0;
+    }
+}
+
+/* Corner cards slide in from their edge */
+:is(.share-card, .lobby-panel) {
+    transition:
+        opacity 0.2s linear,
+        translate 0.4s var(--ds-ease-emphasized),
+        display 0.4s allow-discrete;
+}
+
+.share-card[hidden],
+.lobby-panel.hidden {
+    opacity: 0;
+    translate: 0 16px;
+    pointer-events: none;
+    transition-duration: 0.15s;
+}
+
+@starting-style {
+    :is(.share-card, .lobby-panel) {
+        opacity: 0;
+        translate: 0 32px;
+    }
+}
+
+/*--------------------------------------------------------------
+# Menus and pickers
+--------------------------------------------------------------*/
+
+:is(
+    .app-dropdown-menu,
+    .navbar-dropdown-content,
+    #bottomButtons .dropdown-menu,
+    #exitMenu,
+    .roomEmoji,
+    .chatEmojiPicker,
+    .chatGifPicker,
+    .chatTranslatePicker,
+    .usernameEmoji
+) {
+    transition:
+        opacity 0.12s linear,
+        translate 0.26s var(--ds-ease-emphasized),
+        scale 0.26s var(--ds-ease-emphasized),
+        display 0.26s allow-discrete;
+}
+
+/* Grow from the button that opened them: most open upwards... */
+:where(
+    .app-dropdown-menu,
+    .navbar-dropdown-content,
+    #bottomButtons .dropdown-menu,
+    #exitMenu,
+    .chatEmojiPicker,
+    .chatGifPicker,
+    .chatTranslatePicker
+) {
+    transform-origin: 50% 100%;
+}
+
+/* ...these downwards */
+:is(.navbar-dropdown-content, .msger-room-actions-menu, .msger-participant-dropdown-menu, .whiteboard-dropdown-menu) {
+    transform-origin: 100% 0;
+}
+
+/* Centered with a transform, see Panels */
+:is(.usernameEmoji.center, #bottomButtons[data-position='vertical'] .split-btn .dropdown-menu) {
+    transform-origin: 0 0;
+}
+
+:is(
+    .app-dropdown-menu,
+    .navbar-dropdown-content,
+    #bottomButtons .dropdown-menu,
+    .chatGifPicker,
+    .chatTranslatePicker
+):not(.show, [style*='display: block']),
+#exitMenu.hidden,
+.usernameEmoji.hidden,
+:is(.roomEmoji, .chatEmojiPicker)[style*='display: none'] {
+    opacity: 0;
+    scale: 0.96;
+    pointer-events: none;
+    transition-duration: 0.1s;
+}
+
+@starting-style {
+    :is(
+        .app-dropdown-menu,
+        .navbar-dropdown-content,
+        #bottomButtons .dropdown-menu,
+        #exitMenu,
+        .roomEmoji,
+        .chatEmojiPicker,
+        .chatGifPicker,
+        .chatTranslatePicker,
+        .usernameEmoji
+    ):is(.show, [style*='display: block'], #exitMenu, .usernameEmoji) {
+        opacity: 0;
+        translate: 0 10px;
+        scale: 0.88;
+    }
+}
+
+.tippy-box[data-animation='fade'] {
+    transition-property: opacity, scale, transform, visibility;
+    transition-timing-function: var(--ds-ease-standard);
+}
+
+.tippy-box[data-animation='fade'][data-state='hidden'] {
+    scale: 0.88;
+}
+
+/*--------------------------------------------------------------
+# Content
+--------------------------------------------------------------*/
+
+/* Changing tab */
+:is(.tabcontent, #pollPanePolls, #pollPaneQuiz) {
+    transition:
+        opacity 0.22s linear,
+        translate 0.32s var(--ds-ease-emphasized);
+}
+
+@starting-style {
+    :is(.tabcontent, #pollPanePolls, #pollPaneQuiz) {
+        opacity: 0;
+        translate: 0 12px;
+    }
+}
+
+@keyframes msgIn {
+    from {
+        opacity: 0;
+        translate: 0 16px;
+        scale: 0.94;
+    }
+}
+
+.msg {
+    transform-origin: 0 100%;
+    animation: msgIn 0.32s var(--ds-ease-emphasized) backwards;
+}
+
+.right-msg {
+    transform-origin: 100% 100%;
+}

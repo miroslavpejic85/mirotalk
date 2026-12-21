@@ -37,7 +37,7 @@
     border-radius: 8px;
     background: rgba(var(--ink-rgb), 0.04);
     cursor: pointer;
-    transition: border-color 0.18s ease;
+    transition: border-color 0.18s var(--ds-ease-standard);
 }
 
 .quiz-mode:has(input:checked) {
