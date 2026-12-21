@@ -172,6 +172,49 @@ describe('busy or broken default media devices', () => {
         sinon.assert.calledWithExactly(context.changeLocalMicrophone, 'mic-ok');
     });
 
+    it('marks the camera unavailable instead of reloading when the preview cannot start', async () => {
+        setup({ devices, getUserMediaImpl: busyDefault('cam-ok', 'mic-ok') });
+        await context.initEnumerateVideoDevices();
+        vm.runInContext(extractFunction('changeInitCamera'), context);
+        context.navigator.mediaDevices.getUserMedia = async () => {
+            throw domError('NotReadableError');
+        };
+        const location = { reload: sinon.spy() };
+        Object.assign(context, {
+            location,
+            setTimeout: (fn) => fn(),
+            initStream: null,
+            localVideoMediaStream: null,
+            isScreenStreaming: false,
+            myVideoStatus: true,
+            initVideo: {},
+            initVideoBtn: {},
+            videoBtn: {},
+            initVideoMirrorBtn: {},
+            initVideoOffShow: sinon.spy(),
+            getId: () => null,
+            getVideoConstraints: () => ({}),
+            setMediaButtonsClass() {},
+            setTippy() {},
+            setMyVideoStatus: sinon.spy(),
+            updateBackgroundControls() {},
+            elemDisplay() {},
+            updateMediaUnavailableUI: sinon.spy(),
+            refreshLsDevices: sinon.spy(),
+        });
+
+        await context.changeInitCamera('cam-ok');
+
+        assert.equal(context.useVideo, false);
+        assert.equal(context.myVideoStatus, false);
+        assert.equal(context.mediaErrors.video, 'NotReadableError');
+        sinon.assert.calledWith(context.setMyVideoStatus, false);
+        sinon.assert.calledOnce(context.updateMediaUnavailableUI);
+        assert.deepEqual(context.initVideoOffShow.lastCall.args, []);
+        sinon.assert.notCalled(location.reload);
+        sinon.assert.notCalled(context.refreshLsDevices);
+    });
+
     it('disables the device and warns when every device is busy', async () => {
         setup({ devices, getUserMediaImpl: busyDefault(null, null) });
         await context.initEnumerateVideoDevices();

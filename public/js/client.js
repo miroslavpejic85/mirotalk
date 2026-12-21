@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.70
+ * @version 2.4.71
  *
  */
 
@@ -2809,6 +2809,8 @@ async function whoAreYou() {
 
     initVideoSelect.onchange = async () => {
         await changeInitCamera(initVideoSelect.value);
+        // Don't remember a camera that failed to start
+        if (!useVideo) return;
         await handleLocalCameraMirror();
         videoSelect.selectedIndex = initVideoSelect.selectedIndex;
         refreshLsDevices();
@@ -3868,7 +3870,8 @@ async function changeInitCamera(deviceId) {
                 await updateInitLocalVideoMediaStream(camStream);
             } catch (fallbackErr) {
                 console.error('Error accessing init video device with default constraints', fallbackErr);
-                reloadBrowser(err);
+                // The camera can become unavailable after enumeration (e.g. busy): allow joining without it or retrying
+                setInitCameraUnavailable(fallbackErr);
             }
         });
 
@@ -3906,19 +3909,34 @@ async function changeInitCamera(deviceId) {
     }
 
     /**
-     * Something going wrong
+     * Mark the camera as unavailable, the pre-join notice offers a retry
      * @param {object} err
      */
-    function reloadBrowser(err) {
+    function setInitCameraUnavailable(err) {
         console.error('[Error] changeInitCamera', err);
-        userLog('error', 'Error while swapping init camera' + err);
-        initVideoSelect.selectedIndex = 0;
-        videoSelect.selectedIndex = 0;
-        refreshLsDevices();
-        // Refresh page...
-        setTimeout(function () {
-            location.reload();
-        }, 3000);
+        useVideo = false;
+        myVideoStatus = false;
+        handleMediaError('video', err);
+        setMediaButtonsClass([
+            { element: initVideoBtn, status: false, mediaType: 'video' },
+            { element: videoBtn, status: false, mediaType: 'video' },
+        ]);
+        setTippy(initVideoBtn, 'My video is disabled', 'top');
+        setMyVideoStatus(false);
+        updateBackgroundControls();
+        elemDisplay(initVideoSelect, false);
+        const initVideoLoader = getId('initVideoLoader');
+        if (initVideoLoader) initVideoLoader.style.display = 'none';
+        // A pre-join screen share owns the preview: keep it
+        if (!isScreenStreaming) {
+            initStream = null;
+            displayElements([
+                { element: initVideo, display: false },
+                { element: initVideoMirrorBtn, display: false },
+            ]);
+            initVideoOffShow();
+        }
+        updateMediaUnavailableUI();
     }
 }
 
@@ -14956,6 +14974,8 @@ async function handleVideo(e, init, force = null) {
         init
             ? await changeInitCamera(initVideoSelect.value) // Resume the video track for the init camera (camera LED on)
             : await changeLocalCamera(videoSelect.value); // Resume the video track for the local camera (camera LED on)
+        // The init camera failed to start and is now marked unavailable
+        if (!useVideo) return;
     }
 
     setMyVideoStatus(videoStatus);
@@ -25453,7 +25473,7 @@ function handleKickedOut(config) {
             }, 100);
         },
         willClose: () => {
-            clearInterval(timerInterval);
+            clearInterval(timerInterval);2.4.71
         },
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
