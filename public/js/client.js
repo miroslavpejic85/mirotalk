@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.46
+ * @version 2.4.50
  *
  */
 
@@ -2148,11 +2148,8 @@ function handleServerInfo(config) {
         handleRules(isPresenter);
     }
 
-    if (notify && peers_count == 1) {
-        shareRoomMeetingURL(true);
-    } else {
-        checkShareScreen();
-    }
+    if (notify && peers_count == 1) showShareCardWhenReady();
+    checkShareScreen();
 
     checkChatOnJoin();
 }
@@ -4655,6 +4652,8 @@ async function handleAddPeer(config) {
         return;
     }
 
+    // Someone joined: the "Your meeting's ready" card has done its job
+    hideShareCard();
     // Re-broadcast current profile to ensure late joiners receive latest avatar/name.
     // This uses the existing peerName signaling path.
     emitMyPeerProfile();
@@ -9938,8 +9937,9 @@ function manageButtons() {
  * Copy - share room url button click event
  */
 function setShareRoomBtn() {
+    initShareCard();
     shareRoomBtn.addEventListener('click', async (e) => {
-        shareRoomUrl();
+        toggleShareCard();
     });
     shareRoomBtn.addEventListener('mouseenter', () => {
         if (isMobileDevice || !buttons.main.showShareQr) return;
@@ -14146,10 +14146,11 @@ function checkButtonsBarAndMenu() {
 }
 
 /**
- * Copy room url to clipboard and share it with navigator share if supported
+ * Share the room with navigator share if supported, otherwise run the fallback (the share card by default)
  * https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share
+ * @param {function} fallback called when the share sheet is unavailable or fails
  */
-async function shareRoomUrl() {
+async function shareRoomUrl(fallback = showShareCard) {
     // navigator share
     if (navigator.share) {
         try {
@@ -14166,48 +14167,187 @@ async function shareRoomUrl() {
             */
             console.error('Navigator share error', err);
 
-            shareRoomMeetingURL();
+            fallback();
         }
     } else {
-        shareRoomMeetingURL();
+        fallback();
     }
 }
 
 /**
- * Share meeting room
- * @param {boolean} checkScreen check screen share
+ * "Your meeting's ready" card (bottom left of the video feed), like Google Meet
  */
-function shareRoomMeetingURL(checkScreen = false) {
-    playSound('newMessage');
+function showShareCard() {
+    shareCardPending = false;
+    const card = getId('shareCard');
+    const url = getId('shareCardUrl');
+    if (!card || !url) return;
     const roomURL = getRoomURL();
-    Swal.fire({
-        background: swBg,
-        position: 'center',
-        title: 'Share the room',
-        html: renderRoomTemplate('tpl-share-room-modal', {
-            text: {
-                roomURL,
-            },
-        }),
-        showDenyButton: true,
-        showCancelButton: true,
-        reverseButtons: true,
-        confirmButtonText: `Copy invite`,
-        denyButtonText: `Email invite`,
-        cancelButtonText: `Close`,
-        focusConfirm: true,
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) {
-            copyRoomInvite();
-        } else if (result.isDenied) {
-            shareRoomByEmail();
+    url.textContent = roomURL.replace(/^https?:\/\//, '');
+    url.title = roomURL;
+    setShareCardQrOpen(false);
+    if (card.hidden) playSound('newMessage');
+    card.hidden = false;
+    shareRoomBtn?.setAttribute('aria-expanded', 'true');
+    positionShareCard();
+}
+
+function hideShareCard() {
+    shareCardPending = false;
+    const card = getId('shareCard');
+    if (card) card.hidden = true;
+    shareRoomBtn?.setAttribute('aria-expanded', 'false');
+}
+
+let shareCardPending = false;
+
+/**
+ * On join, show the card once the video feed is in place and done animating, so the card doesn't jump around.
+ * Cancelled if someone joins (hideShareCard) in the meantime.
+ */
+function showShareCardWhenReady(timeout = 3000) {
+    shareCardPending = true;
+    const start = performance.now();
+    let lastLayout = '';
+    let stableSince = start;
+    const check = (now) => {
+        if (!shareCardPending) return;
+        const layout = [...(getId('videoMediaContainer')?.children || [])]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width && r.height)
+            .map((r) => [r.left, r.top, r.width, r.height].map(Math.round).join(','))
+            .join('|');
+        if (!layout || layout !== lastLayout) {
+            lastLayout = layout;
+            stableSince = now;
         }
-        // share screen on join room
-        if (checkScreen) checkShareScreen();
-    });
-    makeRoomQR();
+        if ((layout && now - stableSince >= 150) || now - start >= timeout) return showShareCard();
+        requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+}
+
+/**
+ * Invite from the participants panel: when the panel covers the card (small screens), close it first
+ */
+function openShareCardFromPanel() {
+    const rect = msgerDraggable.getBoundingClientRect();
+    if (isChatRoomVisible && rect.width && rect.left < 400) hideChatRoomAndEmojiPicker();
+    showShareCard();
+}
+
+function toggleShareCard() {
+    const card = getId('shareCard');
+    if (!card) return;
+    card.hidden ? showShareCard() : hideShareCard();
+}
+
+// Last seen buttons bar position, kept while the bar auto-hides
+let shareCardBar = null;
+let shareCardFeedObserver = null;
+
+// The video stage, where the tiles are laid out (minus the bar reserve), so the card keeps to the bottom left
+// of the screen whatever the size and position of the tiles
+function getShareCardFeedRect() {
+    const stage = getId('videoMediaContainer');
+    if (!stage) return { left: 0, right: window.innerWidth, bottom: window.innerHeight };
+    const rect = stage.getBoundingClientRect();
+    const style = getComputedStyle(stage);
+    const margin = 5; // full-size tiles keep this margin inside the stage: line the card up with them
+    return {
+        left: rect.left + (parseFloat(style.paddingLeft) || 0) + margin,
+        right: rect.right - (parseFloat(style.paddingRight) || 0) - margin,
+        bottom: rect.bottom - (parseFloat(style.paddingBottom) || 0) - margin,
+    };
+}
+
+/**
+ * Place the card at the bottom left of the video stage with a small, equal gap from its edges,
+ * never under the buttons bar (above it when horizontal, beside it when vertical)
+ */
+function positionShareCard() {
+    const card = getId('shareCard');
+    if (!card || card.hidden) return;
+    const gap = 8; // the peer name badge sits ~10px in: the card covers it
+    const feed = getShareCardFeedRect();
+    const position = bottomButtons.dataset.position === 'vertical' ? 'vertical' : 'horizontal';
+    const barRect = bottomButtons.getBoundingClientRect();
+    if (barRect.width && barRect.height) shareCardBar = { rect: barRect, position };
+    let left = feed.left + gap;
+    let bottomEdge = feed.bottom - gap;
+    if (shareCardBar?.position === position) {
+        if (position === 'vertical') left = Math.max(left, shareCardBar.rect.right + 12);
+        else bottomEdge = Math.min(bottomEdge, shareCardBar.rect.top - 12);
+    }
+    card.style.left = `${Math.round(left)}px`;
+    card.style.bottom = `${Math.round(window.innerHeight - bottomEdge)}px`;
+    // Narrow screens: the card spans the feed width
+    card.style.right = window.innerWidth <= 560 ? `${Math.round(window.innerWidth - feed.right + gap)}px` : '';
+    // Follow the tiles when the layout changes
+    [...(getId('videoMediaContainer')?.children || [])].forEach((el) => shareCardFeedObserver?.observe(el));
+}
+
+function setShareCardQrOpen(open) {
+    const qr = getId('shareCardQr');
+    const toggle = getId('shareCardQrToggle');
+    if (!qr || !toggle) return;
+    qr.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.classList.toggle('is-open', open);
+    positionShareCard();
+}
+
+function toggleShareCardQr() {
+    const qr = getId('shareCardQr');
+    if (!qr) return;
+    if (!qr.hidden) return setShareCardQrOpen(false);
+    try {
+        makeRoomQR();
+        setShareCardQrOpen(true);
+    } catch (err) {
+        console.warn('QR code unavailable', err);
+    }
+}
+
+async function copyShareCardLink() {
+    const btn = getId('shareCardCopy');
+    const icon = btn?.querySelector('i');
+    if (!(await copyTextToClipboard(getRoomURL()))) {
+        return userLog('warning', 'Unable to copy to clipboard');
+    }
+    userLog('toast', 'Meeting URL copied to clipboard');
+    if (!btn || !icon) return;
+    btn.classList.add('copied');
+    icon.classList.replace('fa-copy', 'fa-check');
+    setTimeout(() => {
+        btn.classList.remove('copied');
+        icon.classList.replace('fa-check', 'fa-copy');
+    }, 1500);
+}
+
+function initShareCard() {
+    if (!getId('shareCard')) return;
+    shareRoomBtn?.setAttribute('aria-controls', 'shareCard');
+    shareRoomBtn?.setAttribute('aria-expanded', 'false');
+    getId('shareCardClose').addEventListener('click', hideShareCard);
+    getId('shareCardInvite').addEventListener('click', () => shareRoomUrl(copyRoomInvite));
+    getId('shareCardCopy').addEventListener('click', copyShareCardLink);
+    getId('shareCardQrToggle').addEventListener('click', toggleShareCardQr);
+    getId('shareCardEmailInvite').addEventListener('click', shareRoomByEmail);
+    ['msgerSidebarInviteBtn', 'msgerCPInviteBtn', 'msgerEmptyInviteBtn'].forEach((id) =>
+        getId(id)?.addEventListener('click', openShareCardFromPanel)
+    );
+    window.addEventListener('resize', positionShareCard);
+    bottomButtons.addEventListener('animationend', positionShareCard);
+    if (window.ResizeObserver) {
+        new ResizeObserver(positionShareCard).observe(bottomButtons);
+        shareCardFeedObserver = new ResizeObserver(positionShareCard);
+    }
+    // Tiles are added (and animate in) after the card may already be shown
+    const feed = getId('videoMediaContainer');
+    if (feed && window.MutationObserver) new MutationObserver(positionShareCard).observe(feed, { childList: true });
+    feed?.addEventListener('animationend', positionShareCard);
+    feed?.addEventListener('transitionend', positionShareCard);
 }
 
 /**
@@ -14290,7 +14430,7 @@ async function copyRoomURL() {
         console.log('Copied to clipboard Join Link ', roomURL);
         userLog('toast', 'Meeting URL copied to clipboard');
     } else {
-        shareRoomMeetingURL();
+        showShareCard();
     }
 }
 
@@ -25100,7 +25240,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.46',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.50',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {

@@ -2898,6 +2898,40 @@ body {
     transform: translateY(-1px);
 }
 
+/* Invite button in the participants headers: a labelled pill instead of the square icon buttons */
+.msger-header-options > button.msger-invite-btn {
+    width: auto !important;
+    gap: 8px;
+    padding: 0 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.msger-invite-btn i {
+    font-size: 0.85rem;
+}
+
+.empty-participants-invite {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px 10px 16px;
+    color: #fff;
+    background: var(--swal-confirm-bg, #315bd6);
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+}
+
+.empty-participants-invite:hover {
+    filter: brightness(1.12);
+}
+
 /* Participants toggle button in header */
 .msger-header-participants-btn {
     background: color-mix(in srgb, var(--dd-color) 15%, transparent) !important;
@@ -4654,25 +4688,206 @@ button {
 }
 
 /*--------------------------------------------------------------
-# Room QR
+# "Your meeting's ready" share card (left/bottom set in JS: inside the video feed, clear of the buttons bar)
 --------------------------------------------------------------*/
 
-#qrRoomContainer {
+.share-card {
+    z-index: 13;
+    position: fixed;
+    left: 16px;
+    bottom: 96px;
     display: flex;
-    justify-content: center;
+    box-sizing: border-box;
+    width: min(360px, calc(100vw - 32px));
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px 20px;
+    color: #fff;
+    background: var(--body-bg);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    animation: share-card-in 0.2s ease-out;
+}
+
+.share-card[hidden],
+.share-card-qr[hidden] {
+    display: none;
+}
+
+.share-card-header {
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 12px;
 }
 
-.share-room-modal-highlight {
-    color: rgb(8, 189, 89);
+.share-card-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.3;
 }
 
-.share-room-modal-description {
-    max-width: 440px;
-    margin-inline: auto;
+.share-card button {
+    margin: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.share-card-icon-btn {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.7);
     background: transparent;
-    color: rgba(255, 255, 255, 0.85);
-    line-height: 1.5;
+    border: 0;
+    border-radius: 50%;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+
+.share-card-icon-btn:hover,
+.share-card-icon-btn.is-open {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.share-card-icon-btn.copied {
+    color: var(--ds-success, #22c55e);
+}
+
+.share-card-invite {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px 10px 16px;
+    color: #fff;
+    background: var(--swal-confirm-bg, #315bd6);
+    border: 0;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: filter 0.15s ease;
+}
+
+.share-card-invite:hover {
+    filter: brightness(1.12);
+}
+
+.share-card-text {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.share-card-link {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 4px 4px 14px;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+}
+
+.share-card-link span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    user-select: all;
+}
+
+.share-card-qr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+/* Dark modules on white whatever the theme: inverted codes don't scan with every phone camera */
+#qrRoom {
+    width: 168px;
+    height: 168px;
+    padding: 6px;
+    background: #fff;
+    border-radius: 12px;
+    image-rendering: pixelated;
+}
+
+.share-card-qr figcaption {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.8rem;
+}
+
+.share-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: -4px 0 0 -8px;
+}
+
+.share-card-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    color: rgba(255, 255, 255, 0.75);
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+
+.share-card-action:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.share-card button:focus-visible {
+    outline: 2px solid var(--ds-brand-300, #8aa9ff);
+    outline-offset: 2px;
+}
+
+/* Scanning your own screen makes no sense on a phone or tablet */
+@media (hover: none) and (pointer: coarse) {
+    .share-card-qr-toggle,
+    .share-card-qr {
+        display: none !important;
+    }
+}
+
+@media (max-width: 560px) {
+    .share-card {
+        right: 12px;
+        width: auto;
+    }
+}
+
+@keyframes share-card-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .share-card {
+        animation: none;
+    }
 }
 
 #qrRoomPopupContainer {

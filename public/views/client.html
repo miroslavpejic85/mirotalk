@@ -127,6 +127,48 @@
             <div id="qrText">Scan to join the room</div>
         </div>
 
+        <!-- "Your meeting's ready" share card -->
+
+        <section id="shareCard" class="share-card" aria-labelledby="shareCardTitle" hidden>
+            <header class="share-card-header">
+                <h2 id="shareCardTitle">Your meeting's ready</h2>
+                <button id="shareCardClose" class="share-card-icon-btn" type="button" aria-label="Close">
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+            <button id="shareCardInvite" class="share-card-invite" type="button">
+                <i class="fas fa-user-plus" aria-hidden="true"></i>
+                <span>Add others</span>
+            </button>
+            <p class="share-card-text">Or share this meeting link with others you want in the meeting</p>
+            <div class="share-card-link">
+                <span id="shareCardUrl" class="notranslate"></span>
+                <button id="shareCardCopy" class="share-card-icon-btn" type="button" aria-label="Copy meeting link">
+                    <i class="fas fa-copy" aria-hidden="true"></i>
+                </button>
+                <button
+                    id="shareCardQrToggle"
+                    class="share-card-icon-btn share-card-qr-toggle"
+                    type="button"
+                    aria-label="Show QR code"
+                    aria-controls="shareCardQr"
+                    aria-expanded="false"
+                >
+                    <i class="fas fa-qrcode" aria-hidden="true"></i>
+                </button>
+            </div>
+            <figure id="shareCardQr" class="share-card-qr" hidden>
+                <canvas id="qrRoom" role="img" aria-label="QR code for the meeting link"></canvas>
+                <figcaption>Scan with your phone to join</figcaption>
+            </figure>
+            <div class="share-card-actions">
+                <button id="shareCardEmailInvite" class="share-card-action" type="button">
+                    <i class="fas fa-envelope" aria-hidden="true"></i>
+                    <span>Email invite</span>
+                </button>
+            </div>
+        </section>
+
         <!-- Room Time Limit Countdown (duration=HH:MM:SS) -->
 
         <div id="roomTimeLimit" class="room-time-limit hidden" role="timer" aria-live="off">
@@ -790,6 +832,14 @@
                                 <h3>Participants</h3>
                             </div>
                             <div class="msger-header-options msger-sidebar-header-options">
+                                <button
+                                    id="msgerSidebarInviteBtn"
+                                    class="msger-invite-btn"
+                                    type="button"
+                                    aria-label="Invite people"
+                                >
+                                    <i class="fas fa-user-plus" aria-hidden="true"></i><span>Invite</span>
+                                </button>
                                 <div class="dropdown-custom">
                                     <button
                                         class="dropdown-toggle-custom"
@@ -988,6 +1038,14 @@
                                 <h3>People here</h3>
                             </div>
                             <div class="msger-header-options">
+                                <button
+                                    id="msgerCPInviteBtn"
+                                    class="msger-invite-btn"
+                                    type="button"
+                                    aria-label="Invite people"
+                                >
+                                    <i class="fas fa-user-plus" aria-hidden="true"></i><span>Invite</span>
+                                </button>
                                 <!-- More options -->
                                 <div id="tabRoomParticipants" class="dropdown-custom">
                                     <button
@@ -1019,6 +1077,9 @@
                                 />
                                 <h5 class="empty-participants-title">Participants</h5>
                                 <p class="empty-participants-desc">There are no participants here yet.</p>
+                                <button id="msgerEmptyInviteBtn" class="empty-participants-invite" type="button">
+                                    <i class="fas fa-user-plus" aria-hidden="true"></i><span>Invite people</span>
+                                </button>
                             </div>
                             <div id="msgerParticipantsList" class="msger-participants-list"></div>
                         </main>
@@ -3094,19 +3155,6 @@
                     </div>
                 </div>
             </div>
-        </template>
-
-        <template id="tpl-share-room-modal">
-            <div id="qrRoomContainer">
-                <canvas id="qrRoom"></canvas>
-            </div>
-
-            <p class="share-room-modal-highlight">Join from your mobile device</p>
-            <p class="share-room-modal-description">
-                No need for apps, simply capture the QR code with your mobile camera Or Invite someone else to join by
-                sending them the following URL
-            </p>
-            <p class="share-room-modal-highlight" data-template-text="roomURL"></p>
         </template>
 
         <template id="tpl-sticky-note-form">
