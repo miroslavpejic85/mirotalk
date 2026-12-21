@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.69
+ * @version 2.4.70
  *
  */
 
@@ -2915,9 +2915,8 @@ async function loadLocalStorage() {
         });
 
         if (!initMicrophoneExist || !audioInputExist) {
-            console.log('12.1 Audio devices seems changed, use default index 0');
-            initMicrophoneSelect.selectedIndex = 0;
-            audioInputSelect.selectedIndex = 0;
+            // Enumeration may have selected a working fallback because the default device was busy.
+            console.log('12.1 Keep enumerated microphone');
             refreshLsDevices();
         }
 
@@ -2939,9 +2938,7 @@ async function loadLocalStorage() {
         });
 
         if (!initVideoExist || !videoExist) {
-            console.log('12.3 Video devices seems changed, use default index 0');
-            initVideoSelect.selectedIndex = 0;
-            videoSelect.selectedIndex = 0;
+            console.log('12.3 Keep enumerated camera');
             refreshLsDevices();
         }
 
@@ -25476,7 +25473,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.69',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.70',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {

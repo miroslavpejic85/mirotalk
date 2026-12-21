@@ -29,6 +29,7 @@ const source = [
     'enumerateAudioDevices',
     'enumerateVideoDevices',
     'stopTracks',
+    'loadLocalStorage',
 ]
     .map(extractFunction)
     .join('\n');
@@ -137,6 +138,38 @@ describe('busy or broken default media devices', () => {
         assert.equal(context.audioInputSelect.value, 'mic-ok');
         const tried = getUserMedia.args.map(([c]) => c.audio?.deviceId?.exact).filter(Boolean);
         assert.deepEqual(tried, ['mic-busy', 'mic-ok']);
+    });
+
+    it('keeps the fallback devices when no saved device matches', async () => {
+        setup({ devices, getUserMediaImpl: busyDefault('cam-ok', 'mic-ok') });
+        await context.initEnumerateVideoDevices();
+        await context.initEnumerateAudioDevices();
+        Object.assign(context, {
+            lS: {
+                ...context.lS,
+                getLocalStorageDevices: () => ({
+                    video: { select: 'removed' },
+                    audio: { select: 'removed' },
+                    speaker: { select: null },
+                }),
+            },
+            refreshLsDevices() {},
+            changeInitCamera: sinon.spy(),
+            handleLocalCameraMirror() {},
+            changeLocalMicrophone: sinon.spy(),
+            changeAudioDestination() {},
+            checkInitConfig() {},
+            getAudioTrack: () => null,
+            noiseProcessor: null,
+            localAudioMediaStream: null,
+        });
+        await context.loadLocalStorage();
+        assert.equal(context.videoSelect.value, 'cam-ok');
+        assert.equal(context.initVideoSelect.value, 'cam-ok');
+        assert.equal(context.audioInputSelect.value, 'mic-ok');
+        assert.equal(context.initMicrophoneSelect.value, 'mic-ok');
+        sinon.assert.calledWithExactly(context.changeInitCamera, 'cam-ok');
+        sinon.assert.calledWithExactly(context.changeLocalMicrophone, 'mic-ok');
     });
 
     it('disables the device and warns when every device is busy', async () => {
