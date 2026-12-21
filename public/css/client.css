@@ -2413,6 +2413,7 @@ body {
     position: relative;
     z-index: 40;
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
@@ -2420,6 +2421,7 @@ body {
 
 .msger-sidebar-header-options {
     gap: 8px;
+    margin-left: auto;
 }
 
 #msgerSidebarCloseBtn {

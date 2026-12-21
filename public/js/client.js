@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.65
+ * @version 2.4.66
  *
  */
 
@@ -914,6 +914,8 @@ let showChatOnMessage = true;
 let transcriptShowOnMsg = true;
 let transcriptSendToAll = true;
 let isChatPinned = false;
+let isChatAutoUnpinned = false;
+let isChatAutoUnpinnedSidebarOpen = false;
 let isCaptionPinned = false;
 let chatSlideOutTimer = null;
 let captionSlideOutTimer = null;
@@ -10208,6 +10210,7 @@ function setChatRoomBtn() {
                 setSP('--msger-height', '99%');
                 elemDisplay(msgerTogglePin, false);
             }
+            fitPinnedChatToWindow();
             syncParticipantsPanelVisibility();
         }
     });
@@ -10479,7 +10482,7 @@ function setParticipantsBtn() {
         e.preventDefault();
         const openedChatForParticipants = !isChatRoomVisible;
 
-        if (!isMobileDevice && canBePinned()) {
+        if (!isMobileDevice && canChatBePinned()) {
             if (isCaptionPinned) {
                 userLog('toast', 'Please unpin the Caption that appears to be currently pinned');
                 return;
@@ -16391,7 +16394,7 @@ function showChatRoomDraggable() {
 
     isChatRoomVisible = true;
 
-    if (!isMobileDevice && canBePinned() && pinChatByDefault && !isChatPinned && !isCaptionPinned) {
+    if (!isMobileDevice && canChatBePinned() && pinChatByDefault && !isChatPinned && !isCaptionPinned) {
         chatPin();
     }
 
@@ -16652,6 +16655,41 @@ function canBePinned() {
 }
 
 /**
+ * The pinned chat is 25% wide: below ~300px its header and participants list get cramped
+ * @returns boolean
+ */
+function canChatBePinned() {
+    return window.innerWidth >= 1200;
+}
+
+/**
+ * On window resize: a pinned chat that gets too narrow switches to full size,
+ * and is pinned again once the window is wide enough.
+ */
+function fitPinnedChatToWindow() {
+    if (isMobileDevice || !isChatRoomVisible) return;
+    if (isChatPinned && !canChatBePinned()) {
+        isChatAutoUnpinnedSidebarOpen = msgerDraggable.classList.contains('msger-pinned-sidebar-open');
+        isChatAutoUnpinned = true;
+        chatUnpin();
+        chatMaximize();
+        return;
+    }
+    if (isChatAutoUnpinned && !isChatPinned && canChatBePinned()) {
+        isChatAutoUnpinned = false;
+        if (isCaptionPinned) return;
+        elemDisplay(msgerMinBtn, false);
+        buttons.chat.showMaxBtn && elemDisplay(msgerMaxBtn, true);
+        chatPin();
+        if (isChatAutoUnpinnedSidebarOpen) {
+            msgerDraggable.classList.add('msger-pinned-sidebar-open');
+            msgerCPBtn.classList.add('active');
+            syncChatToolbarButtons();
+        }
+    }
+}
+
+/**
  * Toggle Chat Pin
  */
 function toggleChatPin() {
@@ -16659,6 +16697,7 @@ function toggleChatPin() {
         return userLog('toast', 'Please unpin the Caption that appears to be currently pinned');
     }
     isChatPinned ? chatUnpin() : chatPin();
+    isChatAutoUnpinned = false;
     playSound('click');
 }
 
@@ -16995,6 +17034,7 @@ function hideChatRoomAndEmojiPicker() {
     if (isChatGifVisible) setChatGifOpen(false);
     if (isChatTranslateVisible) setChatTranslateOpen(false);
     isChatRoomVisible = false;
+    isChatAutoUnpinned = false;
     isParticipantsVisible = false;
     isChatOpenedByParticipantsBtn = false;
     isChatEmojiVisible = false;
@@ -25391,7 +25431,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.65',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.66',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
