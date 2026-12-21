@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.67
+ * @version 2.4.68
  *
  */
 
@@ -14308,6 +14308,8 @@ function positionShareCard() {
     }
     card.style.left = `${Math.round(left)}px`;
     card.style.bottom = `${Math.round(window.innerHeight - bottomEdge)}px`;
+    // Short screens (e.g. phones in landscape with the QR open): scroll inside the card
+    card.style.maxHeight = `${Math.max(0, Math.round(bottomEdge - 16))}px`;
     // Narrow screens: the card spans the feed width
     card.style.right = window.innerWidth <= 560 ? `${Math.round(window.innerWidth - feed.right + gap)}px` : '';
     // Follow the tiles when the layout changes
@@ -25474,7 +25476,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.67',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.68',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
