@@ -7826,6 +7826,10 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     font-size: 0.82rem;
 }
 
+.mirotalk-file-dropzone-helper:empty {
+    display: none;
+}
+
 .mirotalk-file-dropzone-cta {
     margin-top: 4px;
     padding: 10px 16px;

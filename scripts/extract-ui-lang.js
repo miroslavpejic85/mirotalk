@@ -264,6 +264,12 @@ function scanJs(file) {
     while ((m = textNodeRe.exec(src))) add('labels', unescapeJs(m[2]));
     const textContentRe = /\.(?:textContent|innerText)\s*=\s*(['"])((?:\\.|(?!\1).)*)\1/g;
     while ((m = textContentRe.exec(src))) add('labels', unescapeJs(m[2]));
+    const textContentTernRe =
+        /\.(?:textContent|innerText)\s*=\s*[^;?'"`]+\?\s*(['"])((?:\\.|(?!\1).)*)\1\s*:\s*(['"])((?:\\.|(?!\3).)*)\3/g;
+    while ((m = textContentTernRe.exec(src))) {
+        add('labels', unescapeJs(m[2]));
+        add('labels', unescapeJs(m[4]));
+    }
 
     // Device menu headers/options: appendMenuHeader(el, icon, '<text>') / appendSelectOptions(el, sel, '<text>', ...)
     const helperRe = /(?:appendMenuHeader|appendSelectOptions)\([^,]*,[^,]*,\s*(['"])((?:\\.|(?!\1).)*)\1/g;
@@ -281,6 +287,12 @@ function scanJs(file) {
     const subtitleRe =
         /(?:participantSubtitle|emptyStateTitle|emptyStateSubtitle|helperText)\s*[:=]\s*(['"])((?:\\.|(?!\1).)*)\1/g;
     while ((m = subtitleRe.exec(src))) add('labels', unescapeJs(m[2]));
+    const subtitleTernRe =
+        /(?:emptyStateTitle|emptyStateSubtitle)\s*[:=]\s*[^,?'"`]+\?\s*(['"])((?:\\.|(?!\1).)*)\1\s*:\s*(['"])((?:\\.|(?!\3).)*)\3/g;
+    while ((m = subtitleTernRe.exec(src))) {
+        add('labels', unescapeJs(m[2]));
+        add('labels', unescapeJs(m[4]));
+    }
 
     // helperText assigned via a short ternary: capture the plain-string branch.
     const helperTernRe = /helperText:[^,{}]{0,160}?\?\s*(['"])((?:\\.|(?!\1).)*)\1/g;

@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.62
+ * @version 2.4.63
  *
  */
 
@@ -22456,13 +22456,16 @@ function formatAcceptedFileTypes(accept = '*') {
  * @returns {Promise<File|null>}
  */
 async function openFilePickerModal(config) {
+    // Drag and drop isn't available on touch-only devices (phones/tablets).
+    const isTouchOnly = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
     const {
         title,
         accept = '*',
         confirmButtonText = 'OK',
-        emptyStateTitle = 'Drop file here',
-        emptyStateSubtitle = 'or browse from your device',
-        helperText = `Supports ${formatAcceptedFileTypes(accept)}`,
+        emptyStateTitle = isTouchOnly ? 'Choose a file to share' : 'Drag and drop a file',
+        emptyStateSubtitle = isTouchOnly ? 'Tap to browse from your device' : 'or click to browse from your device',
+        // Only mention accepted types when restricted; "any file type" adds no information.
+        helperText = !accept || accept === '*' ? '' : `Supports ${formatAcceptedFileTypes(accept)}`,
     } = config;
 
     let selectedFile = null;
@@ -22522,7 +22525,7 @@ async function openFilePickerModal(config) {
                 dropzone.classList.remove('has-file', 'is-dragover');
                 dropzoneTitle.textContent = emptyStateTitle;
                 dropzoneSubtitle.textContent = emptyStateSubtitle;
-                browseBtn.textContent = 'Browse files';
+                browseBtn.textContent = 'Browse file';
                 confirmButton.disabled = true;
                 Swal.resetValidationMessage();
             };
@@ -22541,7 +22544,9 @@ async function openFilePickerModal(config) {
                 dropzone.classList.add('has-file');
                 dropzone.classList.remove('is-dragover');
                 dropzoneTitle.textContent = 'File ready';
-                dropzoneSubtitle.textContent = 'Drop another file here or browse to replace it';
+                dropzoneSubtitle.textContent = isTouchOnly
+                    ? 'Tap to choose another file'
+                    : 'Drop another file here or browse to replace it';
                 browseBtn.textContent = 'Browse another file';
                 Swal.resetValidationMessage();
                 confirmButton.disabled = false;
@@ -24012,10 +24017,6 @@ async function selectFileToShare(peer_id, broadcast = false, peerName = '') {
         title: `Share file${targetLabel}`,
         accept: fileSharingInput,
         confirmButtonText: 'Send',
-        helperText:
-            fileSharingInput === '*'
-                ? 'Any file type supported'
-                : `Supports ${formatAcceptedFileTypes(fileSharingInput)}`,
     });
 
     if (file) sendFileInformations(file, peer_id, broadcast, peerName);
@@ -25367,7 +25368,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.62',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.63',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
