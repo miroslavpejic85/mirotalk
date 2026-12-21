@@ -10840,6 +10840,7 @@ function setRoomEmojiButton() {
     emojiMartDiv.setAttribute('role', 'tabpanel');
     const pickerRoomOptions = {
         theme: 'dark',
+        dynamicWidth: true, // as many columns as fit
         onEmojiSelect: sendEmojiToRoom,
     };
     const emojiRoomPicker = new EmojiMart.Picker(pickerRoomOptions);
@@ -11057,6 +11058,7 @@ function setChatEmojiBtn() {
     // Add emoji picker
     const pickerOptions = {
         theme: 'dark',
+        dynamicWidth: true, // as many columns as fit
         onEmojiSelect: addEmojiToMsg,
     };
     const emojiPicker = new EmojiMart.Picker(pickerOptions);
@@ -13707,6 +13709,7 @@ function toggleUsernameEmoji() {
 function handleUsernameEmojiPicker() {
     const pickerOptions = {
         theme: 'dark',
+        dynamicWidth: true, // as many columns as fit
         onEmojiSelect: addEmojiToUsername,
     };
     const emojiUsernamePicker = new EmojiMart.Picker(pickerOptions);
@@ -14292,6 +14295,7 @@ function positionShareCard() {
     }
     card.style.left = `${Math.round(left)}px`;
     card.style.bottom = `${Math.round(window.innerHeight - bottomEdge)}px`;
+    card.style.maxHeight = `${Math.round(bottomEdge - gap)}px`; // short screens: it scrolls
     // Narrow screens: the card spans the feed width
     card.style.right = window.innerWidth <= 560 ? `${Math.round(window.innerWidth - feed.right + gap)}px` : '';
     // Follow the tiles when the layout changes
@@ -19276,7 +19280,7 @@ function hideShowMySettings() {
         // center screen on show
         mySettings.style.top = '50%';
         mySettings.style.left = '50%';
-        elemDisplay(mySettings, true, 'block');
+        elemDisplay(mySettings, true, 'flex');
         setTippy(mySettingsBtn, 'Close the settings', bottomButtonsPlacement);
         isMySettingsVisible = true;
         syncSettingsVideoPreview();
@@ -26352,28 +26356,11 @@ function disable(elem, disabled) {
 }
 
 /**
- * Remove Border Radius
- */
-function restoreSplitButtonsBorderRadius() {
-    // On mobile we skip dropdown behavior, but ensure split buttons still look rounded.
-    document.querySelectorAll('#bottomButtons #audioSplit, #bottomButtons #videoSplit').forEach((group) => {
-        group.querySelectorAll('button').forEach((button) => {
-            button.style.setProperty('border-radius', '10px', 'important');
-        });
-        const toggle = group.querySelector('.device-dropdown-toggle');
-        if (toggle) toggle.style.setProperty('border-left', 'none', 'important');
-    });
-}
-
-/**
  * Setup Quick audio/video device switch dropdowns
  */
 function setupQuickDeviceSwitchDropdowns() {
     // For now keep this feature only for desktop devices
-    if (!isDesktopDevice) {
-        restoreSplitButtonsBorderRadius();
-        return;
-    }
+    if (!isDesktopDevice) return;
 
     if (!videoBtn || !audioBtn || !videoDropdown || !audioDropdown || !videoToggle || !audioToggle) {
         return;

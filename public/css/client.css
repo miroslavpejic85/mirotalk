@@ -1324,7 +1324,7 @@ body {
 }
 
 /* Tablet portrait & phones: one column, controls under the preview so they never cover it */
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 560px), screen and (max-width: 768px) and (orientation: portrait) {
     .swal2-container.init-page {
         padding: 68px var(--ds-space-4, 16px) var(--ds-space-4, 16px);
     }
@@ -1384,8 +1384,10 @@ body {
         transform: none;
     }
     .init-dock button {
-        width: 48px;
-        height: 48px;
+        flex: 0 1 48px;
+        min-width: 0;
+        height: auto;
+        aspect-ratio: 1;
         border-color: transparent;
         background-color: rgba(var(--ink-rgb), 0.1);
     }
@@ -1400,8 +1402,30 @@ body {
 
 /* Short landscape screens (phones turned sideways): keep it compact. */
 @media screen and (max-height: 500px) and (orientation: landscape) {
+    .swal2-container.init-page {
+        padding: 60px 20px 12px;
+    }
+    /* The preview, its dock and both rows of devices fit under the top bar */
+    .swal2-popup.init-modal-size {
+        column-gap: 28px;
+    }
     .init-video-container {
-        max-height: 56vh;
+        max-height: 46vh;
+    }
+    .init-modal-size .swal2-title {
+        gap: 6px;
+        font-size: 1.4rem;
+    }
+    .init-dock {
+        gap: 6px;
+        bottom: 10px;
+    }
+    .init-dock button {
+        width: 40px;
+        height: 40px;
+    }
+    .init-modal-size.swal2-popup .swal2-actions .swal2-styled.init-join-button {
+        min-height: 48px;
     }
     .init-modal-size .swal2-input-label {
         margin-top: var(--ds-space-3, 12px);
@@ -1870,7 +1894,7 @@ body {
     box-sizing: border-box;
     padding: 8px;
     max-height: calc(100vh - 96px);
-    overflow-y: auto;
+    overflow: hidden auto;
     border: 1px solid rgba(var(--ink-rgb), 0.1);
     border-radius: 20px;
     background: linear-gradient(rgba(var(--ink-rgb), 0.05) 0 0), var(--body-bg);
@@ -1909,6 +1933,8 @@ body {
 }
 
 #bottomButtons #settingsExtraMenu {
+    left: auto;
+    right: 0;
     min-width: 270px;
     max-width: calc(100vw - 24px);
     text-align: left;
@@ -3986,6 +4012,41 @@ button {
     }
 }
 
+/* Phones turned sideways: no room for the illustrations */
+@media (max-height: 500px) {
+    :is(.empty-chat-img, .empty-caption-img, .empty-participants-img) {
+        display: none;
+    }
+    :is(.empty-chat-notice, .empty-caption-notice, .empty-participants-notice) {
+        gap: 0.5rem;
+        padding-block: 0.5rem;
+    }
+    .msger-conversation-banner :is(.msger-sidebar-label, .msger-conversation-meta) {
+        display: none;
+    }
+    .msger-draggable .msger-conversation-banner {
+        padding-block: 0;
+    }
+}
+
+/* Touch: comfortable targets for the small tools */
+@media (pointer: coarse) {
+    .editor-room .ql-snow.ql-toolbar button {
+        width: 36px;
+        height: 36px;
+        padding: 9px;
+    }
+    .poll-link-btn {
+        min-height: 40px;
+    }
+    #whiteboard :is(.whiteboard-header-title, .whiteboard-header-options, .whiteboard-zoom-controls) button {
+        height: 40px;
+    }
+    #whiteboard .whiteboard-zoom-controls button {
+        min-width: 40px;
+    }
+}
+
 /*--------------------------------------------------------------
 # Chat Connected Peers 
 --------------------------------------------------------------*/
@@ -4395,8 +4456,8 @@ button {
     position: absolute;
     display: none;
     bottom: calc(100% + 12px);
-    left: 22px;
-    max-width: min(360px, calc(100vw - 48px));
+    inset-inline: 0;
+    max-width: 360px;
     background: var(--body-bg);
     border: var(--border);
     border-radius: 8px;
@@ -4404,13 +4465,6 @@ button {
     --rgb-background: var(--body-bg) !important;
     --color-border-over: var(--body-bg) !important;
     --font-family: var(--ds-font-sans);
-}
-
-@media (max-width: 820px) {
-    .chatEmojiPicker {
-        left: 12px;
-        max-width: calc(100vw - 32px);
-    }
 }
 
 /* Chat GIF picker (KLIPY) */
@@ -4422,8 +4476,8 @@ button {
     flex-direction: column;
     gap: 6px;
     bottom: calc(100% + 12px);
-    left: 22px;
-    width: min(352px, calc(100vw - 48px));
+    inset-inline: 0;
+    max-width: 352px;
     height: min(420px, 60vh);
     min-height: 220px;
     padding: 8px;
@@ -4514,13 +4568,6 @@ button {
     line-height: 1;
 }
 
-@media (max-width: 820px) {
-    .chatGifPicker {
-        left: 12px;
-        width: calc(100vw - 32px);
-    }
-}
-
 /* Chat translation picker */
 
 .msger-input-buttons #msgerTranslateBtn {
@@ -4556,8 +4603,8 @@ button {
     flex-direction: column;
     gap: 6px;
     bottom: calc(100% + 12px);
-    left: 22px;
-    width: min(260px, calc(100vw - 48px));
+    inset-inline: 0;
+    max-width: 260px;
     max-height: min(360px, 60vh);
     padding: 8px;
     box-sizing: border-box;
@@ -4603,12 +4650,6 @@ button {
 
 .chat-translate-item.active {
     background: var(--right-msg-bg);
-}
-
-@media (max-width: 820px) {
-    .chatTranslatePicker {
-        left: 12px;
-    }
 }
 
 /* Emoji Picker (Room) */
@@ -4760,6 +4801,31 @@ button {
     background: color-mix(in srgb, var(--room-emoji-accent) 18%, transparent);
     color: var(--room-emoji-accent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--room-emoji-accent) 40%, transparent);
+}
+
+/* The pickers fit their columns to this width (dynamicWidth) */
+em-emoji-picker {
+    width: 100%;
+}
+
+#usernameEmoji em-emoji-picker {
+    width: min(352px, calc(100vw - 48px));
+    height: min(435px, calc(100dvh - 24px));
+}
+
+.chatEmojiPicker em-emoji-picker {
+    height: min(435px, calc(100dvh - 230px));
+}
+
+@media (max-height: 500px) {
+    /* Over the message field, above its buttons */
+    :is(.chatEmojiPicker, .chatGifPicker, .chatTranslatePicker)[id] {
+        bottom: 56px;
+        max-height: calc(100dvh - 88px);
+    }
+    .chatEmojiPicker em-emoji-picker {
+        height: calc(100dvh - 90px);
+    }
 }
 
 .room-emoji-mart {
@@ -5008,13 +5074,14 @@ button {
 --------------------------------------------------------------*/
 
 .share-card {
-    z-index: 13;
+    z-index: 11; /* under the toolbar, whose menus open over it */
     position: fixed;
     left: 16px;
     bottom: 96px;
     display: flex;
     box-sizing: border-box;
     width: min(360px, calc(100vw - 32px));
+    overflow-y: auto;
     flex-direction: column;
     gap: 14px;
     padding: 18px 20px 20px;
@@ -5315,6 +5382,7 @@ button {
     border-radius: 28px;
     backdrop-filter: blur(10px);
     overflow: hidden;
+    flex-direction: column;
 }
 
 #mySettingsTitle {
@@ -5327,6 +5395,8 @@ button {
 
 .mySettingsMain {
     display: flex;
+    flex: 0 1 auto; /* the header keeps its height, this takes what is left */
+    min-height: 0;
     gap: 10px;
     width: 100%;
     height: min(760px, calc(100vh - 66px));
@@ -5406,6 +5476,12 @@ button {
         gap: 3px;
         padding: 3px;
     }
+    /* Phones have no device menus, so three chevrons fewer: the buttons can be full circles */
+    #bottomButtons:has(#audioDropdown.hidden):has(#videoDropdown.hidden) {
+        --compact-btn-width: clamp(28px, calc((100vw - 92px) / 8), 38px);
+        --compact-btn-height: max(var(--compact-btn-width), 34px);
+        --compact-chevron-width: 22px;
+    }
     /* Fallback only: wrap onto a second row instead of squeezing buttons or pushing Leave off-screen. */
     #bottomButtons:not([data-position='vertical']) {
         flex-wrap: wrap;
@@ -5419,20 +5495,20 @@ button {
     }
     #bottomButtons button {
         width: var(--compact-btn-width);
-        height: 38px;
+        height: var(--compact-btn-height, 38px);
         font-size: 0.95rem;
         padding: 8px 0;
         margin: 0;
     }
     #bottomButtons .device-dropdown-toggle {
-        width: 17px;
-        height: 38px;
+        width: var(--compact-chevron-width, 17px);
+        height: var(--compact-btn-height, 38px);
     }
     #bottomButtons .device-dropdown-toggle i {
         font-size: 0.8rem;
     }
     #bottomButtons #leaveRoomBtn {
-        width: 38px;
+        width: var(--compact-btn-height, 38px);
     }
 }
 
@@ -8437,7 +8513,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 }
 
 .img-about {
-    margin: 0 !important;
+    margin: 0 auto 12px !important;
 }
 
 /*--------------------------------------------------------------

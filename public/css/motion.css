@@ -299,3 +299,10 @@
 .right-msg {
     transform-origin: 100% 100%;
 }
+
+/* Phones center the toolbar menus with a transform, see Panels */
+@media (max-width: 600px) {
+    #bottomButtons .split-btn .dropdown-menu {
+        transform-origin: 0 100%;
+    }
+}
