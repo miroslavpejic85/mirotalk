@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.64
+ * @version 2.4.65
  *
  */
 
@@ -14258,18 +14258,30 @@ function toggleShareCard() {
 let shareCardBar = null;
 let shareCardFeedObserver = null;
 
-// The video stage, where the tiles are laid out (minus the bar reserve), so the card keeps to the bottom left
-// of the screen whatever the size and position of the tiles
+// The video stage, where the tiles and any pinned content are laid out (minus the bar reserve), so the card
+// keeps to the bottom left of the screen whatever the size and position of the tiles (e.g. a pinned screen share
+// on the left with the tiles in a strip on the right)
 function getShareCardFeedRect() {
-    const stage = getId('videoMediaContainer');
-    if (!stage) return { left: 0, right: window.innerWidth, bottom: window.innerHeight };
-    const rect = stage.getBoundingClientRect();
-    const style = getComputedStyle(stage);
     const margin = 5; // full-size tiles keep this margin inside the stage: line the card up with them
+    const rects = ['videoPinMediaContainer', 'videoMediaContainer']
+        .map(getId)
+        .filter(Boolean)
+        .map((stage) => {
+            const rect = stage.getBoundingClientRect();
+            if (!rect.width || !rect.height) return null;
+            const style = getComputedStyle(stage);
+            return {
+                left: rect.left + (parseFloat(style.paddingLeft) || 0) + margin,
+                right: rect.right - (parseFloat(style.paddingRight) || 0) - margin,
+                bottom: rect.bottom - (parseFloat(style.paddingBottom) || 0) - margin,
+            };
+        })
+        .filter(Boolean);
+    if (!rects.length) return { left: 0, right: window.innerWidth, bottom: window.innerHeight };
     return {
-        left: rect.left + (parseFloat(style.paddingLeft) || 0) + margin,
-        right: rect.right - (parseFloat(style.paddingRight) || 0) - margin,
-        bottom: rect.bottom - (parseFloat(style.paddingBottom) || 0) - margin,
+        left: Math.min(...rects.map((r) => r.left)),
+        right: Math.max(...rects.map((r) => r.right)),
+        bottom: Math.max(...rects.map((r) => r.bottom)),
     };
 }
 
@@ -14354,6 +14366,11 @@ function initShareCard() {
     if (window.ResizeObserver) {
         new ResizeObserver(positionShareCard).observe(bottomButtons);
         shareCardFeedObserver = new ResizeObserver(positionShareCard);
+        // Pinning (screen share, whiteboard...) shows and resizes the pin stage and the tiles stage
+        ['videoPinMediaContainer', 'videoMediaContainer'].forEach((id) => {
+            const stage = getId(id);
+            if (stage) shareCardFeedObserver.observe(stage);
+        });
     }
     // Tiles are added (and animate in) after the card may already be shown
     const feed = getId('videoMediaContainer');
@@ -25374,7 +25391,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.64',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.65',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
