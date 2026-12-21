@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.66
+ * @version 2.4.67
  *
  */
 
@@ -914,7 +914,7 @@ let showChatOnMessage = true;
 let transcriptShowOnMsg = true;
 let transcriptSendToAll = true;
 let isChatPinned = false;
-let isChatAutoUnpinned = false;
+let autoUnpinnedPanel = null; // 'chat' | 'caption': switched to full size because the window got too narrow
 let isChatAutoUnpinnedSidebarOpen = false;
 let isCaptionPinned = false;
 let chatSlideOutTimer = null;
@@ -10201,6 +10201,7 @@ function setChatRoomBtn() {
 
     window.addEventListener('resize', () => {
         closeAllMsgerParticipantDropdownMenus();
+        fitPinnedPanelsToWindow();
         if (isChatRoomVisible) {
             if (isMobileDevice) {
                 if (isChatPinned) {
@@ -10210,7 +10211,6 @@ function setChatRoomBtn() {
                 setSP('--msger-height', '99%');
                 elemDisplay(msgerTogglePin, false);
             }
-            fitPinnedChatToWindow();
             syncParticipantsPanelVisibility();
         }
     });
@@ -16663,30 +16663,71 @@ function canChatBePinned() {
 }
 
 /**
- * On window resize: a pinned chat that gets too narrow switches to full size,
+ * Pinned side panels that switch to full size when the window gets too narrow
+ */
+const pinnablePanels = {
+    chat: {
+        isOpen: () => isChatRoomVisible,
+        isPinned: () => isChatPinned,
+        canPin: () => canChatBePinned(),
+        unpin: () => {
+            isChatAutoUnpinnedSidebarOpen = msgerDraggable.classList.contains('msger-pinned-sidebar-open');
+            chatUnpin();
+            chatMaximize();
+        },
+        pin: () => {
+            elemDisplay(msgerMinBtn, false);
+            buttons.chat.showMaxBtn && elemDisplay(msgerMaxBtn, true);
+            chatPin();
+            if (isChatAutoUnpinnedSidebarOpen) {
+                msgerDraggable.classList.add('msger-pinned-sidebar-open');
+                msgerCPBtn.classList.add('active');
+                syncChatToolbarButtons();
+            }
+        },
+    },
+    caption: {
+        isOpen: () => isCaptionBoxVisible,
+        isPinned: () => isCaptionPinned,
+        canPin: () => canBePinned(),
+        unpin: () => {
+            captionUnpin();
+            captionMaximize();
+        },
+        pin: () => {
+            elemDisplay(captionMinBtn, false);
+            buttons.caption.showMaxBtn && elemDisplay(captionMaxBtn, true);
+            captionPin();
+        },
+    },
+};
+
+function clearAutoUnpinnedPanel(panel) {
+    if (autoUnpinnedPanel === panel) autoUnpinnedPanel = null;
+}
+
+/**
+ * On window resize: a pinned panel that gets too narrow switches to full size,
  * and is pinned again once the window is wide enough.
  */
-function fitPinnedChatToWindow() {
-    if (isMobileDevice || !isChatRoomVisible) return;
-    if (isChatPinned && !canChatBePinned()) {
-        isChatAutoUnpinnedSidebarOpen = msgerDraggable.classList.contains('msger-pinned-sidebar-open');
-        isChatAutoUnpinned = true;
-        chatUnpin();
-        chatMaximize();
-        return;
-    }
-    if (isChatAutoUnpinned && !isChatPinned && canChatBePinned()) {
-        isChatAutoUnpinned = false;
-        if (isCaptionPinned) return;
-        elemDisplay(msgerMinBtn, false);
-        buttons.chat.showMaxBtn && elemDisplay(msgerMaxBtn, true);
-        chatPin();
-        if (isChatAutoUnpinnedSidebarOpen) {
-            msgerDraggable.classList.add('msger-pinned-sidebar-open');
-            msgerCPBtn.classList.add('active');
-            syncChatToolbarButtons();
+function fitPinnedPanelsToWindow() {
+    if (isMobileDevice) return;
+    for (const [name, panel] of Object.entries(pinnablePanels)) {
+        if (panel.isOpen() && panel.isPinned() && !panel.canPin()) {
+            autoUnpinnedPanel = name;
+            panel.unpin();
+            return;
         }
     }
+    const panel = pinnablePanels[autoUnpinnedPanel];
+    if (!panel) return;
+    if (!panel.isOpen()) {
+        autoUnpinnedPanel = null;
+        return;
+    }
+    if (!panel.canPin()) return;
+    autoUnpinnedPanel = null;
+    if (!isChatPinned && !isCaptionPinned) panel.pin();
 }
 
 /**
@@ -16697,7 +16738,7 @@ function toggleChatPin() {
         return userLog('toast', 'Please unpin the Caption that appears to be currently pinned');
     }
     isChatPinned ? chatUnpin() : chatPin();
-    isChatAutoUnpinned = false;
+    clearAutoUnpinnedPanel('chat');
     playSound('click');
 }
 
@@ -16854,6 +16895,7 @@ function toggleCaptionPin() {
         return userLog('toast', 'Please unpin the Chat that appears to be currently pinned');
     }
     isCaptionPinned ? captionUnpin() : captionPin();
+    clearAutoUnpinnedPanel('caption');
     playSound('click');
 }
 
@@ -17034,7 +17076,7 @@ function hideChatRoomAndEmojiPicker() {
     if (isChatGifVisible) setChatGifOpen(false);
     if (isChatTranslateVisible) setChatTranslateOpen(false);
     isChatRoomVisible = false;
-    isChatAutoUnpinned = false;
+    clearAutoUnpinnedPanel('chat');
     isParticipantsVisible = false;
     isChatOpenedByParticipantsBtn = false;
     isChatEmojiVisible = false;
@@ -17061,6 +17103,7 @@ function hideCaptionBox() {
     captionIcon.className = 'fas fa-closed-captioning';
 
     isCaptionBoxVisible = false;
+    clearAutoUnpinnedPanel('caption');
 }
 
 /**
@@ -25431,7 +25474,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.66',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.67',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
