@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.71
+ * @version 2.4.72
  *
  */
 
@@ -795,6 +795,7 @@ let useVideo = true; // User allow for camera usage
 let isEnumerateVideoDevices = false;
 let isEnumerateAudioDevices = false;
 let mediaErrors = { audio: null, video: null }; // last getUserMedia error name per device type
+let unusableSavedDevices = { audio: false, video: false }; // saved device is present but could not be opened (busy)
 let isRetryingMedia = false;
 
 // video/audio player
@@ -2902,6 +2903,9 @@ async function loadLocalStorage() {
     const localStorageDevices = lS.getLocalStorageDevices();
     console.log('12. Get Local Storage Devices before', localStorageDevices);
     if (localStorageDevices) {
+        // Enumeration selected the device that actually opened
+        const openedMicrophone = audioInputSelect.value;
+        const openedVideo = videoSelect.value;
         //
         const initMicrophoneExist = selectOptionByValueExist(initMicrophoneSelect, localStorageDevices.audio.select);
         const initSpeakerExist = selectOptionByValueExist(initSpeakerSelect, localStorageDevices.speaker.select);
@@ -2942,6 +2946,16 @@ async function loadLocalStorage() {
         if (!initVideoExist || !videoExist) {
             console.log('12.3 Keep enumerated camera');
             refreshLsDevices();
+        }
+
+        // A saved device that is busy stays the preference (it is tried first next time), but the working one is used now
+        if (initMicrophoneExist && audioInputExist && unusableSavedDevices.audio && openedMicrophone) {
+            console.log('12.3.1 Saved microphone not usable, keep the working one', openedMicrophone);
+            selectDeviceInSelects([audioInputSelect, initMicrophoneSelect], openedMicrophone);
+        }
+        if (initVideoExist && videoExist && unusableSavedDevices.video && openedVideo) {
+            console.log('12.3.2 Saved camera not usable, keep the working one', openedVideo);
+            selectDeviceInSelects([videoSelect, initVideoSelect], openedVideo);
         }
 
         //
@@ -5941,6 +5955,19 @@ async function initEnumerateVideoDevices() {
  * @throws the error of the default device when no device could be opened
  */
 async function getUserMediaWithDeviceFallback(kind, getConstraints) {
+    // Try the saved device first; if it is missing or busy, the default and then the other devices are used
+    const type = kind === 'audioinput' ? 'audio' : 'video';
+    const savedDeviceId = lS.getLocalStorageDevices()?.[type]?.select;
+    unusableSavedDevices[type] = false;
+    if (savedDeviceId) {
+        try {
+            return await navigator.mediaDevices.getUserMedia(getConstraints(savedDeviceId));
+        } catch (err) {
+            if (['NotAllowedError', 'PermissionDeniedError', 'TypeError'].includes(err.name)) throw err;
+            unusableSavedDevices[type] = true;
+            console.warn(`Saved ${kind} unavailable [${err.name}]`);
+        }
+    }
     try {
         return await navigator.mediaDevices.getUserMedia(getConstraints());
     } catch (err) {
@@ -5954,7 +5981,9 @@ async function getUserMediaWithDeviceFallback(kind, getConstraints) {
         } catch (enumErr) {
             console.warn('Unable to enumerate devices', enumErr);
         }
-        const candidates = devices.filter((d) => d.kind === kind && d.deviceId && d.deviceId !== 'default');
+        const candidates = devices.filter(
+            (d) => d.kind === kind && d.deviceId && d.deviceId !== 'default' && d.deviceId !== savedDeviceId
+        );
         for (const device of candidates) {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia(getConstraints(device.deviceId));
@@ -25473,7 +25502,7 @@ function handleKickedOut(config) {
             }, 100);
         },
         willClose: () => {
-            clearInterval(timerInterval);2.4.71
+            clearInterval(timerInterval);
         },
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
