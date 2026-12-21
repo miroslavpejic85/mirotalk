@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.63
+ * @version 2.4.64
  *
  */
 
@@ -9621,7 +9621,8 @@ function handleVideoZoomInOut(statusId, videoWrapId, zoomInBtnId, zoomOutBtnId, 
 
     function resetZoom(video) {
         zoom = 1;
-        video.style.transform = '';
+        video.style.scale = '';
+        video.style.translate = '';
         video.style.transformOrigin = 'center';
     }
 
@@ -9654,8 +9655,13 @@ function handleVideoZoomInOut(statusId, videoWrapId, zoomInBtnId, zoomOutBtnId, 
                 zoom *= scaleFactor;
                 zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
 
-                video.style.transformOrigin = `${cursorX}px ${cursorY}px`;
-                video.style.transform = `scale(${zoom})`;
+                // Zoom via `scale` + `translate` around the center origin (same as origin at the cursor),
+                // so the .mirror rotateY(180deg) still flips around the center and isn't overridden
+                const offsetX = (cursorX - video.offsetWidth / 2) * (1 - zoom);
+                const offsetY = (cursorY - video.offsetHeight / 2) * (1 - zoom);
+                video.style.transformOrigin = 'center';
+                video.style.translate = `${offsetX}px ${offsetY}px`;
+                video.style.scale = zoom;
                 video.style.cursor = zoom === 1 ? 'pointer' : zoomDirection;
             });
 
@@ -25368,7 +25374,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.63',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.64',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
