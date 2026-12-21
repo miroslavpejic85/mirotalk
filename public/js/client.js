@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.61
+ * @version 2.4.62
  *
  */
 
@@ -14569,11 +14569,31 @@ function fillInvitePeopleDefaults(popup) {
     popup.querySelector('#invitePeopleTitle').value = getDefaultInviteTitle();
 }
 
+// Clicking the field or its icon again closes the open picker (flatpickr only closes on outside clicks).
+function bindInvitePickerToggle(picker) {
+    const wrap = picker?.input?.closest('.invite-people-picker');
+    if (!wrap || picker.isMobile) return;
+    let wasOpen = false;
+    // pointerdown runs before flatpickr's own touchstart/mousedown outside-click close.
+    wrap.addEventListener('pointerdown', () => (wasOpen = picker.isOpen), true);
+    wrap.addEventListener(
+        'click',
+        (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (wasOpen) return picker.close();
+            picker._input.focus();
+            picker.open();
+        },
+        true
+    );
+}
+
 // Dark flatpickr calendar and clock; the inputs keep 'YYYY-MM-DD' and 'HH:MM' for CalendarInvite.zonedTimeToUtc.
 function setupInvitePeoplePickers(popup, onChange) {
     if (typeof flatpickr !== 'function') return [];
     const hour12 = isLocaleHour12();
-    return [
+    const pickers = [
         flatpickr(popup.querySelector('#invitePeopleDate'), {
             dateFormat: 'Y-m-d',
             altInput: true,
@@ -14592,6 +14612,8 @@ function setupInvitePeoplePickers(popup, onChange) {
             onChange,
         }),
     ];
+    pickers.forEach(bindInvitePickerToggle);
+    return pickers;
 }
 
 function flashInviteCopied(button) {
@@ -25345,7 +25367,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.61',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.62',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {
