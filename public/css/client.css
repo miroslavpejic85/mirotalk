@@ -5255,14 +5255,6 @@ em-emoji-picker {
     outline-offset: 2px;
 }
 
-/* Scanning your own screen makes no sense on a phone or tablet */
-@media (hover: none) and (pointer: coarse) {
-    .share-card-qr-toggle,
-    .share-card-qr {
-        display: none !important;
-    }
-}
-
 @media (max-width: 560px) {
     .share-card {
         right: 12px;
