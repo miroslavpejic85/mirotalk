@@ -161,6 +161,18 @@
                 <canvas id="qrRoom" role="img" aria-label="QR code for the meeting link"></canvas>
                 <figcaption>Scan with your phone to join</figcaption>
             </figure>
+            <div id="shareCardPassword" class="share-card-password" hidden>
+                <span>This room has a password. Send it separately.</span>
+                <button
+                    id="shareCardCopyPassword"
+                    class="share-card-icon-btn"
+                    type="button"
+                    aria-label="Copy password"
+                    title="Copy password"
+                >
+                    <i class="fas fa-key" aria-hidden="true"></i>
+                </button>
+            </div>
             <div class="share-card-actions">
                 <button id="shareCardEmailInvite" class="share-card-action" type="button">
                     <i class="fas fa-calendar-days" aria-hidden="true"></i>
@@ -3353,6 +3365,13 @@ Note</textarea>
                         class="invite-people-note invite-people-when notranslate"
                         aria-live="polite"
                     ></p>
+                    <label id="invitePeoplePassword" class="invite-people-password" hidden>
+                        <input id="invitePeopleIncludePassword" type="checkbox" />
+                        <span>
+                            <strong>Include password</strong>
+                            <small>Anyone who sees the invitation can join.</small>
+                        </span>
+                    </label>
                     <div class="invite-people-actions">
                         <button id="invitePeopleIcs" class="invite-people-action" type="button">
                             <i class="fas fa-download" aria-hidden="true"></i>

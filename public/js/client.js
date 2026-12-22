@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.74
+ * @version 2.4.75
  *
  */
 
@@ -14244,11 +14244,28 @@ function showShareCard() {
     const roomURL = getRoomURL();
     url.textContent = roomURL.replace(/^https?:\/\//, '');
     url.title = roomURL;
+    syncShareCardPassword();
     setShareCardQrOpen(false);
     if (card.hidden) playSound('newMessage');
     card.hidden = false;
     shareRoomBtn?.setAttribute('aria-expanded', 'true');
     positionShareCard();
+}
+
+/**
+ * The link and the invite never carry the password: when the room is locked, offer it on its own
+ */
+function syncShareCardPassword() {
+    const row = getId('shareCardPassword');
+    if (row) row.hidden = !getInvitePassword();
+}
+
+async function copyShareCardPassword() {
+    if (await copyTextToClipboard(getInvitePassword())) {
+        userLog('toast', 'Password copied to clipboard');
+    } else {
+        userLog('warning', 'Unable to copy to clipboard');
+    }
 }
 
 function hideShareCard() {
@@ -14405,6 +14422,7 @@ function initShareCard() {
     getId('shareCardClose').addEventListener('click', hideShareCard);
     getId('shareCardInvite').addEventListener('click', () => shareRoomUrl(copyRoomInvite));
     getId('shareCardCopy').addEventListener('click', copyShareCardLink);
+    getId('shareCardCopyPassword').addEventListener('click', copyShareCardPassword);
     getId('shareCardQrToggle').addEventListener('click', toggleShareCardQr);
     getId('shareCardEmailInvite').addEventListener('click', shareRoomByEmail);
     ['msgerSidebarInviteBtn', 'msgerCPInviteBtn', 'msgerEmptyInviteBtn'].forEach((id) =>
@@ -14456,14 +14474,21 @@ function makeRoomPopupQR() {
 }
 
 /**
- * Build a ready-to-paste invite message
+ * Password of the locked room
+ * @returns {string} '' when the room is unlocked or this participant doesn't know it
+ */
+function getInvitePassword() {
+    return (isRoomLocked && thisRoomPassword) || '';
+}
+
+/**
+ * Build a ready-to-paste invite message (without the room password)
  * @param {boolean} includeUrl append the room URL to the message
  * @returns {string} invite text
  */
 function getInviteText(includeUrl = true) {
     const lines = [`Join my MiroTalk P2P meeting: ${roomId}`];
     if (includeUrl) lines.push(getRoomURL());
-    if (isRoomLocked && thisRoomPassword) lines.push(`Password: ${thisRoomPassword}`);
     return lines.join('\n');
 }
 
@@ -14513,7 +14538,7 @@ async function copyRoomURL() {
 }
 
 /**
- * Copy the full invite message (room, URL and password if locked) to clipboard
+ * Copy the full invite message (room and URL) to clipboard
  */
 async function copyRoomInvite() {
     if (await copyTextToClipboard(getInviteText())) {
@@ -14566,7 +14591,7 @@ function readInviteMeeting(popup) {
         end: new Date(start.getTime() + minutes * 60 * 1000),
         timeZone,
         url: getRoomURL(),
-        password: isRoomLocked && thisRoomPassword ? thisRoomPassword : '',
+        password: field('invitePeopleIncludePassword').checked ? getInvitePassword() : '',
         hour12: isLocaleHour12(),
         productName: 'MiroTalk P2P',
     };
@@ -14587,6 +14612,7 @@ function getInvitePickerField(input) {
 
 // Summary line and calendar links follow the fields; the actions are off while the meeting time is invalid.
 function updateInvitePeople(popup) {
+    popup.querySelector('#invitePeoplePassword').hidden = !getInvitePassword();
     const meeting = readInviteMeeting(popup);
     const error = getInviteMeetingError(meeting);
     const when = popup.querySelector('#invitePeopleWhen');
@@ -14785,6 +14811,7 @@ function setupInvitePeople(popup) {
         'invitePeopleTime',
         'invitePeopleDuration',
         'invitePeopleTimeZone',
+        'invitePeopleIncludePassword',
     ].forEach((id) => {
         $(id).addEventListener('input', update);
         $(id).addEventListener('change', update);
@@ -21140,6 +21167,7 @@ function handleRoomStatus(config) {
             elemDisplay(lockRoomBtn, false);
             elemDisplay(unlockRoomBtn, true);
             isRoomLocked = true;
+            syncShareCardPassword();
             screenReaderAccessibility.announceMessage(`${peer_name} locked the room`);
             break;
         case 'unlock':
@@ -21147,6 +21175,7 @@ function handleRoomStatus(config) {
             elemDisplay(unlockRoomBtn, false);
             elemDisplay(lockRoomBtn, true);
             isRoomLocked = false;
+            syncShareCardPassword();
             screenReaderAccessibility.announceMessage(`${peer_name} unlocked the room`);
             break;
         case 'checkPassword':

@@ -1,7 +1,10 @@
 'use strict';
 
 /**
- * Custom Room page: build /join URL from form settings.
+ * Custom Room page: build two URLs from the form settings.
+ *
+ * - Join URL: personal, all the settings below. Used by "Join room" and "Copy my personal link".
+ * - Invite URL: safe to share, never the display name, avatar or token.
  *
  * Query params used by client.js:
  * - room, name, avatar, audio, video, screen, chat, hide, notify, duration, token, noiseSuppression (optional)
@@ -16,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shareBtn = document.getElementById('crShare');
     const qrWrapEl = document.getElementById('crQrWrap');
     const qrEl = document.getElementById('crQr');
+    const copyPersonalBtn = document.getElementById('crCopyPersonal');
     const randomRoomBtn = document.getElementById('crRandomRoom');
 
     const roomEl = document.getElementById('room');
@@ -129,12 +133,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const buildJoinUrl = () => {
+    const getRoom = () => {
         const room = safe(roomEl?.value);
         if (!room) {
             throw new Error(t('Room name is required'));
         }
+        return room;
+    };
 
+    // Empty means use the server default
+    const setNoiseSuppression = (url) => {
+        const noiseSuppression = noiseSuppressionEl?.value;
+        if (noiseSuppression === '0' || noiseSuppression === '1') {
+            url.searchParams.set('noiseSuppression', noiseSuppression);
+        }
+    };
+
+    // Same path as getJoinRoomPath (common.js)
+    const buildInviteUrl = () => {
+        const url = new URL(`/join/${encodeURIComponent(getRoom())}`, window.location.origin);
+        setNoiseSuppression(url);
+        return url;
+    };
+
+    const buildJoinUrl = () => {
+        const room = getRoom();
         const name = safe(nameEl?.value) || 'random';
         const avatarRaw = safe(avatarEl?.value);
         const avatar = avatarRaw ? avatarRaw : '0';
@@ -155,27 +178,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         url.searchParams.set('duration', duration);
 
-        // Empty means use the server default
-        const noiseSuppression = noiseSuppressionEl?.value;
-        if (noiseSuppression === '0' || noiseSuppression === '1') {
-            url.searchParams.set('noiseSuppression', noiseSuppression);
-        }
+        setNoiseSuppression(url);
 
         if (token) url.searchParams.set('token', token);
 
         return url;
-    };
-
-    const buildJoinUrlForPreview = () => {
-        // For preview we do not hard-fail on empty room.
-        const room = safe(roomEl?.value) || 'random';
-        const url = new URL('/join', window.location.origin);
-        if (!room) return url;
-        try {
-            return buildJoinUrl();
-        } catch {
-            return url;
-        }
     };
 
     const getThemeColor = (name, fallback) => {
@@ -214,8 +221,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return qrCode;
     };
 
-    const updateShareAndQr = (joinUrl) => {
-        const hasValidUrl = !!joinUrl;
+    const updateShareAndQr = (inviteUrl) => {
+        const hasValidUrl = !!inviteUrl;
 
         if (shareBtn) {
             shareBtn.disabled = !hasValidUrl;
@@ -231,7 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             qr.clear();
-            qr.makeCode(joinUrl.toString());
+            qr.makeCode(inviteUrl.toString());
         } catch {
             // No-op: QR generation failure should not block the form.
         }
@@ -239,18 +246,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const updatePreview = () => {
         if (!previewEl) return;
-        const url = buildJoinUrlForPreview();
-        const room = safe(roomEl?.value);
-        previewEl.value = room ? url.toString() : `${window.location.origin}/join?room=...`;
-        if (copyBtn) copyBtn.disabled = !room;
-
-        let joinUrl = null;
-        try {
-            joinUrl = buildJoinUrl();
-        } catch {
-            joinUrl = null;
-        }
-        updateShareAndQr(joinUrl);
+        const inviteUrl = safe(roomEl?.value) ? buildInviteUrl() : null;
+        previewEl.value = inviteUrl ? inviteUrl.toString() : `${window.location.origin}/join/...`;
+        if (copyBtn) copyBtn.disabled = !inviteUrl;
+        if (copyPersonalBtn) copyPersonalBtn.disabled = !inviteUrl;
+        updateShareAndQr(inviteUrl);
     };
 
     const copyToClipboard = async (text) => {
@@ -285,25 +285,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Live preview
     updatePreview();
 
-    const inputs = [
-        roomEl,
-        nameEl,
-        avatarEl,
-        tokenEl,
-        durationEl,
-        durationHoursEl,
-        durationMinutesEl,
-        noiseSuppressionEl,
-        audioEl,
-        videoEl,
-        screenEl,
-        chatEl,
-        hideEl,
-        notifyEl,
-    ];
     durationEl?.addEventListener('change', () => syncDurationCustom(true));
     syncDurationCustom();
-    inputs.forEach((el) => {
+    [roomEl, noiseSuppressionEl].forEach((el) => {
         if (!el) return;
         el.addEventListener('input', updatePreview);
         el.addEventListener('change', updatePreview);
@@ -314,9 +298,21 @@ document.addEventListener('DOMContentLoaded', () => {
             setError('');
             setStatus('');
             try {
-                const joinUrl = buildJoinUrl();
-                await copyToClipboard(joinUrl.toString());
+                await copyToClipboard(buildInviteUrl().toString());
                 setStatus(t('Link copied to clipboard.'));
+            } catch (err) {
+                setError(err?.message || t('Unable to copy join URL'));
+            }
+        });
+    }
+
+    if (copyPersonalBtn) {
+        copyPersonalBtn.addEventListener('click', async () => {
+            setError('');
+            setStatus('');
+            try {
+                await copyToClipboard(buildJoinUrl().toString());
+                setStatus(t('Personal link copied. Do not share it.'));
             } catch (err) {
                 setError(err?.message || t('Unable to copy join URL'));
             }
@@ -328,10 +324,9 @@ document.addEventListener('DOMContentLoaded', () => {
             setError('');
             setStatus('');
             try {
-                const joinUrl = buildJoinUrl();
                 await navigator.share({
                     title: document.title || 'MiroTalk Room',
-                    url: joinUrl.toString(),
+                    url: buildInviteUrl().toString(),
                 });
             } catch (err) {
                 // Ignore user cancellation; surface other errors.
