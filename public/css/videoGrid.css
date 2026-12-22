@@ -225,8 +225,8 @@
     cursor: pointer;
 }
 
-/* Camera tiles: a compact bar in the corner with the main actions only, the others are in the ⋮ menu */
-:is(#myVideoWrap, [id$='_videoWrap']) > .navbar {
+/* Camera and screen tiles: a compact bar in the corner with the main actions only, the others are in the ⋮ menu */
+:is(#myVideoWrap, #myScreenWrap, [id$='_videoWrap'], [id$='_screenWrap']) > .navbar {
     top: 6px;
     inset-inline-end: 6px;
     width: max-content;
@@ -235,7 +235,7 @@
     border-radius: 12px;
 }
 
-:is(#myVideoWrap, [id$='_videoWrap']) > .navbar > .navbar-secondary-action {
+:is(#myVideoWrap, #myScreenWrap, [id$='_videoWrap'], [id$='_screenWrap']) > .navbar > .navbar-secondary-action {
     display: none !important;
 }
 
@@ -1075,7 +1075,7 @@
 
 @container camera (max-width: 500px) {
     .navbar-session-time,
-    .navbar > .navbar-secondary-action {
+    .navbar > :is(.navbar-secondary-action, .navbar-main-action) {
         display: none !important;
     }
 

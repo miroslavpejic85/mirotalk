@@ -7106,7 +7106,9 @@ async function loadLocalMedia(stream, kind) {
                 myScreenDropdownContent.appendChild(createResponsiveDropdownItem(myScreenFocusBtn, 'Focus Mode'));
             buttons.local.showSnapShotBtn &&
                 myScreenDropdownContent.appendChild(createResponsiveDropdownItem(myScreenToImgBtn, 'Take Snapshot'));
-            myScreenDropdownContent.appendChild(createResponsiveDropdownItem(myScreenDrawingBtn, 'Draw on Screen'));
+            myScreenDropdownContent.appendChild(
+                createResponsiveDropdownItem(myScreenDrawingBtn, 'Draw on Screen', 'main')
+            );
             myScreenDropdownContent.appendChild(createResponsiveDropdownItem(myScreenCamLayoutBtn, 'Camera Layout'));
             myScreenDropdownContent.appendChild(createResponsiveDropdownItem(myScreenPiPBtn, 'Picture in Picture'));
             if (buttons.local.showZoomInOutBtn) {
@@ -7114,7 +7116,9 @@ async function loadLocalMedia(stream, kind) {
                 myScreenDropdownContent.appendChild(createResponsiveDropdownItem(myScreenZoomOutBtn, 'Zoom Out'));
             }
             isVideoFullScreenSupported &&
-                myScreenDropdownContent.appendChild(createResponsiveDropdownItem(myScreenFullScreenBtn, 'Full Screen'));
+                myScreenDropdownContent.appendChild(
+                    createResponsiveDropdownItem(myScreenFullScreenBtn, 'Full Screen', 'main')
+                );
 
             myScreenDropdownDiv.appendChild(myScreenDropdownBtn);
             document.body.appendChild(myScreenDropdownContent);
@@ -7793,7 +7797,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
                     createResponsiveDropdownItem(remoteScreenToImgBtn, 'Take Snapshot')
                 );
             remoteScreenDropdownContent.appendChild(
-                createResponsiveDropdownItem(remoteScreenDrawingBtn, 'Draw on Screen')
+                createResponsiveDropdownItem(remoteScreenDrawingBtn, 'Draw on Screen', 'main')
             );
             remoteScreenDropdownContent.appendChild(
                 createResponsiveDropdownItem(remoteScreenCamLayoutBtn, 'Camera Layout')
@@ -7809,7 +7813,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             }
             isVideoFullScreenSupported &&
                 remoteScreenDropdownContent.appendChild(
-                    createResponsiveDropdownItem(remoteScreenFullScreenBtn, 'Full Screen')
+                    createResponsiveDropdownItem(remoteScreenFullScreenBtn, 'Full Screen', 'main')
                 );
             buttons.remote.showPrivateMessageBtn &&
                 remoteScreenDropdownContent.appendChild(
@@ -8142,10 +8146,11 @@ function createDropdownItem(btnEl, label, dropdownContent, color, isActive) {
 }
 
 /**
- * Create a compact-menu proxy for an action that remains visible on larger tiles.
+ * Create a menu proxy for a navbar action, which may also stay visible in the navbar (see tier).
  * @param {HTMLButtonElement} sourceButton the original navbar action
  * @param {string} label the dropdown label
- * @param {string} [tier] responsive tier at which the navbar action is hidden
+ * @param {string} [tier] when the navbar action is hidden: 'secondary' always, 'main' on small tiles,
+ * 'compact' on extra small tiles
  */
 function createResponsiveDropdownItem(sourceButton, label, tier = 'secondary') {
     sourceButton.classList.add(`navbar-${tier}-action`);
