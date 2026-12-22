@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.72
+ * @version 2.4.73
  *
  */
 
@@ -24321,6 +24321,7 @@ function endDownload() {
                 text: incomingFileInfo.file.fileName + ' size ' + bytesToSize(incomingFileInfo.file.fileSize),
                 imageUrl: e.target.result,
                 imageAlt: 'mirotalk-file-img-download',
+                customClass: { image: 'swal-file-preview-image' },
                 showCancelButton: true,
                 confirmButtonText: `Save`,
                 cancelButtonText: 'Cancel',

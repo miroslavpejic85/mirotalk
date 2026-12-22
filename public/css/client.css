@@ -7745,6 +7745,14 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     border-radius: 12px !important;
 }
 
+.swal2-image.swal-file-preview-image {
+    width: auto;
+    max-width: 100%;
+    max-height: 55vh;
+    max-height: 55dvh;
+    object-fit: contain;
+}
+
 .mirotalk-hidden-file-input {
     display: none !important;
 }
