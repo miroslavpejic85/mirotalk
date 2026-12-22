@@ -4,7 +4,9 @@
 
 require('should');
 
+const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { spawn } = require('child_process');
 const { io } = require('socket.io-client');
 
@@ -179,6 +181,28 @@ describe('presenter identity security', function () {
 
         payloads.slice(0, 3).forEach((payload) => payload.should.not.have.property('peer_uuid'));
         payloads[3].data.should.not.have.property('peer_uuid');
+    });
+
+    it('relays the presenter client request to mute a single participant', async () => {
+        const source = fs.readFileSync(path.join(__dirname, '..', 'public/js/client.js'), 'utf8');
+        const start = source.indexOf('async function emitPeerAction(');
+        const end = source.indexOf('/**', start);
+        const context = vm.createContext({
+            roomId: ROOM,
+            myPeerUUID: PRESENTER_UUID,
+            myPeerName: PRESENTER_NAME,
+            myPeerAvatar: '',
+            useVideo: false,
+            thereArePeerConnections: () => true,
+            sendToServer: (event, data) => presenter.emit(event, data),
+        });
+        vm.runInContext(source.slice(start, end), context);
+
+        const data = await receiveOnce(participant, 'peerAction', () =>
+            context.emitPeerAction(participant.id, 'muteAudio')
+        );
+        data.peer_action.should.equal('muteAudio');
+        data.should.not.have.property('peer_uuid');
     });
 
     it('does not move presenter status away from a connected presenter', async () => {

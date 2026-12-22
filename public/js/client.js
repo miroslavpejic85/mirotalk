@@ -20574,6 +20574,7 @@ async function emitPeerAction(peer_id, peerAction, extras = {}) {
     sendToServer('peerAction', {
         room_id: roomId,
         peer_id: peer_id,
+        peer_uuid: myPeerUUID,
         peer_avatar: myPeerAvatar,
         peer_use_video: useVideo,
         peer_name: myPeerName,
