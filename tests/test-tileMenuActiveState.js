@@ -54,7 +54,7 @@ describe('video tile options menu active state', () => {
         assert.equal(pinItem.classList.contains('active'), false);
         assert.equal(mirrorItem.classList.contains('active'), false);
 
-        pin.style.color = 'lime';
+        pin.style.color = 'var(--state-on)';
         video.classList.add('mirror');
         open();
         assert.equal(pinItem.classList.contains('active'), true);

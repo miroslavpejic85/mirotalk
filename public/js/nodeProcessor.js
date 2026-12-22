@@ -31,7 +31,7 @@ class UIManager {
             isProcessing ? 'success' : 'info'
         );
 
-        this.elements.labelNoiseSuppression.style.color = noiseSuppressionEnabled ? 'lime' : 'white';
+        this.elements.labelNoiseSuppression.style.color = noiseSuppressionEnabled ? 'var(--state-on)' : 'white';
     }
 }
 

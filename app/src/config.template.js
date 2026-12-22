@@ -729,6 +729,8 @@ module.exports = {
      * Admins can override individual themes or add new ones.
      * The client merges these with built-in defaults, so you
      * only need to specify the properties you want to change.
+     * Panels and menus use flat colors derived from --select-bg.
+     * Override --surface-bg and --menu-bg to customize them.
      * Dialog actions use --room-switch-accent / --dd-color and --select-bg.
      * Override --swal-confirm-bg and --swal-neutral-bg to customize them.
      * Button text contrast is selected automatically; destructive actions stay red.

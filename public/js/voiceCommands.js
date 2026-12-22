@@ -945,7 +945,7 @@ function setVoiceCommandsButtonState(active) {
     if (!voiceCommandsBtn || !voiceCommandsIcon) return;
     voiceCommandsIcon.classList.toggle('fa-microphone', active);
     voiceCommandsIcon.classList.toggle('fa-microphone-slash', !active);
-    setColor(voiceCommandsIcon, active ? 'lime' : '');
+    setColor(voiceCommandsIcon, active ? 'var(--state-on)' : '');
     voiceCommandsBtn.setAttribute('aria-pressed', String(active));
 }
 

@@ -43,9 +43,9 @@
 
     /* dark theme fallback (default) */
     --body-bg: radial-gradient(#2a2a2e, #121214);
-    --msger-bg: radial-gradient(#2a2a2e, #121214);
-    --msger-private-bg: radial-gradient(#2a2a2e, #121214);
-    --wb-bg: radial-gradient(#2a2a2e, #121214);
+    --msger-bg: var(--surface-bg);
+    --msger-private-bg: var(--surface-bg);
+    --wb-bg: var(--surface-bg);
     --navbar-bg: rgba(18, 18, 20, 0.85);
     --elem-border-color: 1px solid rgba(255, 255, 255, 0.08);
     --select-bg: #333338;
@@ -59,9 +59,18 @@
     --btns-bg-color: rgba(18, 18, 20, 0.75);
     --dd-color: #e8e8ec;
     --toggle-off-bg: #000000;
-    --toggle-on-bg: green;
+    --toggle-on-bg: #315bd6;
     --toggle-off-ink: #ffffff;
     --toggle-on-ink: #ffffff;
+
+    /* flat surfaces, derived from the theme (a theme can override the first two) */
+    --surface-bg: color-mix(in srgb, var(--select-bg) 60%, #000);
+    --menu-bg: color-mix(in srgb, var(--select-bg) 80%, #000);
+    --control-bg: rgba(255, 255, 255, 0.06);
+    --control-hover-bg: rgba(255, 255, 255, 0.12);
+
+    /* something is on (pin, focus, voice commands...); red is for leave, muted and recording */
+    --state-on: #8aa9ff;
 
     /* volume detected */
     --volume-up: 0px 8px 16px 0px rgb(249, 253, 0);
@@ -1159,7 +1168,7 @@ body {
     z-index: -1;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: inherit;
-    background: color-mix(in srgb, var(--btns-bg-color) 35%, transparent);
+    background: color-mix(in srgb, var(--surface-bg) 85%, transparent);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -1183,7 +1192,7 @@ body {
     padding: 5px 9px;
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 6px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     box-shadow: var(--box-shadow);
     color: #fff;
     font-size: 12px;
@@ -1215,7 +1224,7 @@ body {
     min-width: 200px;
     z-index: 9999;
     overflow: hidden;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: var(--border);
     border-radius: 12px;
     box-shadow: var(--box-shadow);
@@ -1299,7 +1308,7 @@ body {
     padding: 8px 6px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 12px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     box-shadow: var(--box-shadow);
 }
 
@@ -1424,8 +1433,22 @@ body {
     border-radius: 0;
     border-top-right-radius: 10px;
     border-bottom-right-radius: 10px;
-    border-left: var(--border) !important;
     margin: 0;
+}
+
+/* One shape behind both halves as soon as either has a background: muted, active, menu open or hovered */
+#bottomButtons
+    .split-btn:has(
+        > :is(.fa-microphone-slash, .fa-video-slash, .is-active),
+        .device-dropdown-toggle[aria-expanded='true']
+    ) {
+    background: var(--control-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #bottomButtons .split-btn:hover {
+        background: var(--control-bg);
+    }
 }
 
 /* Keep the group visually together when hovering. */
@@ -1439,7 +1462,7 @@ body {
     padding: 10px;
     font-size: 1.6rem;
     color: var(--btn-bar-bg-color);
-    background: var(--btns-bg-color);
+    background: transparent;
     border: none !important;
     border-radius: 10px;
     transition:
@@ -1486,7 +1509,6 @@ body {
 #bottomButtons #leaveRoomBtn:hover,
 #bottomButtons #exitDropdown:has(> #exitMenu:not(.hidden)) > #leaveRoomBtn {
     background: color-mix(in srgb, var(--ds-danger, #e74c3c) 82%, #000);
-    box-shadow: 0 8px 20px color-mix(in srgb, var(--ds-danger, #e74c3c) 30%, transparent);
 }
 
 /* Quick device picker (Start Audio/Video) */
@@ -1548,7 +1570,7 @@ body {
     overflow-y: auto;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 12px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
     backdrop-filter: blur(12px);
 }
@@ -1734,7 +1756,7 @@ body {
 #bottomButtons #audioMenu .device-menu-action-btn,
 #bottomButtons #videoMenu .device-menu-action-btn,
 #bottomButtons #settingsExtraMenu .device-menu-action-btn {
-    background: var(--body-bg);
+    background: transparent;
     border: 1px solid var(--border-color);
     color: #fff;
     font-weight: 500;
@@ -1745,7 +1767,7 @@ body {
 #bottomButtons #audioMenu .device-menu-action-btn:hover,
 #bottomButtons #videoMenu .device-menu-action-btn:hover,
 #bottomButtons #settingsExtraMenu .device-menu-action-btn:hover {
-    background: var(--btns-bg-color) !important;
+    background: var(--control-hover-bg) !important;
     border-color: var(--btns-color);
     transform: translateY(-1px) !important;
 }
@@ -1869,7 +1891,7 @@ body {
     min-width: 0;
     height: 5px;
     accent-color: #3498db;
-    background-color: var(--body-bg);
+    background-color: var(--control-bg);
     border-radius: 10px;
     cursor: pointer;
 }
@@ -1892,8 +1914,7 @@ body {
 }
 
 #bottomButtons button:hover {
-    background: var(--body-bg);
-    background: color-mix(in srgb, var(--btns-bg-color) 88%, var(--btn-bar-bg-color));
+    background: var(--control-hover-bg);
     transform: none;
 }
 
@@ -1904,7 +1925,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
     #bottomButtons .device-dropdown-toggle:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--btns-bg-color) 75%, var(--btn-bar-bg-color));
+        background: var(--control-hover-bg);
     }
 }
 
@@ -2434,11 +2455,11 @@ body {
     border: none;
     border-radius: 12px;
     color: #fff;
-    background: var(--body-bg);
+    background: transparent;
 }
 
 #msgerSidebarCloseBtn:hover {
-    background: var(--right-msg-bg);
+    background: var(--control-hover-bg);
 }
 
 .msger-main {
@@ -2503,7 +2524,7 @@ body {
     font-size: 0.85rem;
     line-height: 1.5;
     color: rgba(214, 234, 238, 0.5);
-    background: var(--body-bg);
+    background: var(--control-bg);
 }
 
 .msger-sidebar-empty-icon {
@@ -2527,18 +2548,16 @@ body {
     min-width: 0;
     padding: 14px;
     border: none;
-    border: var(--border);
+    border: 1px solid transparent;
     border-radius: 18px;
-    background: var(--body-bg);
+    background: transparent;
     color: #edf5f6;
     text-align: left;
 }
 
 .msger-chat-item.active,
 .msger-chat-item:hover {
-    background: linear-gradient(135deg, var(--right-msg-bg), rgba(255, 255, 255, 0.08));
-    border-color: var(--right-msg-bg);
-    transform: translateY(-1px);
+    background: var(--control-hover-bg);
 }
 
 .msger-chat-item-icon,
@@ -2668,7 +2687,6 @@ body {
     font-size: 0.72rem;
     font-weight: 700;
     line-height: 1;
-    box-shadow: 0 8px 18px rgba(255, 95, 87, 0.28);
     flex-shrink: 0;
 }
 
@@ -2810,7 +2828,7 @@ body {
     gap: 16px;
     padding: 18px 22px;
     border-bottom: var(--border);
-    background: var(--body-bg);
+    background: transparent;
 }
 
 .msger-conversation-meta {
@@ -2832,7 +2850,7 @@ body {
     justify-content: space-between;
     gap: 12px;
     padding: 18px 22px;
-    background: linear-gradient(135deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.3));
+    background: transparent;
     color: #fff;
     cursor: move;
     font-weight: 600;
@@ -2880,7 +2898,7 @@ body {
     border: none;
     font-size: 1rem;
     line-height: 1;
-    background: var(--body-bg);
+    background: transparent;
     color: #fff;
     border-radius: 12px;
     transition: all 0.25s ease;
@@ -3030,17 +3048,15 @@ body {
 /* left side */
 
 .left-msg .msg-bubble {
-    background: linear-gradient(135deg, var(--left-msg-bg), rgba(0, 0, 0, 0.25));
+    background: var(--left-msg-bg);
     border-bottom-left-radius: 8px;
     color: #fff;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
 }
 
 .left-msg .private-msg-bubble {
-    background: linear-gradient(135deg, var(--private-msg-bg), rgba(0, 0, 0, 0.25));
+    background: var(--private-msg-bg);
     border-bottom-left-radius: 8px;
     color: #fff;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
 }
 
 .left-msg .msg-img {
@@ -3054,17 +3070,15 @@ body {
 }
 
 .right-msg .msg-bubble {
-    background: linear-gradient(135deg, var(--right-msg-bg), rgba(0, 0, 0, 0.25));
+    background: var(--right-msg-bg);
     border-bottom-right-radius: 8px;
     color: #fff;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
 }
 
 .right-msg .private-msg-bubble {
-    background: linear-gradient(135deg, var(--private-msg-bg), rgba(0, 0, 0, 0.25));
+    background: var(--private-msg-bg);
     border-bottom-right-radius: 8px;
     color: #fff;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
 }
 
 .right-msg .msg-img {
@@ -3081,7 +3095,6 @@ body {
     background-size: cover;
     border-radius: 50%;
     border: 2px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
 }
 
 .peer-img {
@@ -3089,7 +3102,6 @@ body {
     height: 42px;
     border-radius: 14px !important;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
 }
 
 .private-msg-bubble,
@@ -3182,7 +3194,7 @@ body {
     height: 30px;
     padding: 0;
     border-radius: 10px;
-    background: var(--body-bg) !important;
+    background: transparent !important;
 }
 
 .reaction-picker {
@@ -3447,7 +3459,7 @@ button {
     color: #fff;
     font-size: 15px !important;
     line-height: 1.45;
-    background: var(--body-bg);
+    background: var(--control-bg);
     border-radius: 18px;
     border: var(--border);
     scrollbar-width: thin;
@@ -3489,12 +3501,12 @@ button {
     border-radius: 12px;
     font-size: 0.96rem;
     color: #fff;
-    background: var(--body-bg);
+    background: transparent;
     transition: background 0.23s;
 }
 
 .msger-input-buttons button:hover {
-    background: var(--left-msg-bg);
+    background: var(--control-hover-bg);
 }
 
 .msger-input-buttons input {
@@ -3503,14 +3515,13 @@ button {
 
 #msgerSendBtn {
     margin-left: auto;
-    background: linear-gradient(135deg, var(--right-msg-bg), rgba(0, 0, 0, 0.2));
-    box-shadow: 0 14px 24px rgba(3, 74, 76, 0.28);
+    background: var(--control-bg);
 }
 
 .msger-composer {
     position: relative;
     padding: 16px 22px 22px;
-    background: rgba(0, 0, 0, 0.2);
+    background: transparent;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -3584,7 +3595,7 @@ button {
     top: 110%;
     width: 240px;
     min-width: 200px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
@@ -3785,7 +3796,7 @@ button {
     padding: 12px 14px;
     border: var(--border);
     border-radius: 18px;
-    background: var(--body-bg);
+    background: var(--control-bg);
     box-sizing: border-box;
     overflow: hidden;
 }
@@ -3834,8 +3845,8 @@ button {
     min-width: 0;
     padding: 12px 14px;
     border-radius: 16px;
-    border: var(--border);
-    background: var(--body-bg);
+    border: 1px solid transparent;
+    background: transparent;
     overflow: visible;
 }
 
@@ -3872,7 +3883,7 @@ button {
     height: 40px;
     padding: 0;
     border-radius: 12px;
-    background: var(--body-bg);
+    background: transparent;
 }
 
 .msger-participant-item .dropdown-menu-custom-list {
@@ -3885,7 +3896,7 @@ button {
     min-width: 220px;
     margin: 0;
     list-style: none;
-    background: var(--msger-private-bg);
+    background: var(--menu-bg);
     border: var(--border);
     border-radius: 14px;
     box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
@@ -4078,11 +4089,11 @@ button {
 #usernameEmoji {
     position: absolute;
     z-index: 9999;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: var(--border);
     border-radius: 8px;
-    --rgb-background: var(--body-bg) !important;
-    --color-border-over: var(--body-bg) !important;
+    --rgb-background: var(--menu-bg) !important;
+    --color-border-over: var(--menu-bg) !important;
     --font-family: var(--ds-font-sans);
 }
 
@@ -4093,12 +4104,12 @@ button {
     bottom: calc(100% + 12px);
     left: 22px;
     max-width: min(360px, calc(100vw - 48px));
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: var(--border);
     border-radius: 8px;
     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
-    --rgb-background: var(--body-bg) !important;
-    --color-border-over: var(--body-bg) !important;
+    --rgb-background: var(--menu-bg) !important;
+    --color-border-over: var(--menu-bg) !important;
     --font-family: var(--ds-font-sans);
 }
 
@@ -4124,7 +4135,7 @@ button {
     min-height: 220px;
     padding: 8px;
     box-sizing: border-box;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: var(--border);
     border-radius: 8px;
     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
@@ -4257,7 +4268,7 @@ button {
     max-height: min(360px, 60vh);
     padding: 8px;
     box-sizing: border-box;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: var(--border);
     border-radius: 8px;
     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
@@ -4321,7 +4332,7 @@ button {
     width: min(370px, calc(100vw - 16px));
     max-height: calc(100dvh - 16px);
     padding: 8px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
     box-shadow: var(--box-shadow);
@@ -4330,8 +4341,8 @@ button {
     transform: translate(-50%, -50%);
     box-sizing: border-box;
     overflow: hidden;
-    --rgb-background: var(--body-bg);
-    --color-border-over: var(--body-bg);
+    --rgb-background: var(--menu-bg);
+    --color-border-over: var(--menu-bg);
     --font-family: var(--ds-font-sans);
 }
 
@@ -4717,7 +4728,7 @@ button {
     gap: 14px;
     padding: 18px 20px 20px;
     color: #fff;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 18px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
@@ -4932,7 +4943,7 @@ button {
     align-items: center;
     flex-direction: column;
     padding: 10px;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     border: var(--border);
     border-radius: 10px;
     box-shadow: var(--box-shadow);
@@ -5024,7 +5035,7 @@ button {
     max-height: calc(100vh - 12px);
     max-height: calc(100dvh - 12px);
     box-sizing: border-box;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     box-shadow: var(--box-shadow);
     border: var(--border);
     border-radius: 16px;
@@ -5302,7 +5313,7 @@ button {
     width: 100%;
     box-sizing: border-box;
     border-radius: 10px;
-    background: var(--body-bg);
+    background: var(--control-bg);
     text-align: start;
     color: white;
 }
@@ -5608,7 +5619,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     color: #fff;
     width: auto !important;
     font-size: 0.9rem;
-    border: var(--border);
+    border: 1px solid transparent;
     border-radius: 10px;
     background: var(--select-bg);
     outline: none;
@@ -5617,8 +5628,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 }
 
 .buttons:hover {
-    background-color: var(--body-bg) !important;
-    transform: translateY(-3px) !important;
+    background-color: var(--control-hover-bg) !important;
 }
 
 .extra-info-container {
@@ -5800,10 +5810,10 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     padding: 10px;
     min-height: 44px;
     font-size: 0.9rem;
-    border: var(--border);
+    border: 1px solid transparent;
     border-radius: 8px;
     color: #fff;
-    background-color: transparent;
+    background-color: var(--control-bg);
     transition:
         background-color 0.2s ease,
         border-color 0.2s ease,
@@ -5834,8 +5844,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 #joinUnlockBtn:hover,
 #lobbyOnBtn:hover,
 #lobbyOffBtn:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.3);
+    background: var(--control-hover-bg);
     transform: translateY(-1px);
 }
 
@@ -5853,7 +5862,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 
 #activeRoomsBtn:hover,
 #captionEveryoneBtn:hover {
-    color: green;
+    color: var(--state-on);
     transform: translateY(-1px);
 }
 
@@ -6038,7 +6047,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 
 .settings-field {
     padding: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
     background: color-mix(in srgb, var(--select-bg) 40%, transparent);
     margin-bottom: 22px;
@@ -6170,9 +6178,8 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 /* One card per group (camera, screen sharing); the fields inside become flat rows */
 .settings-subsection {
     padding: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--select-bg) 25%, transparent);
+    background: color-mix(in srgb, var(--select-bg) 40%, transparent);
 }
 
 .settings-subsection > .settings-field {
@@ -6569,7 +6576,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 .network-graph-panel {
     margin-top: 12px;
     padding: 12px;
-    border: var(--border);
     border-radius: 12px;
     background: color-mix(in srgb, var(--select-bg) 50%, transparent);
 }
@@ -6722,17 +6728,13 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     max-width: 42%;
     flex: 0 0 auto;
     box-sizing: border-box;
-    background: var(--body-bg);
+    background: transparent;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
     border-inline-end: var(--border);
     border-radius: 12px;
-}
-
-#mySettingsNav {
-    background: var(--body-bg);
 }
 
 .settings-nav-label {
@@ -6751,7 +6753,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     margin: 0 -12px 18px;
     padding: 14px 18px 16px;
     border-bottom: var(--border);
-    background: color-mix(in srgb, var(--select-bg) 32%, transparent);
     border-top-left-radius: 12px;
     border-top-right-radius: 12px;
 }
@@ -6810,7 +6811,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
         color: #fff;
         border: none;
         border-radius: 12px;
-        background: var(--body-bg);
+        background: transparent;
         transition: all 0.25s ease;
     }
     #mySettingsNavToggleBtn:hover {
@@ -6852,7 +6853,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
         border-inline-end: var(--border);
         border-bottom: 0;
         border-radius: 10px;
-        background: var(--body-bg);
+        background: var(--surface-bg);
         transform: translateX(-105%);
         transition: transform 0.2s ease;
     }
@@ -6871,7 +6872,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
         text-align: start;
         padding: 0 12px;
         font-size: 1rem;
-        background: var(--body-bg);
     }
     .tabActions {
         flex: 1;
@@ -6946,9 +6946,9 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     text-align: start;
     color: #fff;
     font-size: 0.95rem;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    border: 1px solid transparent;
     border-radius: 8px;
-    background-color: rgba(0, 0, 0, 0.14);
+    background-color: transparent;
     outline: none;
     cursor: pointer;
     transition:
@@ -6971,8 +6971,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 
 /* Change background color of buttons on hover */
 .tab button:hover {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.24);
+    background: var(--control-bg);
 }
 
 .tab button:focus-visible {
@@ -6983,8 +6982,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 /* Create an active/current tablink class */
 .tab button.active {
     background-color: var(--tab-btn-active);
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.28);
 }
 
 /* Style the tab content */
@@ -7005,7 +7002,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 }
 
 .tabcontent button:hover {
-    background: var(--body-bg);
+    background: var(--control-hover-bg);
     transform: scale(1);
 }
 
@@ -7022,7 +7019,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     display: flex;
     align-items: center;
     width: 100%;
-    background-color: var(--body-bg);
+    background-color: var(--control-bg);
     border-radius: 8px;
 }
 
@@ -7085,7 +7082,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 }
 
 input:checked + .slider {
-    background-color: green;
+    background-color: var(--toggle-on-bg);
 }
 
 input:focus + .slider {
@@ -8193,7 +8190,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 }
 
 .swal2-timer-progress-bar-container {
-    background: var(--body-bg);
+    background: var(--control-bg);
     border-radius: 0 0 20px 20px !important;
     overflow: hidden !important;
 }
@@ -8343,7 +8340,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     padding: 22px;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 24px;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     backdrop-filter: blur(18px);
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
 }
@@ -8979,9 +8976,9 @@ hr {
 .dropdown-toggle {
     /* padding: 10px 20px; */
     color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid transparent;
     border-radius: 8px;
-    background-color: var(--body-bg);
+    background-color: transparent;
     cursor: pointer;
     transition:
         border-color 0.2s ease,
@@ -8989,8 +8986,7 @@ hr {
 }
 
 .dropdown-toggle:hover {
-    border-color: rgba(255, 255, 255, 0.25);
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--control-hover-bg);
 }
 
 /* Styles for the dropdown menu container */
@@ -9017,9 +9013,9 @@ hr {
 /* Style the button that triggers the dropdown */
 .dropdown-toggle-custom {
     color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid transparent;
     border-radius: 8px;
-    background: var(--body-bg);
+    background: transparent;
     cursor: pointer;
     transition:
         border-color 0.2s ease,
@@ -9027,8 +9023,7 @@ hr {
 }
 
 .dropdown-toggle-custom:hover {
-    border-color: rgba(255, 255, 255, 0.25);
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--control-hover-bg);
 }
 
 /* Dropdown menu */
@@ -9037,7 +9032,7 @@ hr {
     list-style: none;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     backdrop-filter: blur(12px);
 }
@@ -9157,7 +9152,7 @@ hr {
     max-width: calc(100% - 8px);
     padding: 8px;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     overflow: hidden;
 }
 
@@ -9359,12 +9354,12 @@ hr {
     color: #fff;
     border: var(--border);
     border-radius: 8px;
-    background: var(--body-bg);
+    background: var(--control-bg);
     cursor: pointer;
 }
 
 #applyAudioOptionsBtn:hover {
-    background: var(--select-bg);
+    background: var(--control-hover-bg);
     transform: scale(0.95);
     transition: all 0.3s ease-in-out;
 }
@@ -9384,13 +9379,13 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: var(--body-bg);
+    background: var(--control-hover-bg);
     border-radius: 8px;
     cursor: pointer;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background-color: var(--body-bg);
+    background-color: rgba(255, 255, 255, 0.24);
 }
 
 ::-webkit-scrollbar-track {
@@ -9441,6 +9436,15 @@ body {
 
 .orange {
     color: orange !important;
+}
+
+.state-on {
+    color: var(--state-on) !important;
+}
+
+/* Off, not muted */
+#voiceCommandsIcon.fa-microphone-slash {
+    color: inherit !important;
 }
 
 .green {

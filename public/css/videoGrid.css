@@ -117,7 +117,7 @@
     border-radius: 10px;
     overflow: hidden;
     display: inline-block;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     border: var(--elem-border-color);
     box-shadow: var(--box-shadow);
     border-radius: 10px;
@@ -178,7 +178,7 @@
     align-items: center;
     justify-content: center;
     z-index: 9;
-    background: var(--body-bg);
+    background: var(--surface-bg);
 }
 
 /*--------------------------------------------------------------
@@ -211,7 +211,7 @@
     text-decoration: none;
     border: none;
     border-radius: 10px;
-    background: var(--body-bg);
+    background: transparent;
     color: #fff;
     margin: 3px;
     flex-shrink: 0;
@@ -221,7 +221,7 @@
 }
 
 .navbar button:hover {
-    background: var(--btns-bg-color) !important;
+    background: var(--control-hover-bg) !important;
     cursor: pointer;
 }
 
@@ -313,6 +313,7 @@
 
 #__shareVideo > .navbar button {
     pointer-events: auto;
+    background: var(--navbar-bg);
 }
 
 /* Shared media maximized without the Fullscreen API (e.g. iPhone): cover the whole viewport */
@@ -392,7 +393,7 @@
 }
 
 .navbar button.video-drawing-tool-active {
-    color: lime;
+    color: var(--state-on);
 }
 
 .video-drawing-toolbar {
@@ -410,7 +411,7 @@
     padding: 4px;
     border: var(--border);
     border-radius: 8px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     box-shadow: var(--box-shadow);
     overflow: hidden;
     transform: translateX(-50%);
@@ -508,7 +509,7 @@
 .video-drawing-toolbar button.video-drawing-close {
     z-index: 1;
     flex-shrink: 0;
-    background: var(--body-bg);
+    background: transparent;
 }
 
 .video-drawing-toolbar button.video-drawing-delete:not(:disabled):hover,
@@ -1160,7 +1161,7 @@
     position: fixed;
     z-index: 9999;
     min-width: 180px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border-radius: 10px;
     border: var(--border);
     padding: 6px;
@@ -1404,7 +1405,7 @@ video[id$='___screen']::-webkit-media-controls-volume-control-container {
     margin: 0 !important;
     border-radius: 10px;
     overflow: hidden;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     border: var(--elem-border-color);
     box-shadow: var(--box-shadow);
     container-type: inline-size;

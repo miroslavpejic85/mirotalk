@@ -355,7 +355,7 @@ describe('Participant view on mobile (P2P)', () => {
             assert.equal($('b_videoWrap').style.width, '100%');
             assert.equal($('b_videoWrap').style.height, '100%');
             assert.ok($('b___video').hasAttribute('focus-mode'));
-            assert.equal($('b_focusMode').style.color, 'lime');
+            assert.equal($('b_focusMode').style.color, 'var(--state-on)');
             assert.deepEqual([...api.views], [], 'the grid view is not saved');
 
             $('b_focusMode').click();

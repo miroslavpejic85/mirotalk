@@ -305,7 +305,7 @@ function stopAllRecognition() {
 function setCaptionRecognitionUI(active) {
     elemDisplay(speechRecognitionStart, !active, 'block');
     elemDisplay(speechRecognitionStop, active, 'block');
-    setColor(speechRecognitionIcon, active ? 'lime' : 'white');
+    setColor(speechRecognitionIcon, active ? 'var(--state-on)' : 'white');
 }
 
 /**

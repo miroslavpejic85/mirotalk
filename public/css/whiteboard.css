@@ -465,7 +465,7 @@
 .wb-shortcuts-container {
     text-align: left;
     font-family: var(--ds-font-sans);
-    background: var(--body-bg);
+    background: var(--surface-bg);
     padding: 0.5rem 0.7rem;
     border-radius: 10px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
@@ -498,7 +498,7 @@
 }
 
 .wb-shortcuts-code {
-    background: var(--body-bg);
+    background: var(--control-bg);
     padding: 0.5rem 0.5rem;
     border-radius: 6px;
     white-space: pre;
@@ -526,7 +526,7 @@
 .wb-shortcuts-list {
     list-style: none;
     padding-left: 0;
-    background: var(--body-bg);
+    background: var(--control-bg);
     border-radius: 6px;
     padding: 0.3rem 0.2rem;
     filter: brightness(0.97);
@@ -551,7 +551,7 @@
 /* Sticky Note Dialog Styles */
 .sticky-note-form {
     display: flex;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     flex-direction: column;
     gap: 1.2rem;
     padding: 1.2rem;

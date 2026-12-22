@@ -767,7 +767,7 @@ const pickr = Pickr.create({
 let thisMaxRoomParticipants = 8;
 
 // misc
-let swBg = 'rgba(0, 0, 0, 0.7)'; // swAlert background color
+const swBg = 'var(--surface-bg)'; // swAlert background color, follows the theme
 let isDocumentOnFullScreen = false;
 let isToggleExtraBtnClicked = false;
 let hasTemporaryAvatar = !!(lsSettings.peer_avatar && isValidAvatarURL(lsSettings.peer_avatar));
@@ -5559,9 +5559,9 @@ function handleRemovePeer(config) {
 let themeMap = {
     dark: {
         '--body-bg': 'radial-gradient(#2a2a2e, #121214)',
-        '--msger-bg': 'radial-gradient(#2a2a2e, #121214)',
-        '--msger-private-bg': 'radial-gradient(#2a2a2e, #121214)',
-        '--wb-bg': 'radial-gradient(#2a2a2e, #121214)',
+        '--msger-bg': 'var(--surface-bg)',
+        '--msger-private-bg': 'var(--surface-bg)',
+        '--wb-bg': 'var(--surface-bg)',
         '--elem-border-color': '1px solid rgba(255, 255, 255, 0.08)',
         '--navbar-bg': 'rgba(18, 18, 20, 0.85)',
         '--select-bg': '#333338',
@@ -5576,14 +5576,14 @@ let themeMap = {
         '--dd-color': '#E8E8EC',
         '--swal-confirm-bg': '#315bd6',
         '--toggle-off-bg': '#000000',
-        '--toggle-on-bg': 'green',
+        '--toggle-on-bg': '#315bd6',
         '--toggle-on-ink': '#FFFFFF',
     },
     grey: {
         '--body-bg': 'radial-gradient(#3b3f47, #1e2028)',
-        '--msger-bg': 'radial-gradient(#3b3f47, #1e2028)',
-        '--msger-private-bg': 'radial-gradient(#3b3f47, #1e2028)',
-        '--wb-bg': 'radial-gradient(#434750, #252830)',
+        '--msger-bg': 'var(--surface-bg)',
+        '--msger-private-bg': 'var(--surface-bg)',
+        '--wb-bg': 'var(--surface-bg)',
         '--elem-border-color': '1px solid rgba(255, 255, 255, 0.08)',
         '--navbar-bg': 'rgba(30, 32, 40, 0.85)',
         '--select-bg': '#32363e',
@@ -5599,9 +5599,9 @@ let themeMap = {
     },
     green: {
         '--body-bg': 'radial-gradient(#1a3a32, #0d1f1a)',
-        '--msger-bg': 'radial-gradient(#1a3a32, #0d1f1a)',
-        '--msger-private-bg': 'radial-gradient(#1a3a32, #0d1f1a)',
-        '--wb-bg': 'radial-gradient(#1a3a32, #0d1f1a)',
+        '--msger-bg': 'var(--surface-bg)',
+        '--msger-private-bg': 'var(--surface-bg)',
+        '--wb-bg': 'var(--surface-bg)',
         '--elem-border-color': '1px solid rgba(72, 199, 154, 0.15)',
         '--navbar-bg': 'rgba(13, 31, 26, 0.88)',
         '--select-bg': '#17332b',
@@ -5617,9 +5617,9 @@ let themeMap = {
     },
     blue: {
         '--body-bg': 'radial-gradient(#1b2a4a, #0f1729)',
-        '--msger-bg': 'radial-gradient(#1b2a4a, #0f1729)',
-        '--msger-private-bg': 'radial-gradient(#1b2a4a, #0f1729)',
-        '--wb-bg': 'radial-gradient(#1b2a4a, #0f1729)',
+        '--msger-bg': 'var(--surface-bg)',
+        '--msger-private-bg': 'var(--surface-bg)',
+        '--wb-bg': 'var(--surface-bg)',
         '--elem-border-color': '1px solid rgba(96, 165, 250, 0.15)',
         '--navbar-bg': 'rgba(15, 23, 41, 0.88)',
         '--select-bg': '#182440',
@@ -5635,9 +5635,9 @@ let themeMap = {
     },
     red: {
         '--body-bg': 'radial-gradient(#3d1520, #1c0a10)',
-        '--msger-bg': 'radial-gradient(#3d1520, #1c0a10)',
-        '--msger-private-bg': 'radial-gradient(#3d1520, #1c0a10)',
-        '--wb-bg': 'radial-gradient(#3d1520, #1c0a10)',
+        '--msger-bg': 'var(--surface-bg)',
+        '--msger-private-bg': 'var(--surface-bg)',
+        '--wb-bg': 'var(--surface-bg)',
         '--elem-border-color': '1px solid rgba(248, 113, 113, 0.15)',
         '--navbar-bg': 'rgba(28, 10, 16, 0.88)',
         '--select-bg': '#35121c',
@@ -5653,9 +5653,9 @@ let themeMap = {
     },
     purple: {
         '--body-bg': 'radial-gradient(#2a1840, #150d24)',
-        '--msger-bg': 'radial-gradient(#2a1840, #150d24)',
-        '--msger-private-bg': 'radial-gradient(#2a1840, #150d24)',
-        '--wb-bg': 'radial-gradient(#2a1840, #150d24)',
+        '--msger-bg': 'var(--surface-bg)',
+        '--msger-private-bg': 'var(--surface-bg)',
+        '--wb-bg': 'var(--surface-bg)',
         '--elem-border-color': '1px solid rgba(192, 132, 252, 0.15)',
         '--navbar-bg': 'rgba(21, 13, 36, 0.88)',
         '--select-bg': '#241538',
@@ -5671,9 +5671,9 @@ let themeMap = {
     },
     orange: {
         '--body-bg': 'radial-gradient(#3d2410, #1e1208)',
-        '--msger-bg': 'radial-gradient(#3d2410, #1e1208)',
-        '--msger-private-bg': 'radial-gradient(#3d2410, #1e1208)',
-        '--wb-bg': 'radial-gradient(#3d2410, #1e1208)',
+        '--msger-bg': 'var(--surface-bg)',
+        '--msger-private-bg': 'var(--surface-bg)',
+        '--wb-bg': 'var(--surface-bg)',
         '--elem-border-color': '1px solid rgba(251, 191, 36, 0.15)',
         '--navbar-bg': 'rgba(30, 18, 8, 0.88)',
         '--select-bg': '#352010',
@@ -5689,9 +5689,9 @@ let themeMap = {
     },
     yellow: {
         '--body-bg': 'radial-gradient(#3a3418, #1e1c0e)',
-        '--msger-bg': 'radial-gradient(#3a3418, #1e1c0e)',
-        '--msger-private-bg': 'radial-gradient(#3a3418, #1e1c0e)',
-        '--wb-bg': 'radial-gradient(#3a3418, #1e1c0e)',
+        '--msger-bg': 'var(--surface-bg)',
+        '--msger-private-bg': 'var(--surface-bg)',
+        '--wb-bg': 'var(--surface-bg)',
         '--elem-border-color': '1px solid rgba(250, 204, 21, 0.15)',
         '--navbar-bg': 'rgba(30, 28, 14, 0.88)',
         '--select-bg': '#322e15',
@@ -5712,10 +5712,11 @@ let themeMap = {
  * @param {object} vars theme CSS properties map
  */
 function applyThemeVars(vars) {
-    swBg = vars['--body-bg'];
     for (const [prop, value] of Object.entries(vars)) {
         setSP(prop, value);
     }
+    // Empty: back to the default in client.css
+    for (const prop of ['--surface-bg', '--menu-bg', '--state-on']) setSP(prop, vars[prop] || '');
     setSP('--room-switch-accent', vars['--room-switch-accent'] || vars['--dd-color'] || '#4678f9');
     setSP('--toggle-off-bg', vars['--toggle-off-bg'] || vars['--select-bg'] || '#000000');
     setSP('--toggle-on-bg', vars['--toggle-on-bg'] || vars['--dd-color'] || 'green');
@@ -5736,13 +5737,16 @@ function setCustomTheme() {
         '--msger-bg': bg,
         '--msger-private-bg': bg,
         '--wb-bg': bg,
+        '--surface-bg': color,
+        '--menu-bg': color,
+        '--state-on': '#ccd8ff', // lighter: the panels take the custom color as is
         '--elem-border-color': '0.5px solid rgb(255 255 255 / 32%)',
         '--navbar-bg': 'rgba(0, 0, 0, 0.2)',
         '--select-bg': color,
         '--tab-btn-active': color,
         '--box-shadow': '0px 8px 16px 0px rgba(0, 0, 0, 0.2)',
         '--left-msg-bg': '#252d31',
-        '--right-msg-bg': color,
+        '--right-msg-bg': `color-mix(in srgb, ${color} 70%, black)`,
         '--private-msg-bg': '#6b1226',
         '--btn-bar-bg-color': '#FFFFFF',
         '--btn-bar-color': '#000000',
@@ -8136,8 +8140,8 @@ function createResponsiveDropdownItem(sourceButton, label, tier = 'secondary') {
     proxyButton.removeAttribute('id');
     proxyButton.removeAttribute('style');
     proxyButton.addEventListener('click', () => sourceButton.click());
-    // Toggle buttons (pin, focus, PiP, privacy) mark their on state by coloring the source button lime
-    return createDropdownItem(proxyButton, label, null, null, () => sourceButton.style.color === 'lime');
+    // Toggle buttons (pin, focus, PiP, privacy) mark their on state by coloring the source button
+    return createDropdownItem(proxyButton, label, null, null, () => sourceButton.style.color === 'var(--state-on)');
 }
 
 /**
@@ -8989,7 +8993,7 @@ function handleVideoPrivacyBtn(videoId, privacyBtnId) {
 function setVideoPrivacyStatus(peerVideoId, peerPrivacyActive) {
     if (peerVideoId === 'myVideo') {
         const privacyBtn = getId('myPrivacyBtn');
-        if (privacyBtn) setColor(privacyBtn, peerPrivacyActive ? 'lime' : 'white');
+        if (privacyBtn) setColor(privacyBtn, peerPrivacyActive ? 'var(--state-on)' : 'white');
     }
     const video = getId(peerVideoId);
     if (!video) return;
@@ -9059,7 +9063,7 @@ function handleVideoPinUnpin(elemId, pnId, camId, peerId, isScreen = false) {
                 pinnedVideoPlayerId = elemId;
                 pinnedVideoPinButtonId = pnId;
                 restorePinnedVideoToGrid = restoreToGrid;
-                setColor(btnPn, 'lime');
+                setColor(btnPn, 'var(--state-on)');
             } else {
                 restoreToGrid();
                 removeVideoPinMediaContainer(peerId, true);
@@ -9561,7 +9565,7 @@ function toggleVideoFocusMode(videoWrap, videoMedia, focusBtn) {
     document.querySelectorAll('[focus-mode]').forEach((el) => el.removeAttribute('focus-mode'));
     focusedVideo = focus ? { wrap: videoWrap, media: videoMedia, btn: focusBtn } : null;
     if (focus) {
-        focusBtn.style.color = 'lime';
+        focusBtn.style.color = 'var(--state-on)';
         videoWrap.style.width = '100%';
         videoWrap.style.height = '100%';
         videoWrap.style.display = 'block';
@@ -9795,7 +9799,7 @@ function handlePictureInPicture(btnId, videoId, peerId) {
     });
     if (video) {
         video.addEventListener('enterpictureinpicture', () => {
-            if (btnPiP) setColor(btnPiP, 'lime');
+            if (btnPiP) setColor(btnPiP, 'var(--state-on)');
         });
         video.addEventListener('leavepictureinpicture', (event) => {
             console.log('Exited PiP mode');
@@ -10378,7 +10382,7 @@ function setChatRoomBtn() {
     // Markdown on-off
     msgerMarkdownBtn.addEventListener('click', (e) => {
         isChatMarkdownOn = !isChatMarkdownOn;
-        setColor(msgerMarkdownBtn, isChatMarkdownOn ? 'lime' : 'white');
+        setColor(msgerMarkdownBtn, isChatMarkdownOn ? 'var(--state-on)' : 'white');
     });
 
     // share file from chat
@@ -11327,12 +11331,12 @@ function setChatTranslateOpen(isOpen) {
 
 /**
  * Color the translate button like the other chat buttons: yellow while the picker is open (Emoji/GIF),
- * lime while a language is set (Markdown on)
+ * highlighted while a language is set (Markdown on)
  */
 function syncChatTranslateBtn() {
     if (!msgerTranslateBtn) return;
     msgerTranslateBtn.classList.toggle('active', !!chatTranslateLang);
-    setColor(msgerTranslateBtn, isChatTranslateVisible ? '#FFFF00' : chatTranslateLang ? 'lime' : '#FFFFFF');
+    setColor(msgerTranslateBtn, isChatTranslateVisible ? '#FFFF00' : chatTranslateLang ? 'var(--state-on)' : '#FFFFFF');
 }
 
 /**
@@ -16842,7 +16846,7 @@ function chatPin() {
     isChatPinned = true;
     refreshPinnedVideoLayout();
     setChatPinnedLayout(true);
-    setColor(msgerTogglePin, 'lime');
+    setColor(msgerTogglePin, 'var(--state-on)');
     resizeVideoMedia();
     if (!isMobileDevice) {
         undragElement(msgerDraggable, msgerHeader);
@@ -16999,7 +17003,7 @@ function captionPin() {
     isCaptionPinned = true;
     refreshPinnedVideoLayout();
     captionDraggable.classList.add('caption-pinned');
-    setColor(captionTogglePin, 'lime');
+    setColor(captionTogglePin, 'var(--state-on)');
     resizeVideoMedia();
     if (!isMobileDevice) undragElement(captionDraggable, captionHeader);
     captionDraggable.classList.remove('panel-slide-in');
@@ -19468,7 +19472,7 @@ function showChatEmojiPicker() {
     if (isChatGifVisible) setChatGifOpen(false);
     if (isChatTranslateVisible) setChatTranslateOpen(false);
     elemDisplay(msgerEmojiPicker, true, 'block');
-    setColor(msgerEmojiBtn, isChatEmojiLocked ? 'lime' : '#FFFF00');
+    setColor(msgerEmojiBtn, isChatEmojiLocked ? 'var(--state-on)' : '#FFFF00');
     isChatEmojiVisible = true;
 }
 
@@ -19480,12 +19484,12 @@ function hideChatEmojiPicker() {
 }
 
 /**
- * Lock the open emoji picker (lime, like Markdown on) so it stays open when the mouse leaves
+ * Lock the open emoji picker (highlighted, like Markdown on) so it stays open when the mouse leaves
  * @param {boolean} isLocked
  */
 function setChatEmojiLocked(isLocked) {
     isChatEmojiLocked = isLocked;
-    if (isChatEmojiVisible) setColor(msgerEmojiBtn, isLocked ? 'lime' : '#FFFF00');
+    if (isChatEmojiVisible) setColor(msgerEmojiBtn, isLocked ? 'var(--state-on)' : '#FFFF00');
 }
 
 /**
@@ -20026,7 +20030,7 @@ function syncKeepButtonsVisibleBtn() {
     keepButtonsVisibleBtn.setAttribute('aria-pressed', String(active));
     const icon = keepButtonsVisibleBtn.querySelector('i');
     icon.className = 'fas fa-eye';
-    setColor(icon, active ? 'red' : 'var(--btn-bar-bg-color)');
+    setColor(icon, active ? 'var(--state-on)' : 'var(--btn-bar-bg-color)');
 }
 
 /**
@@ -20045,7 +20049,7 @@ function handleHideMe(isHideMeActive) {
     if (isHideMeActive) {
         if (isVideoPinned) myVideoPinBtn.click();
         elemDisplay(myVideoWrap, false);
-        setColor(hideMeIcon, 'red');
+        setColor(hideMeIcon, 'var(--state-on)');
         hideMeIcon.className = className.hideMeOn;
         playSound('off');
     } else {
