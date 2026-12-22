@@ -3,8 +3,7 @@
 --------------------------------------------------------------*/
 
 .editor-room {
-    --editor-accent: var(--room-switch-accent, #4678f9);
-    --editor-surface: rgba(18, 18, 21, 0.88);
+    --editor-accent: var(--panel-accent);
     z-index: 13;
     position: fixed;
     top: 50%;
@@ -41,9 +40,7 @@
     gap: 10px;
     min-height: 44px;
     padding: 4px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    background: var(--editor-surface);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     cursor: move;
 }
 
@@ -122,9 +119,6 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.25);
 }
 
 /* Quill */
@@ -133,7 +127,6 @@
     flex: 0 0 auto;
     border: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    background: var(--editor-surface);
 }
 
 .editor-room .ql-container.ql-snow {
@@ -189,21 +182,21 @@
 }
 
 .editor-room .ql-snow .ql-picker-options {
-    background: #1d1d22;
+    background: var(--menu-bg);
     border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 .editor-room .ql-snow .ql-tooltip {
     z-index: 2;
     color: #fff;
-    background: #1d1d22;
+    background: var(--menu-bg);
     border-color: rgba(255, 255, 255, 0.12);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .editor-room .ql-snow .ql-tooltip input[type='text'] {
     color: #fff;
-    background: #2a2a2e;
+    background: var(--control-bg);
     border-color: rgba(255, 255, 255, 0.2);
 }
 

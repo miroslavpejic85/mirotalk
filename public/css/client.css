@@ -69,6 +69,10 @@
     --control-bg: rgba(255, 255, 255, 0.06);
     --control-hover-bg: rgba(255, 255, 255, 0.12);
 
+    /* polls, breakout rooms, editor and whiteboard: highlights and main buttons */
+    --panel-accent: var(--room-switch-accent, #4678f9);
+    --panel-action-bg: var(--swal-join-bg, #315bd6);
+
     /* something is on (pin, focus, voice commands...); red is for leave, muted and recording */
     --state-on: #8aa9ff;
 

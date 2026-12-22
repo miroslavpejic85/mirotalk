@@ -731,6 +731,8 @@ module.exports = {
      * only need to specify the properties you want to change.
      * Panels and menus use flat colors derived from --select-bg.
      * Override --surface-bg and --menu-bg to customize them.
+     * Polls, breakout rooms, editor and whiteboard highlight with --room-switch-accent / --dd-color.
+     * Override --panel-accent and --panel-action-bg (main buttons, white text) to customize them.
      * Dialog actions use --room-switch-accent / --dd-color and --select-bg.
      * Override --swal-confirm-bg and --swal-neutral-bg to customize them.
      * Button text contrast is selected automatically; destructive actions stay red.

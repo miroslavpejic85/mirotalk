@@ -3,8 +3,8 @@
 --------------------------------------------------------------*/
 
 .poll-room {
-    --poll-accent: var(--room-switch-accent, #4678f9);
-    --poll-surface: rgba(18, 18, 21, 0.88);
+    --poll-accent: var(--panel-accent);
+    --poll-surface: var(--control-bg);
     z-index: 13;
     position: fixed;
     top: 50%;
@@ -44,9 +44,7 @@
     gap: 10px;
     min-height: 44px;
     padding: 4px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    background: var(--poll-surface);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     cursor: move;
 }
 
@@ -121,11 +119,8 @@
     flex-direction: column;
     gap: 10px;
     min-height: 0;
-    padding: 10px;
+    padding: 4px;
     overflow-y: auto;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.25);
 }
 
 /* Tabs (polls / quizzes) */
@@ -134,7 +129,6 @@
     display: flex;
     gap: 4px;
     padding: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
     background: var(--poll-surface);
 }
@@ -199,7 +193,7 @@
     font-size: 0.82rem;
     color: #fff;
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border: 1px solid transparent !important;
     border-radius: 8px;
     cursor: pointer;
     transition:
@@ -211,14 +205,12 @@
     background: rgba(255, 255, 255, 0.14);
 }
 
-/* Tinted accent: readable whether the theme accent is light or dark */
 .poll-btn-primary {
-    background: color-mix(in srgb, var(--poll-accent) 24%, transparent);
-    border-color: color-mix(in srgb, var(--poll-accent) 55%, transparent) !important;
+    background: var(--panel-action-bg);
 }
 
 .poll-btn-primary:hover {
-    background: color-mix(in srgb, var(--poll-accent) 36%, transparent);
+    background: color-mix(in srgb, var(--panel-action-bg) 86%, #000);
 }
 
 .poll-btn-small {
@@ -254,7 +246,7 @@
     flex-direction: column;
     gap: 8px;
     padding: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid transparent;
     border-radius: 8px;
     background: var(--poll-surface);
 }
@@ -376,7 +368,7 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid transparent;
     border-radius: 8px;
     background: var(--poll-surface);
 }
@@ -441,8 +433,8 @@
     font-size: 0.85rem;
     color: #fff;
     text-align: left;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    background: var(--control-bg);
+    border: 1px solid transparent !important;
     border-radius: 8px;
     cursor: pointer;
     transition: border-color 0.18s ease;
@@ -463,13 +455,13 @@
 .poll-option-bar {
     position: absolute;
     inset: 0 auto 0 0;
-    background: color-mix(in srgb, var(--poll-accent) 22%, transparent);
+    background: color-mix(in srgb, var(--poll-accent) 30%, transparent);
     transition: width 0.35s ease;
     pointer-events: none;
 }
 
 .poll-option.is-selected .poll-option-bar {
-    background: color-mix(in srgb, var(--poll-accent) 38%, transparent);
+    background: color-mix(in srgb, var(--poll-accent) 42%, transparent);
 }
 
 .poll-option-check,

@@ -5584,6 +5584,7 @@ let themeMap = {
         '--btn-bar-color': '#121214',
         '--btns-bg-color': 'rgba(18, 18, 20, 0.75)',
         '--dd-color': '#E8E8EC',
+        '--panel-accent': '#8aa9ff',
         '--swal-confirm-bg': '#315bd6',
         '--toggle-off-bg': '#000000',
         '--toggle-on-bg': '#315bd6',
@@ -5606,6 +5607,8 @@ let themeMap = {
         '--btn-bar-color': '#1e2028',
         '--btns-bg-color': 'rgba(30, 32, 40, 0.75)',
         '--dd-color': '#E0E0E6',
+        '--panel-accent': '#8aa9ff',
+        '--panel-action-bg': '#315bd6',
     },
     green: {
         '--body-bg': 'radial-gradient(#1a3a32, #0d1f1a)',
@@ -5726,7 +5729,8 @@ function applyThemeVars(vars) {
         setSP(prop, value);
     }
     // Empty: back to the default in client.css
-    for (const prop of ['--surface-bg', '--menu-bg', '--state-on']) setSP(prop, vars[prop] || '');
+    for (const prop of ['--surface-bg', '--menu-bg', '--state-on', '--panel-accent', '--panel-action-bg'])
+        setSP(prop, vars[prop] || '');
     setSP('--room-switch-accent', vars['--room-switch-accent'] || vars['--dd-color'] || '#4678f9');
     setSP('--toggle-off-bg', vars['--toggle-off-bg'] || vars['--select-bg'] || '#000000');
     setSP('--toggle-on-bg', vars['--toggle-on-bg'] || vars['--dd-color'] || 'green');
