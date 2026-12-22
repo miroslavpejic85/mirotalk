@@ -44,6 +44,7 @@ const faq = document.getElementById('faq');
 const faqJsonLd = document.getElementById('faqJsonLd');
 const navAboutLink = document.getElementById('navAboutLink');
 const navFeaturesLink = document.getElementById('navFeaturesLink');
+const navPricingLink = document.getElementById('navPricingLink');
 const navFaqLink = document.getElementById('navFaqLink');
 const navSupportLink = document.getElementById('navSupportLink');
 const browsers = document.getElementById('browsers');
@@ -53,6 +54,7 @@ const poweredBy = document.getElementById('poweredBy');
 const sponsors = document.getElementById('sponsors');
 const pastSponsors = document.getElementById('pastSponsors');
 const advertisers = document.getElementById('advertisers');
+const pricing = document.getElementById('pricing');
 const supportUs = document.getElementById('supportUs');
 const footer = document.getElementById('footer');
 const navGithubLink = document.getElementById('navGithubLink');
@@ -124,7 +126,7 @@ let brand = {
     },
     about: {
         imageUrl: '../images/mirotalk-logo.gif',
-        title: 'WebRTC P2P v2.4.73',
+        title: 'WebRTC P2P v2.4.74',
         html: `
             <button 
                 id="support-button" 
@@ -329,6 +331,7 @@ function handleBrand() {
         [sponsors, brand.html?.sponsors],
         [pastSponsors, brand.html?.pastSponsors],
         [advertisers, brand.html?.advertisers],
+        [pricing, brand.html?.supportUs],
         [supportUs, brand.html?.supportUs],
         [footer, brand.html?.footer],
     ]);
@@ -339,6 +342,7 @@ function handleBrand() {
     if (navAboutLink) navAboutLink.hidden = !brand.html?.about;
     if (navFeaturesLink) navFeaturesLink.hidden = !brand.html?.features;
     if (navFaqLink) navFaqLink.hidden = !brand.html?.faq;
+    if (navPricingLink) navPricingLink.hidden = !brand.html?.supportUs;
     if (navSupportLink) navSupportLink.hidden = !brand.html?.supportUs;
     if (appSwitcher) {
         appSwitcher.hidden = !brand.html?.appSwitcher;

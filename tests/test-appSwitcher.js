@@ -232,7 +232,7 @@ describe('MiroTalk app switcher visibility config', () => {
 
     const hrefs = (el) => [...el.shadowRoot.querySelectorAll('a[data-app]')].map((link) => link.href);
 
-    it('hides the Support nav link with the Support Us section', async () => {
+    it('hides the pricing and support sections and nav links with supportUs', async () => {
         const html = fs.readFileSync(path.join(root, 'public/views/landing.html'), 'utf8');
         for (const supportUs of [true, false]) {
             const dom = new JSDOM(html, { url: 'https://p2p.mirotalk.com/', runScripts: 'outside-only' });
@@ -242,8 +242,12 @@ describe('MiroTalk app switcher visibility config', () => {
                 dom.window.eval(brandSource);
                 await new Promise((resolve) => setTimeout(resolve, 0));
                 const { document } = dom.window;
-                assert.equal(document.getElementById('navSupportLink').hidden, !supportUs);
-                assert.equal(document.getElementById('supportUs').style.display === 'none', !supportUs);
+                for (const id of ['navPricingLink', 'navSupportLink']) {
+                    assert.equal(document.getElementById(id).hidden, !supportUs);
+                }
+                for (const id of ['pricing', 'supportUs']) {
+                    assert.equal(document.getElementById(id).style.display === 'none', !supportUs);
+                }
                 assert.equal(document.getElementById('navFaqLink').hidden, false);
             } finally {
                 dom.window.close();

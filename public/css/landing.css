@@ -4404,6 +4404,152 @@ body {
 }
 
 /*--------------------------------------------------------------
+# Pricing Section
+--------------------------------------------------------------*/
+
+#pricing {
+    padding-bottom: 48px;
+}
+
+.license-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 32px;
+}
+
+.license-card {
+    display: flex;
+    flex-direction: column;
+    padding: 28px 24px;
+    border: 1px solid var(--landing-border);
+    border-radius: 12px;
+    background: var(--landing-surface);
+}
+
+.license-card-commercial {
+    border-color: rgba(227, 179, 65, 0.35);
+}
+
+.license-card-title {
+    margin: 0;
+    color: var(--landing-text);
+    font-size: 18px;
+    line-height: 1.4;
+}
+
+.license-card-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 12px 0;
+    color: var(--landing-text);
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.license-card-price span {
+    color: var(--landing-text-muted);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.license-card-scope {
+    margin: 0;
+    color: var(--landing-text-muted);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.license-card-list {
+    flex: 1;
+    margin: 20px 0 24px;
+    padding: 0;
+    color: var(--landing-text);
+    font-size: 15px;
+    line-height: 1.5;
+    list-style: none;
+}
+
+.license-card-list li {
+    position: relative;
+    margin-bottom: 8px;
+    padding-left: 24px;
+}
+
+.license-card-list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--ds-success);
+    font-weight: 700;
+}
+
+.landing-page .license-card-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid var(--landing-border);
+    border-radius: 8px;
+    background: var(--landing-surface-raised);
+    color: var(--landing-text);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.landing-page .license-card-cta:hover {
+    border-color: var(--landing-border-hover);
+    background: rgba(70, 120, 249, 0.14);
+    color: #fff;
+}
+
+.landing-page .license-card-commercial .license-card-cta {
+    border-color: #e3b341;
+    background: #e3b341;
+    color: #11151b;
+}
+
+.landing-page .license-card-commercial .license-card-cta:hover {
+    border-color: #f0c65c;
+    background: #f0c65c;
+}
+
+.landing-page .license-card-cta:focus-visible {
+    outline: 2px solid var(--landing-primary-bright);
+    outline-offset: 3px;
+}
+
+.license-note {
+    margin: 20px 0 0;
+    color: var(--landing-text-muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+.license-note a {
+    color: var(--landing-primary-bright);
+}
+
+@media (max-width: 900px) {
+    .license-grid {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+        margin-right: auto;
+        margin-left: auto;
+    }
+}
+
+/*--------------------------------------------------------------
 # Support Section
 --------------------------------------------------------------*/
 
@@ -4462,40 +4608,6 @@ body {
     gap: 24px;
     max-width: 1200px;
     margin: 0 auto;
-}
-
-.support-intents {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px;
-}
-
-.support-intent-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 42px;
-    padding: 10px 16px;
-    border: 1px solid var(--landing-border);
-    border-radius: 999px;
-    color: var(--landing-text) !important;
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    background: rgba(255, 255, 255, 0.045);
-    transition:
-        border-color 0.25s ease,
-        background-color 0.25s ease,
-        transform 0.25s ease;
-}
-
-.support-intent-btn:hover,
-.support-intent-btn:focus-visible {
-    border-color: var(--landing-border-hover);
-    background: rgba(22, 140, 255, 0.14);
-    transform: translateY(-1px);
 }
 
 .support-card {
@@ -4657,30 +4769,6 @@ body {
 .support-options-license {
     max-width: 600px;
     grid-template-columns: repeat(2, 1fr);
-}
-
-.support-card-license {
-    border-color: rgba(227, 179, 65, 0.35) !important;
-}
-
-.support-card-license:hover {
-    border-color: rgba(227, 179, 65, 0.7) !important;
-}
-
-.support-license-compare {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 16px;
-    font-size: 14px;
-    font-weight: 500;
-    color: #e3b341 !important;
-    text-decoration: none;
-}
-
-.support-license-compare:hover,
-.support-license-compare:focus-visible {
-    text-decoration: underline;
 }
 
 .support-footer {
@@ -5604,6 +5692,13 @@ a.skip-link:hover {
 .back-to-top:hover {
     background: var(--landing-primary);
     transform: translateY(-3px);
+}
+
+/* Not enough room for every link plus the app switcher */
+@media (max-width: 760px) {
+    #navSupportLink {
+        display: none;
+    }
 }
 
 @media (max-width: 640px) {

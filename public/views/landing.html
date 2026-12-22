@@ -181,6 +181,7 @@
                         <nav class="landing-nav" aria-label="Primary">
                             <a id="navAboutLink" class="landing-nav-link" href="#about">About</a>
                             <a id="navFeaturesLink" class="landing-nav-link" href="#features">Features</a>
+                            <a id="navPricingLink" class="landing-nav-link" href="#pricing">Pricing</a>
                             <a id="navFaqLink" class="landing-nav-link" href="#faq">FAQ</a>
                             <a id="navSupportLink" class="landing-nav-link" href="#supportUs">Support</a>
                             <mirotalk-app-switcher id="appSwitcher" active-app="p2p" hidden></mirotalk-app-switcher>
@@ -759,6 +760,95 @@
                     </div>
                 </section>
 
+                <section id="pricing" class="section mt-48">
+                    <div class="container">
+                        <div class="tac">
+                            <h2 class="section-title mt-0">Free and open source, or a one-time license</h2>
+                            <p class="section-paragraph">
+                                Use MiroTalk P2P for free under AGPLv3, or keep your source code private with a
+                                commercial license. Pay once, no subscription.
+                            </p>
+                        </div>
+                        <div class="license-grid">
+                            <article class="license-card reveal-from-bottom" data-reveal-delay="150">
+                                <h3 class="license-card-title">AGPLv3</h3>
+                                <p class="license-card-price">Free <span>open source</span></p>
+                                <p class="license-card-scope">For projects that keep their source code open.</p>
+                                <ul class="license-card-list">
+                                    <li>Full source code</li>
+                                    <li>Modify and self-host</li>
+                                    <li>Share your changes under AGPLv3</li>
+                                    <li>Community support</li>
+                                </ul>
+                                <a
+                                    class="license-card-cta"
+                                    href="https://github.com/miroslavpejic85/mirotalk"
+                                    target="_blank"
+                                    rel="noopener"
+                                    data-umami-event="OpenSourceLicense"
+                                    >Get the source code</a
+                                >
+                            </article>
+                            <article
+                                class="license-card license-card-commercial reveal-from-bottom"
+                                data-reveal-delay="200"
+                            >
+                                <h3 class="license-card-title">Regular License</h3>
+                                <p class="license-card-price">$79 <span>one-time, per end product</span></p>
+                                <p class="license-card-scope">
+                                    For one closed-source product where end users are not charged.
+                                </p>
+                                <ul class="license-card-list">
+                                    <li>Private source code</li>
+                                    <li>Rebrand with your name and logo</li>
+                                    <li>6 months of direct support</li>
+                                    <li>Free lifetime updates</li>
+                                </ul>
+                                <a
+                                    class="license-card-cta"
+                                    href="https://docs.mirotalk.com/sites/p2p/"
+                                    target="_blank"
+                                    rel="noopener"
+                                    data-umami-event="RegularLicenseSupport"
+                                    >Get Regular License</a
+                                >
+                            </article>
+                            <article
+                                class="license-card license-card-commercial reveal-from-bottom"
+                                data-reveal-delay="250"
+                            >
+                                <h3 class="license-card-title">Extended License</h3>
+                                <p class="license-card-price">$499 <span>one-time, per end product</span></p>
+                                <p class="license-card-scope">
+                                    For one closed-source product where end users can be charged.
+                                </p>
+                                <ul class="license-card-list">
+                                    <li>Everything in Regular</li>
+                                    <li>Charge end users for access</li>
+                                </ul>
+                                <a
+                                    class="license-card-cta"
+                                    href="https://docs.mirotalk.com/sites/p2p/"
+                                    target="_blank"
+                                    rel="noopener"
+                                    data-umami-event="ExtendedLicenseSupport"
+                                    >Get Extended License</a
+                                >
+                            </article>
+                        </div>
+                        <p class="license-note">
+                            Prices in USD. The current price is shown at checkout.
+                            <a
+                                href="https://docs.mirotalk.com/license/"
+                                target="_blank"
+                                rel="noopener"
+                                data-umami-event="CompareLicenses"
+                                >Compare licenses &amp; prices</a
+                            >
+                        </p>
+                    </div>
+                </section>
+
                 <section id="teams" class="team section center-content">
                     <div class="container">
                         <div class="team-inner section-inner has-top-divider">
@@ -1188,89 +1278,15 @@
                                 </div>
                                 <h2 class="section-title mt-0">Support MiroTalk P2P</h2>
                                 <p class="section-paragraph mt-16">
-                                    MiroTalk P2P is free under AGPLv3 for open-source use. If you need private source
-                                    code, rebranding, or commercial distribution, choose a license. If not, donations
-                                    and sponsorships help fund maintenance and new features.
+                                    MiroTalk P2P is free under AGPLv3 for open-source use. Donations and sponsorships
+                                    help fund maintenance and new features. Need private source code or rebranding? See
+                                    the <a href="#pricing">commercial licenses</a>.
                                 </p>
-                                <div class="support-intents mt-24" role="navigation" aria-label="Support options">
-                                    <a href="#supportCommercial" class="support-intent-btn smooth-scroll">
-                                        <i class="fas fa-certificate" aria-hidden="true"></i>
-                                        I need a commercial license
-                                    </a>
-                                    <a href="#supportDonation" class="support-intent-btn smooth-scroll">
-                                        <i class="fas fa-heart" aria-hidden="true"></i>
-                                        I want to donate
-                                    </a>
-                                </div>
-
-                                <!-- Commercial License Options -->
-                                <div id="supportCommercial" class="support-group mt-32">
-                                    <span class="support-group-label">Using it in a closed-source product?</span>
-                                    <p class="support-group-note">Choose your license first, then compare plans.</p>
-                                    <div class="support-options support-options-license mt-16">
-                                        <!-- Regular License -->
-                                        <a
-                                            href="https://docs.mirotalk.com/sites/p2p/"
-                                            target="_blank"
-                                            rel="noopener"
-                                            class="support-card support-card-license reveal-from-bottom"
-                                            data-reveal-delay="150"
-                                            data-umami-event="RegularLicenseSupport"
-                                        >
-                                            <div class="support-card-icon">
-                                                <i
-                                                    class="fas fa-certificate"
-                                                    style="color: #e3b341; font-size: 28px"
-                                                    aria-hidden="true"
-                                                ></i>
-                                            </div>
-                                            <h5 class="support-card-title-small">Regular License</h5>
-                                            <p class="support-card-description-small">
-                                                One closed-source end product with private source code and rebranding.
-                                                End users are not charged.
-                                            </p>
-                                        </a>
-
-                                        <!-- Extended License -->
-                                        <a
-                                            href="https://docs.mirotalk.com/sites/p2p/"
-                                            target="_blank"
-                                            rel="noopener"
-                                            class="support-card support-card-license reveal-from-bottom"
-                                            data-reveal-delay="200"
-                                            data-umami-event="ExtendedLicenseSupport"
-                                        >
-                                            <div class="support-card-icon">
-                                                <i
-                                                    class="fas fa-crown"
-                                                    style="color: #e3b341; font-size: 26px"
-                                                    aria-hidden="true"
-                                                ></i>
-                                            </div>
-                                            <h5 class="support-card-title-small">Extended License</h5>
-                                            <p class="support-card-description-small">
-                                                Includes Regular rights, plus permission to charge end users for access.
-                                            </p>
-                                        </a>
-                                    </div>
-                                    <a
-                                        href="https://docs.mirotalk.com/license/"
-                                        target="_blank"
-                                        rel="noopener"
-                                        class="support-license-compare"
-                                        data-umami-event="CompareLicenses"
-                                    >
-                                        Compare licenses &amp; prices
-                                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
-                                    </a>
-                                </div>
 
                                 <!-- Donation Options -->
                                 <div id="supportDonation" class="support-group mt-32">
-                                    <span class="support-group-label">Or support the project with a donation</span>
-                                    <p class="support-group-note">
-                                        Prefer to stay AGPL? You can donate securely via PayPal or GitHub.
-                                    </p>
+                                    <span class="support-group-label">Support the project with a donation</span>
+                                    <p class="support-group-note">Donate securely via PayPal or GitHub.</p>
                                     <div class="support-options support-options-license mt-16">
                                         <!-- PayPal -->
                                         <a
