@@ -10044,6 +10044,45 @@ body {
     opacity: 0.8;
 }
 
+/*--------------------------------------------------------------
+# Phones: chat, captions and settings fill the screen, like polls, breakout rooms and the editor
+--------------------------------------------------------------*/
+
+@media screen and (max-width: 768px) {
+    .msger-draggable,
+    .caption-draggable,
+    #mySettings {
+        top: 0 !important;
+        left: 0 !important;
+        transform: none !important;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        height: 100%;
+        min-height: 0;
+        max-height: none;
+        border: none;
+        border-radius: 0;
+    }
+
+    .msger,
+    .msger-header,
+    .msger-private-header,
+    .caption,
+    .caption-header {
+        border-radius: 0;
+    }
+
+    #mySettings {
+        position: fixed;
+        margin: 0;
+    }
+
+    .mySettingsMain {
+        height: calc(100% - 52px); /* below the header */
+    }
+}
+
 /*
 z-index
 6 theme custom picker

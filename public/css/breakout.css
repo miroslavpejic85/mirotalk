@@ -2,8 +2,11 @@
 # Breakout rooms (panel layout reuses the poll styles)
 --------------------------------------------------------------*/
 
-.breakout-room {
-    width: min(500px, 92vw);
+/* On phones it fills the screen like the polls */
+@media screen and (min-width: 769px) {
+    .breakout-room {
+        width: min(500px, 92vw);
+    }
 }
 
 .breakout-room .hidden,
