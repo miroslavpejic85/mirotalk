@@ -49,7 +49,7 @@
             <div class="cr-intro">
                 <p class="cr-eyebrow">Room setup</p>
                 <h1 class="cr-title">Make the room yours</h1>
-                <p class="cr-lead">Choose how you enter, what starts enabled, and share one ready-to-use link.</p>
+                <p class="cr-lead">Choose how you enter, what starts enabled, and share a clean invite link.</p>
             </div>
 
             <form id="customizeRoomForm" class="cr-layout" autocomplete="off">
@@ -267,26 +267,40 @@
 
                 <aside class="cr-summary" aria-labelledby="cr-summary-heading">
                     <div class="cr-summary-status"><span></span> Ready when you are</div>
-                    <h2 id="cr-summary-heading">Your room link</h2>
-                    <p>Updates as you change the settings.</p>
-                    <label class="cr-sr-only" for="crPreviewUrl">Join link</label>
+                    <h2 id="cr-summary-heading">Invite link</h2>
+                    <p>Your name and access token are not included.</p>
+                    <label class="cr-sr-only" for="crPreviewUrl">Invite link</label>
                     <input id="crPreviewUrl" class="cr-input cr-preview" type="text" readonly />
                     <div class="cr-actions" aria-label="Link actions">
-                        <button id="crCopy" class="cr-copy" type="button" aria-label="Copy join link">
+                        <button id="crCopy" class="cr-copy" type="button" aria-label="Copy invite link">
                             <span aria-hidden="true">Copy</span>
                         </button>
-                        <button id="crShare" class="cr-copy cr-share" type="button" aria-label="Share join link" hidden>
+                        <button id="crShare" class="cr-copy cr-share" type="button" aria-label="Share room link" hidden>
                             Share
                         </button>
                     </div>
                     <div id="crQrWrap" class="cr-qr-wrap" hidden>
-                        <div id="crQr" class="cr-qr" role="img" aria-label="Join link QR code"></div>
-                        <p class="cr-hint cr-qr-hint">Scan to open on another device.</p>
+                        <div id="crQr" class="cr-qr" role="img" aria-label="QR code for the meeting link"></div>
+                        <p class="cr-hint cr-qr-hint">Scan with your phone to join</p>
                     </div>
                     <p id="crStatus" class="cr-status" role="status" aria-live="polite"></p>
                     <p id="crError" class="cr-error" role="alert" hidden></p>
                     <button class="cr-submit" type="submit">Join room <span aria-hidden="true">→</span></button>
-                    <p class="cr-privacy">Your settings are encoded in the link and are not saved here.</p>
+                    <div class="cr-personal">
+                        <button
+                            id="crCopyPersonal"
+                            class="cr-copy"
+                            type="button"
+                            aria-describedby="crPersonalHint"
+                            disabled
+                        >
+                            Copy my personal link
+                        </button>
+                        <p id="crPersonalHint" class="cr-hint">
+                            Only for you: it contains all your settings, including name and access token.
+                        </p>
+                    </div>
+                    <p class="cr-privacy">Your settings apply when you join and are not saved here.</p>
                 </aside>
             </form>
         </main>

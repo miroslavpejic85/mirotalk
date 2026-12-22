@@ -161,6 +161,18 @@
                 <canvas id="qrRoom" role="img" aria-label="QR code for the meeting link"></canvas>
                 <figcaption>Scan with your phone to join</figcaption>
             </figure>
+            <div id="shareCardPassword" class="share-card-password" hidden>
+                <span>This room has a password. Send it separately.</span>
+                <button
+                    id="shareCardCopyPassword"
+                    class="share-card-icon-btn"
+                    type="button"
+                    aria-label="Copy password"
+                    title="Copy password"
+                >
+                    <i class="fas fa-key" aria-hidden="true"></i>
+                </button>
+            </div>
             <div class="share-card-actions">
                 <button id="shareCardEmailInvite" class="share-card-action" type="button">
                     <i class="fas fa-calendar-days" aria-hidden="true"></i>
@@ -3376,6 +3388,13 @@ Note</textarea>
                         class="invite-people-note invite-people-when notranslate"
                         aria-live="polite"
                     ></p>
+                    <label id="invitePeoplePassword" class="invite-people-password" hidden>
+                        <input id="invitePeopleIncludePassword" type="checkbox" />
+                        <span>
+                            <strong>Include password</strong>
+                            <small>Anyone who sees the invitation can join.</small>
+                        </span>
+                    </label>
                     <div class="invite-people-actions">
                         <button id="invitePeopleIcs" class="invite-people-action" type="button">
                             <i class="fas fa-download" aria-hidden="true"></i>
@@ -3388,7 +3407,24 @@ Note</textarea>
                             rel="noopener noreferrer"
                             title="Add to Google Calendar (opens in a new tab)"
                         >
-                            <i class="fab fa-google" aria-hidden="true"></i>
+                            <svg class="invite-people-brand" viewBox="0 0 48 48" aria-hidden="true">
+                                <path
+                                    fill="#EA4335"
+                                    d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+                                />
+                                <path
+                                    fill="#4285F4"
+                                    d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+                                />
+                                <path
+                                    fill="#FBBC05"
+                                    d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+                                />
+                                <path
+                                    fill="#34A853"
+                                    d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+                                />
+                            </svg>
                             <span>Google Calendar</span>
                         </a>
                         <a
@@ -3398,7 +3434,12 @@ Note</textarea>
                             rel="noopener noreferrer"
                             title="Add to Outlook Calendar (opens in a new tab)"
                         >
-                            <i class="fab fa-microsoft" aria-hidden="true"></i>
+                            <svg class="invite-people-brand" viewBox="0 0 48 48" aria-hidden="true">
+                                <rect x="16" y="8" width="28" height="32" rx="3" fill="#28A8EA" />
+                                <rect x="16" y="24" width="28" height="16" rx="3" fill="#0364B8" />
+                                <rect x="4" y="12" width="24" height="24" rx="3" fill="#0078D4" />
+                                <ellipse cx="16" cy="24" rx="6" ry="7.5" fill="none" stroke="#fff" stroke-width="3.2" />
+                            </svg>
                             <span>Outlook Calendar</span>
                         </a>
                         <button id="invitePeopleCopyInvitation" class="invite-people-action" type="button">
@@ -3504,6 +3545,8 @@ Note</textarea>
         <script defer src="../js/handGesture.js"></script>
         <script defer src="../js/roomBackground.js"></script>
         <script defer src="../js/gifSearch.js"></script>
+        <script defer src="../js/chatHistory.js"></script>
+        <script defer src="../js/waitingMessages.js"></script>
         <script defer src="../js/conferenceProfile.js"></script>
         <script defer src="../js/videoVisibility.js"></script>
         <script defer src="../js/client.js"></script>

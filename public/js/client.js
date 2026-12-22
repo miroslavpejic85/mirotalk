@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.68
+ * @version 2.4.82
  *
  */
 
@@ -796,6 +796,7 @@ let useVideo = true; // User allow for camera usage
 let isEnumerateVideoDevices = false;
 let isEnumerateAudioDevices = false;
 let mediaErrors = { audio: null, video: null }; // last getUserMedia error name per device type
+let unusableSavedDevices = { audio: false, video: false }; // saved device is present but could not be opened (busy)
 let isRetryingMedia = false;
 
 // video/audio player
@@ -947,6 +948,10 @@ let isSpeechSynthesisSupported = 'speechSynthesis' in window;
 let transcripts = []; // collect all the transcripts to save it later if you need
 let chatMessages = []; // collect chat messages to save it later if want
 let chatMessageRaw = new Map(); // msg_id -> original text of my own messages (for editing)
+let chatHistory = null; // copy of chatMessages in this tab, restored after a page reload
+let isRestoringChat = false;
+let hasOpenedChat = false;
+let waitingMessages = null; // my public messages written while alone in the room, delivered to who joins
 let chatGPTcontext = []; // keep chatGPT messages context
 
 let activeConversation = {
@@ -2152,6 +2157,7 @@ function handleServerInfo(config) {
     if (notify && peers_count == 1) showShareCardWhenReady();
     checkShareScreen();
 
+    restoreChat(config.call_id);
     checkChatOnJoin();
 }
 
@@ -2805,6 +2811,8 @@ async function whoAreYou() {
 
     initVideoSelect.onchange = async () => {
         await changeInitCamera(initVideoSelect.value);
+        // Don't remember a camera that failed to start
+        if (!useVideo) return;
         await handleLocalCameraMirror();
         videoSelect.selectedIndex = initVideoSelect.selectedIndex;
         refreshLsDevices();
@@ -2894,6 +2902,9 @@ async function loadLocalStorage() {
     const localStorageDevices = lS.getLocalStorageDevices();
     console.log('12. Get Local Storage Devices before', localStorageDevices);
     if (localStorageDevices) {
+        // Enumeration selected the device that actually opened
+        const openedMicrophone = audioInputSelect.value;
+        const openedVideo = videoSelect.value;
         //
         const initMicrophoneExist = selectOptionByValueExist(initMicrophoneSelect, localStorageDevices.audio.select);
         const initSpeakerExist = selectOptionByValueExist(initSpeakerSelect, localStorageDevices.speaker.select);
@@ -2909,9 +2920,8 @@ async function loadLocalStorage() {
         });
 
         if (!initMicrophoneExist || !audioInputExist) {
-            console.log('12.1 Audio devices seems changed, use default index 0');
-            initMicrophoneSelect.selectedIndex = 0;
-            audioInputSelect.selectedIndex = 0;
+            // Enumeration may have selected a working fallback because the default device was busy.
+            console.log('12.1 Keep enumerated microphone');
             refreshLsDevices();
         }
 
@@ -2933,10 +2943,18 @@ async function loadLocalStorage() {
         });
 
         if (!initVideoExist || !videoExist) {
-            console.log('12.3 Video devices seems changed, use default index 0');
-            initVideoSelect.selectedIndex = 0;
-            videoSelect.selectedIndex = 0;
+            console.log('12.3 Keep enumerated camera');
             refreshLsDevices();
+        }
+
+        // A saved device that is busy stays the preference (it is tried first next time), but the working one is used now
+        if (initMicrophoneExist && audioInputExist && unusableSavedDevices.audio && openedMicrophone) {
+            console.log('12.3.1 Saved microphone not usable, keep the working one', openedMicrophone);
+            selectDeviceInSelects([audioInputSelect, initMicrophoneSelect], openedMicrophone);
+        }
+        if (initVideoExist && videoExist && unusableSavedDevices.video && openedVideo) {
+            console.log('12.3.2 Saved camera not usable, keep the working one', openedVideo);
+            selectDeviceInSelects([videoSelect, initVideoSelect], openedVideo);
         }
 
         //
@@ -3865,7 +3883,8 @@ async function changeInitCamera(deviceId) {
                 await updateInitLocalVideoMediaStream(camStream);
             } catch (fallbackErr) {
                 console.error('Error accessing init video device with default constraints', fallbackErr);
-                reloadBrowser(err);
+                // The camera can become unavailable after enumeration (e.g. busy): allow joining without it or retrying
+                setInitCameraUnavailable(fallbackErr);
             }
         });
 
@@ -3903,19 +3922,34 @@ async function changeInitCamera(deviceId) {
     }
 
     /**
-     * Something going wrong
+     * Mark the camera as unavailable, the pre-join notice offers a retry
      * @param {object} err
      */
-    function reloadBrowser(err) {
+    function setInitCameraUnavailable(err) {
         console.error('[Error] changeInitCamera', err);
-        userLog('error', 'Error while swapping init camera' + err);
-        initVideoSelect.selectedIndex = 0;
-        videoSelect.selectedIndex = 0;
-        refreshLsDevices();
-        // Refresh page...
-        setTimeout(function () {
-            location.reload();
-        }, 3000);
+        useVideo = false;
+        myVideoStatus = false;
+        handleMediaError('video', err);
+        setMediaButtonsClass([
+            { element: initVideoBtn, status: false, mediaType: 'video' },
+            { element: videoBtn, status: false, mediaType: 'video' },
+        ]);
+        setTippy(initVideoBtn, 'My video is disabled', 'top');
+        setMyVideoStatus(false);
+        updateBackgroundControls();
+        elemDisplay(initVideoSelect, false);
+        const initVideoLoader = getId('initVideoLoader');
+        if (initVideoLoader) initVideoLoader.style.display = 'none';
+        // A pre-join screen share owns the preview: keep it
+        if (!isScreenStreaming) {
+            initStream = null;
+            displayElements([
+                { element: initVideo, display: false },
+                { element: initVideoMirrorBtn, display: false },
+            ]);
+            initVideoOffShow();
+        }
+        updateMediaUnavailableUI();
     }
 }
 
@@ -5911,6 +5945,19 @@ async function initEnumerateVideoDevices() {
  * @throws the error of the default device when no device could be opened
  */
 async function getUserMediaWithDeviceFallback(kind, getConstraints) {
+    // Try the saved device first; if it is missing or busy, the default and then the other devices are used
+    const type = kind === 'audioinput' ? 'audio' : 'video';
+    const savedDeviceId = lS.getLocalStorageDevices()?.[type]?.select;
+    unusableSavedDevices[type] = false;
+    if (savedDeviceId) {
+        try {
+            return await navigator.mediaDevices.getUserMedia(getConstraints(savedDeviceId));
+        } catch (err) {
+            if (['NotAllowedError', 'PermissionDeniedError', 'TypeError'].includes(err.name)) throw err;
+            unusableSavedDevices[type] = true;
+            console.warn(`Saved ${kind} unavailable [${err.name}]`);
+        }
+    }
     try {
         return await navigator.mediaDevices.getUserMedia(getConstraints());
     } catch (err) {
@@ -5924,7 +5971,9 @@ async function getUserMediaWithDeviceFallback(kind, getConstraints) {
         } catch (enumErr) {
             console.warn('Unable to enumerate devices', enumErr);
         }
-        const candidates = devices.filter((d) => d.kind === kind && d.deviceId && d.deviceId !== 'default');
+        const candidates = devices.filter(
+            (d) => d.kind === kind && d.deviceId && d.deviceId !== 'default' && d.deviceId !== savedDeviceId
+        );
         for (const device of candidates) {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia(getConstraints(device.deviceId));
@@ -10355,10 +10404,7 @@ function setChatRoomBtn() {
     // on input check 4emoji from map
     msgerInput.oninput = function () {
         if (isChatPasteTxt) return;
-        for (let i in chatInputEmoji) {
-            let regex = new RegExp(escapeSpecialChars(i), 'gim');
-            this.value = this.value.replace(regex, chatInputEmoji[i]);
-        }
+        this.value = replaceEmojiShortcuts(this.value);
         checkLineBreaks();
     };
 
@@ -14187,11 +14233,28 @@ function showShareCard() {
     const roomURL = getRoomURL();
     url.textContent = roomURL.replace(/^https?:\/\//, '');
     url.title = roomURL;
+    syncShareCardPassword();
     setShareCardQrOpen(false);
     if (card.hidden) playSound('newMessage');
     card.hidden = false;
     shareRoomBtn?.setAttribute('aria-expanded', 'true');
     positionShareCard();
+}
+
+/**
+ * The link and the invite never carry the password: when the room is locked, offer it on its own
+ */
+function syncShareCardPassword() {
+    const row = getId('shareCardPassword');
+    if (row) row.hidden = !getInvitePassword();
+}
+
+async function copyShareCardPassword() {
+    if (await copyTextToClipboard(getInvitePassword())) {
+        userLog('toast', 'Password copied to clipboard');
+    } else {
+        userLog('warning', 'Unable to copy to clipboard');
+    }
 }
 
 function hideShareCard() {
@@ -14347,6 +14410,7 @@ function initShareCard() {
     getId('shareCardClose').addEventListener('click', hideShareCard);
     getId('shareCardInvite').addEventListener('click', () => shareRoomUrl(copyRoomInvite));
     getId('shareCardCopy').addEventListener('click', copyShareCardLink);
+    getId('shareCardCopyPassword').addEventListener('click', copyShareCardPassword);
     getId('shareCardQrToggle').addEventListener('click', toggleShareCardQr);
     getId('shareCardEmailInvite').addEventListener('click', shareRoomByEmail);
     ['msgerSidebarInviteBtn', 'msgerCPInviteBtn', 'msgerEmptyInviteBtn'].forEach((id) =>
@@ -14398,14 +14462,21 @@ function makeRoomPopupQR() {
 }
 
 /**
- * Build a ready-to-paste invite message
+ * Password of the locked room
+ * @returns {string} '' when the room is unlocked or this participant doesn't know it
+ */
+function getInvitePassword() {
+    return (isRoomLocked && thisRoomPassword) || '';
+}
+
+/**
+ * Build a ready-to-paste invite message (without the room password)
  * @param {boolean} includeUrl append the room URL to the message
  * @returns {string} invite text
  */
 function getInviteText(includeUrl = true) {
     const lines = [`Join my MiroTalk P2P meeting: ${roomId}`];
     if (includeUrl) lines.push(getRoomURL());
-    if (isRoomLocked && thisRoomPassword) lines.push(`Password: ${thisRoomPassword}`);
     return lines.join('\n');
 }
 
@@ -14455,7 +14526,7 @@ async function copyRoomURL() {
 }
 
 /**
- * Copy the full invite message (room, URL and password if locked) to clipboard
+ * Copy the full invite message (room and URL) to clipboard
  */
 async function copyRoomInvite() {
     if (await copyTextToClipboard(getInviteText())) {
@@ -14508,7 +14579,7 @@ function readInviteMeeting(popup) {
         end: new Date(start.getTime() + minutes * 60 * 1000),
         timeZone,
         url: getRoomURL(),
-        password: isRoomLocked && thisRoomPassword ? thisRoomPassword : '',
+        password: field('invitePeopleIncludePassword').checked ? getInvitePassword() : '',
         hour12: isLocaleHour12(),
         productName: 'MiroTalk P2P',
     };
@@ -14529,6 +14600,7 @@ function getInvitePickerField(input) {
 
 // Summary line and calendar links follow the fields; the actions are off while the meeting time is invalid.
 function updateInvitePeople(popup) {
+    popup.querySelector('#invitePeoplePassword').hidden = !getInvitePassword();
     const meeting = readInviteMeeting(popup);
     const error = getInviteMeetingError(meeting);
     const when = popup.querySelector('#invitePeopleWhen');
@@ -14727,6 +14799,7 @@ function setupInvitePeople(popup) {
         'invitePeopleTime',
         'invitePeopleDuration',
         'invitePeopleTimeZone',
+        'invitePeopleIncludePassword',
     ].forEach((id) => {
         $(id).addEventListener('input', update);
         $(id).addEventListener('change', update);
@@ -14943,6 +15016,8 @@ async function handleVideo(e, init, force = null) {
         init
             ? await changeInitCamera(initVideoSelect.value) // Resume the video track for the init camera (camera LED on)
             : await changeLocalCamera(videoSelect.value); // Resume the video track for the local camera (camera LED on)
+        // The init camera failed to start and is now marked unavailable
+        if (!useVideo) return;
     }
 
     setMyVideoStatus(videoStatus);
@@ -16344,6 +16419,7 @@ function createChatDataChannel(peer_id) {
     chatDataChannels[peer_id].onopen = (event) => {
         console.log('chatDataChannels created', event);
         roomEditor?.onPeerChannelOpen(peer_id);
+        deliverWaitingMessages(peer_id);
         // Video views that couldn't be sent before the channel was open
         videoVisibility?.refresh();
     };
@@ -16397,6 +16473,10 @@ function showChatRoomDraggable() {
 
     syncParticipantsPanelVisibility();
     syncChatToolbarButtons();
+
+    // Restored messages can't be scrolled while the chat is hidden
+    if (!hasOpenedChat) requestAnimationFrame(() => (msgerChat.scrollTop = msgerChat.scrollHeight));
+    hasOpenedChat = true;
 
     setTippy(chatRoomBtn, 'Close the chat (C)', bottomButtonsPlacement);
     screenReaderAccessibility.announceMessage('Chat opened');
@@ -17015,7 +17095,9 @@ function cleanMessages() {
             messages.forEach((msg) => msgerChat.removeChild(msg));
             // clean chat messages
             chatMessages = [];
+            saveChatHistory();
             chatMessageRaw.clear();
+            waitingMessages?.clear();
             // clean chatGPT context
             chatGPTcontext = [];
             // show empty messages
@@ -17111,11 +17193,9 @@ function hideCaptionBox() {
 async function sendChatMessage(text) {
     const fromInput = typeof text !== 'string';
 
-    if (!thereArePeerConnections() && !isChatGPTConversationActive()) {
-        if (fromInput) {
-            cleanMessageInput();
-            isChatPasteTxt = false;
-        }
+    // Alone in the room: public messages wait for people to join, private ones have no recipient (keep the text)
+    const canWait = activeConversation.type === 'public' && waitingMessages;
+    if (!hasOpenChatDataChannel() && !isChatGPTConversationActive() && !canWait) {
         return userLog('info', "Can't send message, no participants in the room");
     }
 
@@ -17144,12 +17224,191 @@ async function sendChatMessage(text) {
         emitMsg(myPeerName, myPeerAvatar, activeConversation.peerName, msg, true, myPeerId, msgId);
         appendMessage(myPeerName, rightChatAvatar, 'right', msg, true, msgId, activeConversation.peerName, myPeerId);
         chatMessageRaw.set(msgId, rawMsg);
+    } else if (waitingMessages && !hasOpenChatDataChannel()) {
+        showWaitingMessage(waitingMessages.add(msgId, msg, rawMsg));
     } else {
         emitMsg(myPeerName, myPeerAvatar, 'toAll', msg, false, myPeerId, msgId);
         appendMessage(myPeerName, rightChatAvatar, 'right', msg, false, msgId, '', myPeerId);
         chatMessageRaw.set(msgId, rawMsg);
     }
     if (fromInput) cleanMessageInput();
+}
+
+/**
+ * Check if at least one participant can receive my chat messages right now
+ * @returns {boolean}
+ */
+function hasOpenChatDataChannel() {
+    return Object.values(chatDataChannels).some((channel) => channel.readyState === 'open');
+}
+
+/**
+ * Show my message written while alone in the room
+ * @param {object} message waiting message
+ */
+function showWaitingMessage(message) {
+    const { id, msg, raw, createdAt } = message;
+    appendMessage(myPeerName, rightChatAvatar, 'right', msg, false, id, '', myPeerId, createdAt);
+    chatMessageRaw.set(id, raw ?? msg);
+    updateWaitingMessageStatus(message);
+}
+
+/**
+ * Add (or refresh) the delivery status badge on its own line, below the author name and time
+ * @param {object} message waiting message
+ */
+function updateWaitingMessageStatus(message) {
+    const msgEl = getChatMessageElement(message.id);
+    const infoEl = msgEl?.querySelector('.msg-info');
+    if (!infoEl) return;
+    let badge = msgEl.querySelector('.msg-waiting-badge');
+    if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'msg-waiting-badge';
+        infoEl.after(badge);
+    }
+    badge.textContent = message.delivered
+        ? window.i18n?.t('Shared with everyone who joins', 'labels') || 'Shared with everyone who joins'
+        : window.i18n?.t('Waiting for people to join', 'labels') || 'Waiting for people to join';
+}
+
+/**
+ * Joined the room: show the chat again after a page reload.
+ * After a socket reconnection it is already there, but my peer id (and the call, if I was alone) changed.
+ * @param {string} callId unique id of the running call
+ */
+function restoreChat(callId) {
+    if (!waitingMessages) waitingMessages = new WaitingMessages(roomId, myPeerName);
+    if (chatHistory) {
+        chatHistory.callId = callId;
+    } else {
+        chatHistory = new ChatHistory(roomId, myPeerName, callId);
+        restoreChatHistory();
+    }
+    waitingMessages.list().forEach((message) => {
+        const msgEl = getChatMessageElement(message.id);
+        msgEl ? setChatMessageAuthor(msgEl, myPeerId) : showWaitingMessage(message);
+    });
+    saveChatHistory();
+}
+
+/**
+ * Show the messages saved before the page reload.
+ * Mine keep the previous peer id: they can no longer be edited or deleted for everyone.
+ */
+function restoreChatHistory() {
+    isRestoringChat = true;
+    try {
+        chatHistory.load().forEach(restoreChatMessage);
+    } catch (err) {
+        console.error('Failed to restore the chat', err);
+    }
+    isRestoringChat = false;
+    filterMessagesByConversation();
+    hljs.highlightAll();
+    setPeerChatAvatarImgName('right', myPeerName, myPeerAvatar);
+}
+
+/**
+ * Show a message saved before the page reload
+ * @param {object} message
+ */
+function restoreChatMessage(message) {
+    const { side, img, from, fromId, to, msg, privateMsg, msgId, ts, edited, reactions } = message;
+
+    // My message still delivered to who joins: shown with its current text
+    const waitingMessage = side === 'right' && waitingMessages.get(msgId);
+    if (waitingMessage) {
+        showWaitingMessage(waitingMessage);
+    } else {
+        setPeerChatAvatarImgName(side, from, img);
+        const avatar = side === 'left' ? leftChatAvatar : rightChatAvatar;
+        appendMessage(from, avatar, side, msg, privateMsg, msgId, to, fromId, ts);
+    }
+
+    const msgEl = getChatMessageElement(msgId);
+    if (edited) {
+        getChatMessageEntry(msgEl).edited = edited;
+        markChatMessageEdited(msgEl, new Date(edited));
+    }
+    Object.entries(reactions || {}).forEach(([emoji, peers]) =>
+        peers.forEach((peerName) => applyReactionToElement(msgEl, emoji, peerName))
+    );
+}
+
+/**
+ * Update the copy of the chat kept in this tab
+ */
+function saveChatHistory() {
+    if (chatHistory && !isRestoringChat) chatHistory.save(chatMessages);
+}
+
+/**
+ * Get the collected entry of a rendered chat message
+ * @param {HTMLElement} msgEl
+ * @returns {object|undefined}
+ */
+function getChatMessageEntry(msgEl) {
+    return chatMessages.find((m) => m.msgId === msgEl.dataset.msgId);
+}
+
+/**
+ * The author is back with a new peer id: follow it, so edit and delete for everyone keep working
+ * @param {HTMLElement} msgEl
+ * @param {string} peer_id
+ */
+function setChatMessageAuthor(msgEl, peer_id) {
+    msgEl.dataset.fromId = peer_id;
+    const entry = getChatMessageEntry(msgEl);
+    if (entry) entry.fromId = peer_id;
+    saveChatHistory();
+}
+
+/**
+ * Deliver my waiting messages to a peer who just joined (who already has them ignores the copies)
+ * @param {string} peer_id
+ */
+function deliverWaitingMessages(peer_id) {
+    const channel = chatDataChannels[peer_id];
+    if (!waitingMessages || channel?.readyState !== 'open') return;
+
+    waitingMessages.list().forEach((message) => {
+        channel.send(
+            JSON.stringify({
+                type: 'chat',
+                from: myPeerName,
+                fromAvatar: myPeerAvatar,
+                fromId: myPeerId,
+                id: myPeerId,
+                msg_id: message.id,
+                to: 'toAll',
+                msg: message.msg,
+                privateMsg: false,
+            })
+        );
+        waitingMessages.update(message.id, { delivered: true });
+        updateWaitingMessageStatus(message);
+    });
+}
+
+/**
+ * Check if an incoming public message is already in the chat, delivered again after a reload or reconnection
+ * @param {string} msgId
+ * @param {string} msg
+ * @param {string} msgFrom sender name
+ * @param {string} peer_id sender peer id (data channel owner)
+ * @returns {boolean}
+ */
+function isChatMessageAlreadyReceived(msgId, msg, msgFrom, peer_id) {
+    const msgEl = msgId ? getChatMessageElement(msgId) : null;
+    if (!msgEl) return false;
+
+    const entry = getChatMessageEntry(msgEl);
+    const isAuthorBack = !allPeers[msgEl.dataset.fromId] && entry?.from === msgFrom;
+    if (isAuthorBack) setChatMessageAuthor(msgEl, peer_id);
+
+    if (msgEl.dataset.fromId === peer_id && entry && entry.msg !== msg) applyChatMessageEdit(msgEl, msg);
+    return true;
 }
 
 /**
@@ -17175,6 +17434,8 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
 
     // private message but not for me return
     if (msgPrivate && msgTo != myPeerName) return;
+
+    if (!msgPrivate && isChatMessageAlreadyReceived(msgId, msg, msgFrom, peer_id)) return;
 
     console.log('handleDataChannelChat', dataMessage);
 
@@ -17400,6 +17661,12 @@ function applyReactionToElement(messageElement, emoji, peerName, action = 'add')
         peers.push(peerName);
     }
 
+    const entry = getChatMessageEntry(messageElement);
+    if (entry) {
+        entry.reactions = { ...entry.reactions, [emoji]: peers };
+        saveChatHistory();
+    }
+
     if (peers.length === 0) {
         if (badge) badge.remove();
         if (!reactionsContainer.querySelector('.reaction-badge')) reactionsContainer.remove();
@@ -17530,6 +17797,22 @@ function escapeSpecialChars(regex) {
 }
 
 /**
+ * Replace the emoji shortcuts, e.g. ":)" or ":D"
+ * Right after a word the ones that can be plain text are kept, e.g. "Agenda:demo" or "price:$5"
+ * @param {string} text
+ * @returns {string}
+ */
+function replaceEmojiShortcuts(text) {
+    for (const [shortcut, emoji] of Object.entries(chatInputEmoji)) {
+        const canBeText = /^[:;]?[a-z$#%&@]/i.test(shortcut);
+        text = text.replace(new RegExp(escapeSpecialChars(shortcut), 'gi'), (match, offset, str) =>
+            canBeText && /[\p{L}\p{N}]/u.test(str.charAt(offset - 1)) ? match : emoji
+        );
+    }
+    return text;
+}
+
+/**
  * Append Message to msger chat room
  * @param {string} from peer name
  * @param {string} img images url
@@ -17539,9 +17822,10 @@ function escapeSpecialChars(regex) {
  * @param {string} msgId peer id
  * @param {string} to peer name
  * @param {string} fromId author peer id (set only for messages shared with peers)
+ * @param {number} createdAt set only for messages shown again after a page reload
  */
-function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', fromId = '') {
-    const now = new Date();
+function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', fromId = '', createdAt = 0) {
+    const now = createdAt ? new Date(createdAt) : new Date();
     let time = getFormatDate(now);
 
     // sanitize all params
@@ -17572,7 +17856,12 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
         privateMsg: getPrivateMsg,
         conversationPeer: conversationPeer,
         msgId: normalizedMsgId,
+        fromId: getFromId,
+        side: getSide,
+        img: isValidAvatarURL(getImg) ? getImg : '', // the others are generated from the name
+        ts: now.getTime(),
     });
+    saveChatHistory();
 
     // check if i receive a private message
     let msgBubble = getPrivateMsg ? 'private-msg-bubble' : 'msg-bubble';
@@ -17653,19 +17942,22 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
 
     const message = getId(`message-${chatMessagesId}`);
     if (message) {
-        if (getFrom === 'ChatGPT') {
+        if (getFrom === 'ChatGPT' && !createdAt) {
             // Stream the message for ChatGPT
             streamMessage(message, getMsg, 100);
         } else {
             // Process the message for other senders
             message.innerHTML = processMessage(getMsg);
-            hljs.highlightAll();
+            if (!isRestoringChat) hljs.highlightAll();
         }
     }
 
-    msgerChat.scrollTop += 500;
-    filterMessagesByConversation();
-    refreshMessageGrouping();
+    // While restoring, the whole chat is refreshed once at the end
+    if (!isRestoringChat) {
+        msgerChat.scrollTop += 500;
+        filterMessagesByConversation();
+        refreshMessageGrouping();
+    }
     if (!isMobileDevice) {
         setTippy(getId('msg-delete-' + chatMessagesId), 'Delete', 'top');
         setTippy(getId('msg-edit-' + chatMessagesId), 'Edit', 'top');
@@ -18097,7 +18389,8 @@ function deleteMessage(id) {
     const fromId = msgEl.dataset.fromId || '';
 
     // Only the author can delete for everyone, and only messages actually shared with peers (not AI)
-    const canDeleteForEveryone = isOwnSharedChatMessage(fromId, msgId);
+    const isUndelivered = waitingMessages?.get(msgId)?.delivered === false;
+    const canDeleteForEveryone = !isUndelivered && isOwnSharedChatMessage(fromId, msgId);
 
     playSound('newMessage');
     Swal.fire({
@@ -18140,6 +18433,8 @@ function removeChatMessageElement(msgEl) {
     if (msgId) {
         chatMessages = chatMessages.filter((m) => m.msgId !== msgId);
         chatMessageRaw.delete(msgId);
+        waitingMessages?.remove(msgId);
+        saveChatHistory();
     }
     refreshMessageGrouping();
     toggleMsgerEmptyNotice();
@@ -18239,6 +18534,7 @@ function editMessage(id) {
             msg: msg,
         });
         chatMessageRaw.set(msgId, newText);
+        waitingMessages?.update(msgId, { msg, raw: newText });
         applyChatMessageEdit(msgEl, msg);
     });
 }
@@ -18260,11 +18556,11 @@ function applyChatMessageEdit(msgEl, msg) {
     const speechBtn = msgEl.querySelector('button[id^="msg-speech-"]');
     if (speechBtn) speechBtn.style.display = getChatImageOnlyUrl(textEl) ? 'none' : '';
 
-    const msgId = msgEl.dataset.msgId || '';
-    const entry = msgId ? chatMessages.find((m) => m.msgId === msgId) : null;
+    const entry = getChatMessageEntry(msgEl);
     if (entry) {
         entry.msg = getMsg;
-        entry.edited = true;
+        entry.edited = Date.now();
+        saveChatHistory();
     }
 
     markChatMessageEdited(msgEl);
@@ -18273,8 +18569,9 @@ function applyChatMessageEdit(msgEl, msg) {
 /**
  * Add (or refresh) the "edited" badge next to the message time
  * @param {HTMLElement} msgEl
+ * @param {Date} date
  */
-function markChatMessageEdited(msgEl) {
+function markChatMessageEdited(msgEl, date = new Date()) {
     const timeEl = msgEl.querySelector('.msg-info-time');
     if (!timeEl) return;
     const label = window.i18n?.t('edited', 'labels') || 'edited';
@@ -18285,7 +18582,7 @@ function markChatMessageEdited(msgEl) {
         badge.textContent = label;
         timeEl.appendChild(badge);
     }
-    badge.title = `${label} ${getFormatDate(new Date())}`;
+    badge.title = `${label} ${getFormatDate(date)}`;
 }
 
 /**
@@ -18800,7 +19097,7 @@ function checkMsg(txt) {
     const text = filterXSS(txt);
     if (text.trim().length == 0) return;
     if (isHtml(text)) return sanitizeHtml(text);
-    if (isValidHttpURL(text)) {
+    if (isValidHttpURL(text) || /^(mailto|tel):\S+$/i.test(text)) {
         if (isImageURL(text)) return getImage(text);
         //if (isVideoTypeSupported(text)) return getIframe(text);
         return getLink(text);
@@ -18848,10 +19145,12 @@ function isHtml(str) {
 
 /**
  * Check if valid URL
+ * new URL() alone also accepts plain text like "Agenda: intro" (any "word:" is a valid scheme)
  * @param {string} str to check
  * @returns boolean true/false
  */
 function isValidHttpURL(input) {
+    if (!/^https?:\/\/\S+$/i.test(input)) return false;
     try {
         new URL(input);
         return true;
@@ -19474,6 +19773,8 @@ async function updateMyPeerName() {
     myPeerNameSet.placeholder = myPeerName;
 
     window.localStorage.peer_name = myPeerName;
+    waitingMessages?.rename(myPeerName);
+    chatHistory?.rename(myPeerName, chatMessages);
 
     setPeerAvatarImgName('myVideoAvatarImage', myPeerName, myPeerAvatar);
     setPeerAvatarImgName('myProfileAvatar', myPeerName, myPeerAvatar);
@@ -21069,6 +21370,7 @@ function handleRoomStatus(config) {
             elemDisplay(lockRoomBtn, false);
             elemDisplay(unlockRoomBtn, true);
             isRoomLocked = true;
+            syncShareCardPassword();
             screenReaderAccessibility.announceMessage(`${peer_name} locked the room`);
             break;
         case 'unlock':
@@ -21076,6 +21378,7 @@ function handleRoomStatus(config) {
             elemDisplay(unlockRoomBtn, false);
             elemDisplay(lockRoomBtn, true);
             isRoomLocked = false;
+            syncShareCardPassword();
             screenReaderAccessibility.announceMessage(`${peer_name} unlocked the room`);
             break;
         case 'checkPassword':
@@ -24224,6 +24527,7 @@ function endDownload() {
                 text: incomingFileInfo.file.fileName + ' size ' + bytesToSize(incomingFileInfo.file.fileSize),
                 imageUrl: e.target.result,
                 imageAlt: 'mirotalk-file-img-download',
+                customClass: { image: 'swal-file-preview-image' },
                 showCancelButton: true,
                 confirmButtonText: `Save`,
                 cancelButtonText: 'Cancel',
@@ -25413,7 +25717,7 @@ function showAbout() {
     Swal.fire({
         background: swBg,
         position: 'center',
-        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.68',
+        title: brand.about?.title && brand.about.title.trim() !== '' ? brand.about.title : 'WebRTC P2P v2.4.70',
         imageUrl: brand.about?.imageUrl && brand.about.imageUrl.trim() !== '' ? brand.about.imageUrl : images.about,
         customClass: { image: 'img-about' },
         html: renderRoomTemplate('tpl-about-modal', {

@@ -657,7 +657,7 @@ summary:focus-visible {
 }
 
 .cr-preview {
-    height: 86px;
+    height: 48px;
     margin-top: 20px;
     padding: 12px;
     color: #c7cede;
@@ -792,6 +792,13 @@ summary:focus-visible {
     line-height: 1;
 }
 
+.cr-personal {
+    margin-top: 14px;
+    display: grid;
+    gap: 8px;
+    text-align: center;
+}
+
 .cr-privacy {
     margin-top: 14px;
     text-align: center;
@@ -827,10 +834,6 @@ summary:focus-visible {
     .cr-summary {
         position: relative;
         top: 0;
-    }
-
-    .cr-preview {
-        height: 58px;
     }
 }
 

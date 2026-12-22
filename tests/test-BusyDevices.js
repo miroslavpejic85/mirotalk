@@ -29,6 +29,7 @@ const source = [
     'enumerateAudioDevices',
     'enumerateVideoDevices',
     'stopTracks',
+    'loadLocalStorage',
 ]
     .map(extractFunction)
     .join('\n');
@@ -67,8 +68,10 @@ describe('busy or broken default media devices', () => {
     let context;
     let getUserMedia;
     let userLog;
+    let savedDevices;
 
-    function setup({ devices, getUserMediaImpl }) {
+    function setup({ devices, getUserMediaImpl, saved = null }) {
+        savedDevices = saved;
         getUserMedia = sinon.spy(getUserMediaImpl);
         userLog = sinon.spy();
         context = vm.createContext({
@@ -80,7 +83,8 @@ describe('busy or broken default media devices', () => {
             },
             document: { createElement: () => ({ value: '', innerText: '' }) },
             console: { log() {}, warn() {}, error() {} },
-            lS: { DEVICES_COUNT: { video: 0, audio: 0, speaker: 0 } },
+            lS: { DEVICES_COUNT: { video: 0, audio: 0, speaker: 0 }, getLocalStorageDevices: () => savedDevices },
+            unusableSavedDevices: { audio: false, video: false },
             videoSelect: createSelect(),
             initVideoSelect: createSelect(),
             audioInputSelect: createSelect(),
@@ -137,6 +141,111 @@ describe('busy or broken default media devices', () => {
         assert.equal(context.audioInputSelect.value, 'mic-ok');
         const tried = getUserMedia.args.map(([c]) => c.audio?.deviceId?.exact).filter(Boolean);
         assert.deepEqual(tried, ['mic-busy', 'mic-ok']);
+    });
+
+    it('keeps the fallback devices when no saved device matches', async () => {
+        setup({ devices, getUserMediaImpl: busyDefault('cam-ok', 'mic-ok') });
+        await context.initEnumerateVideoDevices();
+        await context.initEnumerateAudioDevices();
+        Object.assign(context, {
+            lS: {
+                ...context.lS,
+                getLocalStorageDevices: () => ({
+                    video: { select: 'removed' },
+                    audio: { select: 'removed' },
+                    speaker: { select: null },
+                }),
+            },
+            refreshLsDevices() {},
+            changeInitCamera: sinon.spy(),
+            handleLocalCameraMirror() {},
+            changeLocalMicrophone: sinon.spy(),
+            changeAudioDestination() {},
+            checkInitConfig() {},
+            getAudioTrack: () => null,
+            noiseProcessor: null,
+            localAudioMediaStream: null,
+        });
+        await context.loadLocalStorage();
+        assert.equal(context.videoSelect.value, 'cam-ok');
+        assert.equal(context.initVideoSelect.value, 'cam-ok');
+        assert.equal(context.audioInputSelect.value, 'mic-ok');
+        assert.equal(context.initMicrophoneSelect.value, 'mic-ok');
+        sinon.assert.calledWithExactly(context.changeInitCamera, 'cam-ok');
+        sinon.assert.calledWithExactly(context.changeLocalMicrophone, 'mic-ok');
+    });
+
+    it('uses a working device when the saved one is busy, keeping the preference', async () => {
+        const saved = { video: { select: 'cam-busy' }, audio: { select: 'mic-busy' }, speaker: { select: null } };
+        setup({ devices, getUserMediaImpl: busyDefault('cam-ok', 'mic-ok'), saved });
+        await context.initEnumerateVideoDevices();
+        await context.initEnumerateAudioDevices();
+        assert.equal(getUserMedia.firstCall.args[0].video.deviceId.exact, 'cam-busy');
+        assert.equal(context.videoSelect.value, 'cam-ok');
+        assert.equal(context.audioInputSelect.value, 'mic-ok');
+
+        const savedValues = [];
+        Object.assign(context, {
+            refreshLsDevices: () => savedValues.push([context.videoSelect.value, context.audioInputSelect.value]),
+            changeInitCamera: sinon.spy(),
+            handleLocalCameraMirror() {},
+            changeLocalMicrophone: sinon.spy(),
+            changeAudioDestination() {},
+            checkInitConfig() {},
+            getAudioTrack: () => null,
+            noiseProcessor: null,
+            localAudioMediaStream: null,
+        });
+        await context.loadLocalStorage();
+        assert.equal(context.initVideoSelect.value, 'cam-ok');
+        assert.equal(context.initMicrophoneSelect.value, 'mic-ok');
+        sinon.assert.calledWithExactly(context.changeInitCamera, 'cam-ok');
+        sinon.assert.calledWithExactly(context.changeLocalMicrophone, 'mic-ok');
+        // The busy devices stay the saved preference
+        assert.ok(savedValues.every(([video, audio]) => video === 'cam-busy' && audio === 'mic-busy'));
+    });
+
+    it('marks the camera unavailable instead of reloading when the preview cannot start', async () => {
+        setup({ devices, getUserMediaImpl: busyDefault('cam-ok', 'mic-ok') });
+        await context.initEnumerateVideoDevices();
+        vm.runInContext(extractFunction('changeInitCamera'), context);
+        context.navigator.mediaDevices.getUserMedia = async () => {
+            throw domError('NotReadableError');
+        };
+        const location = { reload: sinon.spy() };
+        Object.assign(context, {
+            location,
+            setTimeout: (fn) => fn(),
+            initStream: null,
+            localVideoMediaStream: null,
+            isScreenStreaming: false,
+            myVideoStatus: true,
+            initVideo: {},
+            initVideoBtn: {},
+            videoBtn: {},
+            initVideoMirrorBtn: {},
+            initVideoOffShow: sinon.spy(),
+            getId: () => null,
+            getVideoConstraints: () => ({}),
+            setMediaButtonsClass() {},
+            setTippy() {},
+            setMyVideoStatus: sinon.spy(),
+            updateBackgroundControls() {},
+            elemDisplay() {},
+            updateMediaUnavailableUI: sinon.spy(),
+            refreshLsDevices: sinon.spy(),
+        });
+
+        await context.changeInitCamera('cam-ok');
+
+        assert.equal(context.useVideo, false);
+        assert.equal(context.myVideoStatus, false);
+        assert.equal(context.mediaErrors.video, 'NotReadableError');
+        sinon.assert.calledWith(context.setMyVideoStatus, false);
+        sinon.assert.calledOnce(context.updateMediaUnavailableUI);
+        assert.deepEqual(context.initVideoOffShow.lastCall.args, []);
+        sinon.assert.notCalled(location.reload);
+        sinon.assert.notCalled(context.refreshLsDevices);
     });
 
     it('disables the device and warns when every device is busy', async () => {

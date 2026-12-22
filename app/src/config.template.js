@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.4.68 - Configuration File
+ * MiroTalk P2P v.2.4.82 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -612,7 +612,7 @@ module.exports = {
             sponsors: getEnvBoolean(process.env.SHOW_SPONSORS, true),
             pastSponsors: getEnvBoolean(process.env.SHOW_PAST_SPONSORS, true),
             advertisers: getEnvBoolean(process.env.SHOW_ADVERTISERS, true),
-            supportUs: getEnvBoolean(process.env.SHOW_SUPPORT_US, true),
+            supportUs: getEnvBoolean(process.env.SHOW_SUPPORT_US, true), // commercial license pricing + support us sections
             footer: getEnvBoolean(process.env.SHOW_FOOTER, true),
             version: getEnvBoolean(process.env.SHOW_VERSION, true), // show app version in landing footer
             appSwitcher: getEnvBoolean(process.env.SHOW_APP_SWITCHER), // MiroTalk apps switcher in landing nav (default hidden)

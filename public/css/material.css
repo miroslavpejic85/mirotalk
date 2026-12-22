@@ -1041,7 +1041,7 @@ body.swal2-toast-shown .swal2-container.swal2-container {
     display: none !important;
 }
 
-.swal2-popup:not(.swal2-toast) .swal2-image {
+.swal2-popup:not(.swal2-toast) .swal2-image:not(.swal-file-preview-image) {
     max-height: 72px;
     margin-bottom: 8px;
 }

@@ -224,6 +224,7 @@ describe('breakout rooms', () => {
                 };
                 socket.once('serverInfo', (info) => {
                     socket.isPresenter = info.is_presenter;
+                    socket.callId = info.call_id;
                     done('joined')();
                 });
                 for (const event of ['roomIsLocked', 'roomIsJoinLocked', 'unauthorized'])
@@ -518,6 +519,30 @@ describe('breakout rooms', () => {
             assert.equal(guest3.isPresenter, false, 'returning first does not make a presenter');
             const host3 = await follow(host2, last(host2, 'move'));
             assert.equal(host3.isPresenter, true);
+
+            // Same call for the restored chat, although the main room was empty for a while
+            assert.ok(host.callId);
+            assert.notEqual(host2.callId, host.callId);
+            assert.deepEqual([guest3.callId, host3.callId], [host.callId, host.callId]);
+        });
+
+        it('identifies the running call, a new one once everybody left', async () => {
+            const ROOM = 'call-id-room';
+            const host = await join('host', ROOM);
+            const guest = await join('guest', ROOM);
+            assert.ok(host.callId);
+            assert.equal(guest.callId, host.callId);
+
+            host.close();
+            await sleep(100);
+            const host2 = await join('host', ROOM);
+            assert.equal(host2.callId, host.callId);
+
+            [guest, host2].forEach((socket) => socket.close());
+            await sleep(100);
+            const host3 = await join('host', ROOM);
+            assert.ok(host3.callId);
+            assert.notEqual(host3.callId, host.callId);
         });
 
         it('messages a single room and calls the presenter over for help', async () => {

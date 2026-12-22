@@ -3464,7 +3464,8 @@ body {
     opacity: 0.72;
 }
 
-.msg-edited-badge {
+.msg-edited-badge,
+.msg-waiting-badge {
     display: inline-block;
     margin-left: 6px;
     padding: 0 6px;
@@ -3476,6 +3477,13 @@ body {
     background: rgba(59, 130, 246, 0.22);
     border: 1px solid rgba(59, 130, 246, 0.35);
     cursor: default;
+}
+
+.msg-waiting-badge {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 6px;
 }
 
 .msg-text {
@@ -5209,6 +5217,23 @@ em-emoji-picker {
 .share-card-qr figcaption {
     color: rgba(var(--ink-rgb), 0.7);
     font-size: 0.8rem;
+}
+
+.share-card-password {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(var(--ink-rgb), 0.7);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.share-card-password[hidden] {
+    display: none;
+}
+
+.share-card-password span {
+    flex: 1;
 }
 
 .share-card-actions {
@@ -8002,6 +8027,42 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     color: var(--ds-danger, #e74c3c);
 }
 
+.invite-people-password {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.invite-people-password[hidden] {
+    display: none;
+}
+
+.invite-people .invite-people-password input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+    padding: 0;
+    accent-color: #1d8ecd;
+    cursor: pointer;
+}
+
+.invite-people-password span {
+    display: grid;
+    gap: 2px;
+}
+
+.invite-people-password strong {
+    font-weight: 500;
+}
+
+.invite-people-password small {
+    color: rgba(var(--ink-rgb), 0.7);
+    font-size: 0.8rem;
+}
+
 .invite-people-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8034,8 +8095,14 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 
 .invite-people-action i {
     width: 16px;
-    color: rgba(var(--ink-rgb), 0.78);
+    color: #1d8ecd;
     text-align: center;
+}
+
+.invite-people-brand {
+    flex: none;
+    width: 16px;
+    height: 16px;
 }
 
 .invite-people-action:hover {
@@ -8115,6 +8182,14 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     color: var(--ink) !important;
     background-color: transparent !important;
     border-radius: 12px !important;
+}
+
+.swal2-image.swal-file-preview-image {
+    width: auto;
+    max-width: 100%;
+    max-height: 55vh;
+    max-height: 55dvh;
+    object-fit: contain;
 }
 
 .mirotalk-hidden-file-input {

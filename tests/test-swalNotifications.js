@@ -63,6 +63,9 @@ describe('SweetAlert notification UX', function () {
             document: dom.window.document,
             setTimeout,
             swBg: '#161b22',
+            waitingMessages: null,
+            saveChatHistory() {},
+            getChatMessageEntry: (msgEl) => context.chatMessages.find((m) => m.msgId === msgEl.dataset.msgId),
             playSound: sound,
             alert: sinon.spy(),
         });
@@ -520,7 +523,7 @@ describe('SweetAlert notification UX', function () {
         assert.equal(chat.querySelector('#msg-1 .msg-edited-badge').textContent, 'edited');
         assert.equal(context.chatMessageRaw.get('m-1'), 'new text');
         assert.equal(context.chatMessages[0].msg, 'new text');
-        assert.equal(context.chatMessages[0].edited, true);
+        assert.ok(context.chatMessages[0].edited);
         chat.remove();
     });
 

@@ -289,7 +289,7 @@ describe('customize room page (native translation)', () => {
         const text = (selector) => window.document.querySelector(selector).textContent.trim();
         assert.equal(text('.cr-eyebrow'), de.labels['Room setup']);
         assert.equal(text('.cr-title'), de.labels['Make the room yours']);
-        assert.equal(text('#cr-summary-heading'), de.labels['Your room link']);
+        assert.equal(text('#cr-summary-heading'), de.labels['Invite link']);
         assert.equal(window.document.getElementById('room').placeholder, de.labels['Design sync']);
 
         window.document.getElementById('customizeRoomForm').dispatchEvent(new window.Event('submit'));
