@@ -4530,6 +4530,10 @@ body {
 }
 
 .license-note {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 16px;
     margin: 20px 0 0;
     color: var(--landing-text-muted);
     font-size: 14px;
