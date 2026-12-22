@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.80
+ * @version 2.4.81
  *
  */
 
@@ -947,6 +947,9 @@ let isSpeechSynthesisSupported = 'speechSynthesis' in window;
 let transcripts = []; // collect all the transcripts to save it later if you need
 let chatMessages = []; // collect chat messages to save it later if want
 let chatMessageRaw = new Map(); // msg_id -> original text of my own messages (for editing)
+let chatHistory = null; // copy of chatMessages in this tab, restored after a page reload
+let isRestoringChat = false;
+let hasOpenedChat = false;
 let waitingMessages = null; // my public messages written while alone in the room, delivered to who joins
 let chatGPTcontext = []; // keep chatGPT messages context
 
@@ -2155,7 +2158,7 @@ function handleServerInfo(config) {
     if (notify && peers_count == 1) showShareCardWhenReady();
     checkShareScreen();
 
-    restoreWaitingMessages();
+    restoreChat(config.call_id);
     checkChatOnJoin();
 }
 
@@ -10399,10 +10402,7 @@ function setChatRoomBtn() {
     // on input check 4emoji from map
     msgerInput.oninput = function () {
         if (isChatPasteTxt) return;
-        for (let i in chatInputEmoji) {
-            let regex = new RegExp(escapeSpecialChars(i), 'gim');
-            this.value = this.value.replace(regex, chatInputEmoji[i]);
-        }
+        this.value = replaceEmojiShortcuts(this.value);
         checkLineBreaks();
     };
 
@@ -16479,6 +16479,10 @@ function showChatRoomDraggable() {
     syncParticipantsPanelVisibility();
     syncChatToolbarButtons();
 
+    // Restored messages can't be scrolled while the chat is hidden
+    if (!hasOpenedChat) requestAnimationFrame(() => (msgerChat.scrollTop = msgerChat.scrollHeight));
+    hasOpenedChat = true;
+
     setTippy(chatRoomBtn, 'Close the chat (C)', bottomButtonsPlacement);
     screenReaderAccessibility.announceMessage('Chat opened');
 }
@@ -17094,6 +17098,7 @@ function cleanMessages() {
             messages.forEach((msg) => msgerChat.removeChild(msg));
             // clean chat messages
             chatMessages = [];
+            saveChatHistory();
             chatMessageRaw.clear();
             waitingMessages?.clear();
             // clean chatGPT context
@@ -17247,29 +17252,25 @@ function hasOpenChatDataChannel() {
  * @param {object} message waiting message
  */
 function showWaitingMessage(message) {
-    appendMessage(myPeerName, rightChatAvatar, 'right', message.msg, false, message.id, '', myPeerId);
-    chatMessageRaw.set(message.id, message.raw ?? message.msg);
-
-    const timeEl = getChatMessageElement(message.id)?.querySelector('.msg-time');
-    if (timeEl) {
-        timeEl.dataset.ts = message.createdAt;
-        timeEl.textContent = getFormatDate(new Date(message.createdAt));
-    }
+    const { id, msg, raw, createdAt } = message;
+    appendMessage(myPeerName, rightChatAvatar, 'right', msg, false, id, '', myPeerId, createdAt);
+    chatMessageRaw.set(id, raw ?? msg);
     updateWaitingMessageStatus(message);
 }
 
 /**
- * Add (or refresh) the delivery status badge next to the message time
+ * Add (or refresh) the delivery status badge on its own line, below the author name and time
  * @param {object} message waiting message
  */
 function updateWaitingMessageStatus(message) {
-    const timeEl = getChatMessageElement(message.id)?.querySelector('.msg-info-time');
-    if (!timeEl) return;
-    let badge = timeEl.querySelector('.msg-waiting-badge');
+    const msgEl = getChatMessageElement(message.id);
+    const infoEl = msgEl?.querySelector('.msg-info');
+    if (!infoEl) return;
+    let badge = msgEl.querySelector('.msg-waiting-badge');
     if (!badge) {
         badge = document.createElement('span');
         badge.className = 'msg-waiting-badge';
-        timeEl.appendChild(badge);
+        infoEl.after(badge);
     }
     badge.textContent = message.delivered
         ? window.i18n?.t('Shared with everyone who joins', 'labels') || 'Shared with everyone who joins'
@@ -17277,15 +17278,95 @@ function updateWaitingMessageStatus(message) {
 }
 
 /**
- * Joined the room: show the messages still waiting after a page reload.
- * After a socket reconnection they are already there, but my peer id changed.
+ * Joined the room: show the chat again after a page reload.
+ * After a socket reconnection it is already there, but my peer id (and the call, if I was alone) changed.
+ * @param {string} callId unique id of the running call
  */
-function restoreWaitingMessages() {
+function restoreChat(callId) {
     if (!waitingMessages) waitingMessages = new WaitingMessages(roomId, myPeerName);
+    if (chatHistory) {
+        chatHistory.callId = callId;
+    } else {
+        chatHistory = new ChatHistory(roomId, myPeerName, callId);
+        restoreChatHistory();
+    }
     waitingMessages.list().forEach((message) => {
         const msgEl = getChatMessageElement(message.id);
-        msgEl ? (msgEl.dataset.fromId = myPeerId) : showWaitingMessage(message);
+        msgEl ? setChatMessageAuthor(msgEl, myPeerId) : showWaitingMessage(message);
     });
+    saveChatHistory();
+}
+
+/**
+ * Show the messages saved before the page reload.
+ * Mine keep the previous peer id: they can no longer be edited or deleted for everyone.
+ */
+function restoreChatHistory() {
+    isRestoringChat = true;
+    try {
+        chatHistory.load().forEach(restoreChatMessage);
+    } catch (err) {
+        console.error('Failed to restore the chat', err);
+    }
+    isRestoringChat = false;
+    filterMessagesByConversation();
+    hljs.highlightAll();
+    setPeerChatAvatarImgName('right', myPeerName, myPeerAvatar);
+}
+
+/**
+ * Show a message saved before the page reload
+ * @param {object} message
+ */
+function restoreChatMessage(message) {
+    const { side, img, from, fromId, to, msg, privateMsg, msgId, ts, edited, reactions } = message;
+
+    // My message still delivered to who joins: shown with its current text
+    const waitingMessage = side === 'right' && waitingMessages.get(msgId);
+    if (waitingMessage) {
+        showWaitingMessage(waitingMessage);
+    } else {
+        setPeerChatAvatarImgName(side, from, img);
+        const avatar = side === 'left' ? leftChatAvatar : rightChatAvatar;
+        appendMessage(from, avatar, side, msg, privateMsg, msgId, to, fromId, ts);
+    }
+
+    const msgEl = getChatMessageElement(msgId);
+    if (edited) {
+        getChatMessageEntry(msgEl).edited = edited;
+        markChatMessageEdited(msgEl, new Date(edited));
+    }
+    Object.entries(reactions || {}).forEach(([emoji, peers]) =>
+        peers.forEach((peerName) => applyReactionToElement(msgEl, emoji, peerName))
+    );
+}
+
+/**
+ * Update the copy of the chat kept in this tab
+ */
+function saveChatHistory() {
+    if (chatHistory && !isRestoringChat) chatHistory.save(chatMessages);
+}
+
+/**
+ * Get the collected entry of a rendered chat message
+ * @param {HTMLElement} msgEl
+ * @returns {object|undefined}
+ */
+function getChatMessageEntry(msgEl) {
+    return chatMessages.find((m) => m.msgId === msgEl.dataset.msgId);
+}
+
+/**
+ * The author is back with a new peer id: follow it, so edit and delete for everyone keep working
+ * @param {HTMLElement} msgEl
+ * @param {string} peer_id
+ */
+function setChatMessageAuthor(msgEl, peer_id) {
+    msgEl.dataset.fromId = peer_id;
+    const entry = getChatMessageEntry(msgEl);
+    if (entry) entry.fromId = peer_id;
+    saveChatHistory();
 }
 
 /**
@@ -17327,10 +17408,9 @@ function isChatMessageAlreadyReceived(msgId, msg, msgFrom, peer_id) {
     const msgEl = msgId ? getChatMessageElement(msgId) : null;
     if (!msgEl) return false;
 
-    // The author is back with a new peer id: follow it, so edit and delete for everyone keep working
-    const entry = chatMessages.find((m) => m.msgId === msgEl.dataset.msgId);
+    const entry = getChatMessageEntry(msgEl);
     const isAuthorBack = !allPeers[msgEl.dataset.fromId] && entry?.from === msgFrom;
-    if (isAuthorBack) msgEl.dataset.fromId = peer_id;
+    if (isAuthorBack) setChatMessageAuthor(msgEl, peer_id);
 
     if (msgEl.dataset.fromId === peer_id && entry && entry.msg !== msg) applyChatMessageEdit(msgEl, msg);
     return true;
@@ -17586,6 +17666,12 @@ function applyReactionToElement(messageElement, emoji, peerName, action = 'add')
         peers.push(peerName);
     }
 
+    const entry = getChatMessageEntry(messageElement);
+    if (entry) {
+        entry.reactions = { ...entry.reactions, [emoji]: peers };
+        saveChatHistory();
+    }
+
     if (peers.length === 0) {
         if (badge) badge.remove();
         if (!reactionsContainer.querySelector('.reaction-badge')) reactionsContainer.remove();
@@ -17716,6 +17802,22 @@ function escapeSpecialChars(regex) {
 }
 
 /**
+ * Replace the emoji shortcuts, e.g. ":)" or ":D"
+ * Right after a word the ones that can be plain text are kept, e.g. "Agenda:demo" or "price:$5"
+ * @param {string} text
+ * @returns {string}
+ */
+function replaceEmojiShortcuts(text) {
+    for (const [shortcut, emoji] of Object.entries(chatInputEmoji)) {
+        const canBeText = /^[:;]?[a-z$#%&@]/i.test(shortcut);
+        text = text.replace(new RegExp(escapeSpecialChars(shortcut), 'gi'), (match, offset, str) =>
+            canBeText && /[\p{L}\p{N}]/u.test(str.charAt(offset - 1)) ? match : emoji
+        );
+    }
+    return text;
+}
+
+/**
  * Append Message to msger chat room
  * @param {string} from peer name
  * @param {string} img images url
@@ -17725,9 +17827,10 @@ function escapeSpecialChars(regex) {
  * @param {string} msgId peer id
  * @param {string} to peer name
  * @param {string} fromId author peer id (set only for messages shared with peers)
+ * @param {number} createdAt set only for messages shown again after a page reload
  */
-function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', fromId = '') {
-    const now = new Date();
+function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', fromId = '', createdAt = 0) {
+    const now = createdAt ? new Date(createdAt) : new Date();
     let time = getFormatDate(now);
 
     // sanitize all params
@@ -17758,7 +17861,12 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
         privateMsg: getPrivateMsg,
         conversationPeer: conversationPeer,
         msgId: normalizedMsgId,
+        fromId: getFromId,
+        side: getSide,
+        img: isValidAvatarURL(getImg) ? getImg : '', // the others are generated from the name
+        ts: now.getTime(),
     });
+    saveChatHistory();
 
     // check if i receive a private message
     let msgBubble = getPrivateMsg ? 'private-msg-bubble' : 'msg-bubble';
@@ -17839,19 +17947,22 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
 
     const message = getId(`message-${chatMessagesId}`);
     if (message) {
-        if (getFrom === 'ChatGPT') {
+        if (getFrom === 'ChatGPT' && !createdAt) {
             // Stream the message for ChatGPT
             streamMessage(message, getMsg, 100);
         } else {
             // Process the message for other senders
             message.innerHTML = processMessage(getMsg);
-            hljs.highlightAll();
+            if (!isRestoringChat) hljs.highlightAll();
         }
     }
 
-    msgerChat.scrollTop += 500;
-    filterMessagesByConversation();
-    refreshMessageGrouping();
+    // While restoring, the whole chat is refreshed once at the end
+    if (!isRestoringChat) {
+        msgerChat.scrollTop += 500;
+        filterMessagesByConversation();
+        refreshMessageGrouping();
+    }
     if (!isMobileDevice) {
         setTippy(getId('msg-delete-' + chatMessagesId), 'Delete', 'top');
         setTippy(getId('msg-edit-' + chatMessagesId), 'Edit', 'top');
@@ -18330,6 +18441,7 @@ function removeChatMessageElement(msgEl) {
         chatMessages = chatMessages.filter((m) => m.msgId !== msgId);
         chatMessageRaw.delete(msgId);
         waitingMessages?.remove(msgId);
+        saveChatHistory();
     }
     refreshMessageGrouping();
     toggleMsgerEmptyNotice();
@@ -18453,11 +18565,11 @@ function applyChatMessageEdit(msgEl, msg) {
     const speechBtn = msgEl.querySelector('button[id^="msg-speech-"]');
     if (speechBtn) speechBtn.style.display = getChatImageOnlyUrl(textEl) ? 'none' : '';
 
-    const msgId = msgEl.dataset.msgId || '';
-    const entry = msgId ? chatMessages.find((m) => m.msgId === msgId) : null;
+    const entry = getChatMessageEntry(msgEl);
     if (entry) {
         entry.msg = getMsg;
-        entry.edited = true;
+        entry.edited = Date.now();
+        saveChatHistory();
     }
 
     markChatMessageEdited(msgEl);
@@ -18466,8 +18578,9 @@ function applyChatMessageEdit(msgEl, msg) {
 /**
  * Add (or refresh) the "edited" badge next to the message time
  * @param {HTMLElement} msgEl
+ * @param {Date} date
  */
-function markChatMessageEdited(msgEl) {
+function markChatMessageEdited(msgEl, date = new Date()) {
     const timeEl = msgEl.querySelector('.msg-info-time');
     if (!timeEl) return;
     const label = window.i18n?.t('edited', 'labels') || 'edited';
@@ -18478,7 +18591,7 @@ function markChatMessageEdited(msgEl) {
         badge.textContent = label;
         timeEl.appendChild(badge);
     }
-    badge.title = `${label} ${getFormatDate(new Date())}`;
+    badge.title = `${label} ${getFormatDate(date)}`;
 }
 
 /**
@@ -18993,7 +19106,7 @@ function checkMsg(txt) {
     const text = filterXSS(txt);
     if (text.trim().length == 0) return;
     if (isHtml(text)) return sanitizeHtml(text);
-    if (isValidHttpURL(text)) {
+    if (isValidHttpURL(text) || /^(mailto|tel):\S+$/i.test(text)) {
         if (isImageURL(text)) return getImage(text);
         //if (isVideoTypeSupported(text)) return getIframe(text);
         return getLink(text);
@@ -19041,10 +19154,12 @@ function isHtml(str) {
 
 /**
  * Check if valid URL
+ * new URL() alone also accepts plain text like "Agenda: intro" (any "word:" is a valid scheme)
  * @param {string} str to check
  * @returns boolean true/false
  */
 function isValidHttpURL(input) {
+    if (!/^https?:\/\/\S+$/i.test(input)) return false;
     try {
         new URL(input);
         return true;
@@ -19670,6 +19785,7 @@ async function updateMyPeerName() {
 
     window.localStorage.peer_name = myPeerName;
     waitingMessages?.rename(myPeerName);
+    chatHistory?.rename(myPeerName, chatMessages);
 
     setPeerAvatarImgName('myVideoAvatarImage', myPeerName, myPeerAvatar);
     setPeerAvatarImgName('myProfileAvatar', myPeerName, myPeerAvatar);

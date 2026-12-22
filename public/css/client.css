@@ -3141,6 +3141,13 @@ body {
     cursor: default;
 }
 
+.msg-waiting-badge {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 6px;
+}
+
 .msg-text {
     display: block;
     overflow-wrap: break-word;

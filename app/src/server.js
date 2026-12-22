@@ -42,7 +42,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.80
+ * @version 2.4.81
  *
  */
 
@@ -650,6 +650,7 @@ const channels = {}; // collect channels
 const sockets = {}; // collect sockets
 const peers = {}; // collect peers info grp by channels
 const presenters = {}; // collect presenters grp by channels
+const callIds = {}; // unique id of the running call grp by channels, a new one once everybody left
 const wbLocks = {}; // server-authoritative whiteboard lock state grp by channels
 const wbParticipantNames = {}; // presenter-controlled whiteboard participant attribution state grp by channels
 const videoTextAnnotations = {}; // persistent screen text annotation state grp by channels
@@ -2016,6 +2017,7 @@ io.sockets.on('connect', async (socket) => {
             if (!mainState) RoomLobby.setEnabled(channel, lobbyEnabled);
         }
         if (!(channel in presenters)) presenters[channel] = {};
+        if (!(channel in callIds)) callIds[channel] = uuidV4();
 
         // Security: a host user with a configured displayname joins with it (OIDC verified name wins)
         if (!verifiedPeerName && authenticatedHostUser?.displayname) {
@@ -2176,6 +2178,7 @@ io.sockets.on('connect', async (socket) => {
         // Send some server info to joined peer
         await sendToPeer(socket.id, sockets, 'serverInfo', {
             peers_count: peerCounts,
+            call_id: callIds[channel],
             host_protected: hostCfg.protected,
             user_auth: hostCfg.user_auth,
             is_presenter: isPresenter,
@@ -4160,6 +4163,7 @@ io.sockets.on('connect', async (socket) => {
                 delete videoDrawingAnnotations[channel]; // Clean up persistent screen drawing state
                 delete videoDrawingPermissions[channel];
                 if (!keepMainRoomState) {
+                    delete callIds[channel];
                     RoomTimeLimit.clear(channel);
                     RoomPolls.clear(channel); // Clean up room polls
                     RoomQuizzes.clear(channel); // Clean up room quizzes
@@ -4579,6 +4583,7 @@ function closeBreakoutSession(mainRoom, reason) {
         setTimeout(() => {
             if (mainRoom in peers || RoomBreakouts.get(mainRoom)) return;
             RoomBreakouts.dropOrphanState(mainRoom);
+            delete callIds[mainRoom];
             RoomTimeLimit.clear(mainRoom);
             RoomPolls.clear(mainRoom);
             RoomQuizzes.clear(mainRoom);
