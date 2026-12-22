@@ -3126,7 +3126,8 @@ body {
     opacity: 0.72;
 }
 
-.msg-edited-badge {
+.msg-edited-badge,
+.msg-waiting-badge {
     display: inline-block;
     margin-left: 6px;
     padding: 0 6px;

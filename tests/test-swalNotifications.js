@@ -63,6 +63,7 @@ describe('SweetAlert notification UX', function () {
             document: dom.window.document,
             setTimeout,
             swBg: '#161b22',
+            waitingMessages: null,
             playSound: sound,
             alert: sinon.spy(),
         });

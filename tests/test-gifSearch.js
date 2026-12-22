@@ -243,7 +243,8 @@ describe('sendGif (client chat pipeline)', () => {
             const rightChatAvatar = '';
             const activeConversation = { type: 'public', peerName: '', peerId: '' };
             const chatMessageRaw = raw;
-            const thereArePeerConnections = () => true;
+            const waitingMessages = null;
+            const hasOpenChatDataChannel = () => true;
             const isChatGPTConversationActive = () => false;
             const userLog = () => {};
             const filterXSS = (s) => s;

@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.4.75
+ * @version 2.4.80
  *
  */
 
@@ -947,6 +947,7 @@ let isSpeechSynthesisSupported = 'speechSynthesis' in window;
 let transcripts = []; // collect all the transcripts to save it later if you need
 let chatMessages = []; // collect chat messages to save it later if want
 let chatMessageRaw = new Map(); // msg_id -> original text of my own messages (for editing)
+let waitingMessages = null; // my public messages written while alone in the room, delivered to who joins
 let chatGPTcontext = []; // keep chatGPT messages context
 
 let activeConversation = {
@@ -2154,6 +2155,7 @@ function handleServerInfo(config) {
     if (notify && peers_count == 1) showShareCardWhenReady();
     checkShareScreen();
 
+    restoreWaitingMessages();
     checkChatOnJoin();
 }
 
@@ -16422,6 +16424,7 @@ function createChatDataChannel(peer_id) {
     chatDataChannels[peer_id].onopen = (event) => {
         console.log('chatDataChannels created', event);
         roomEditor?.onPeerChannelOpen(peer_id);
+        deliverWaitingMessages(peer_id);
         // Video views that couldn't be sent before the channel was open
         videoVisibility?.refresh();
     };
@@ -17092,6 +17095,7 @@ function cleanMessages() {
             // clean chat messages
             chatMessages = [];
             chatMessageRaw.clear();
+            waitingMessages?.clear();
             // clean chatGPT context
             chatGPTcontext = [];
             // show empty messages
@@ -17189,11 +17193,9 @@ function hideCaptionBox() {
 async function sendChatMessage(text) {
     const fromInput = typeof text !== 'string';
 
-    if (!thereArePeerConnections() && !isChatGPTConversationActive()) {
-        if (fromInput) {
-            cleanMessageInput();
-            isChatPasteTxt = false;
-        }
+    // Alone in the room: public messages wait for people to join, private ones have no recipient (keep the text)
+    const canWait = activeConversation.type === 'public' && waitingMessages;
+    if (!hasOpenChatDataChannel() && !isChatGPTConversationActive() && !canWait) {
         return userLog('info', "Can't send message, no participants in the room");
     }
 
@@ -17222,12 +17224,116 @@ async function sendChatMessage(text) {
         emitMsg(myPeerName, myPeerAvatar, activeConversation.peerName, msg, true, myPeerId, msgId);
         appendMessage(myPeerName, rightChatAvatar, 'right', msg, true, msgId, activeConversation.peerName, myPeerId);
         chatMessageRaw.set(msgId, rawMsg);
+    } else if (waitingMessages && !hasOpenChatDataChannel()) {
+        showWaitingMessage(waitingMessages.add(msgId, msg, rawMsg));
     } else {
         emitMsg(myPeerName, myPeerAvatar, 'toAll', msg, false, myPeerId, msgId);
         appendMessage(myPeerName, rightChatAvatar, 'right', msg, false, msgId, '', myPeerId);
         chatMessageRaw.set(msgId, rawMsg);
     }
     if (fromInput) cleanMessageInput();
+}
+
+/**
+ * Check if at least one participant can receive my chat messages right now
+ * @returns {boolean}
+ */
+function hasOpenChatDataChannel() {
+    return Object.values(chatDataChannels).some((channel) => channel.readyState === 'open');
+}
+
+/**
+ * Show my message written while alone in the room
+ * @param {object} message waiting message
+ */
+function showWaitingMessage(message) {
+    appendMessage(myPeerName, rightChatAvatar, 'right', message.msg, false, message.id, '', myPeerId);
+    chatMessageRaw.set(message.id, message.raw ?? message.msg);
+
+    const timeEl = getChatMessageElement(message.id)?.querySelector('.msg-time');
+    if (timeEl) {
+        timeEl.dataset.ts = message.createdAt;
+        timeEl.textContent = getFormatDate(new Date(message.createdAt));
+    }
+    updateWaitingMessageStatus(message);
+}
+
+/**
+ * Add (or refresh) the delivery status badge next to the message time
+ * @param {object} message waiting message
+ */
+function updateWaitingMessageStatus(message) {
+    const timeEl = getChatMessageElement(message.id)?.querySelector('.msg-info-time');
+    if (!timeEl) return;
+    let badge = timeEl.querySelector('.msg-waiting-badge');
+    if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'msg-waiting-badge';
+        timeEl.appendChild(badge);
+    }
+    badge.textContent = message.delivered
+        ? window.i18n?.t('Shared with everyone who joins', 'labels') || 'Shared with everyone who joins'
+        : window.i18n?.t('Waiting for people to join', 'labels') || 'Waiting for people to join';
+}
+
+/**
+ * Joined the room: show the messages still waiting after a page reload.
+ * After a socket reconnection they are already there, but my peer id changed.
+ */
+function restoreWaitingMessages() {
+    if (!waitingMessages) waitingMessages = new WaitingMessages(roomId, myPeerName);
+    waitingMessages.list().forEach((message) => {
+        const msgEl = getChatMessageElement(message.id);
+        msgEl ? (msgEl.dataset.fromId = myPeerId) : showWaitingMessage(message);
+    });
+}
+
+/**
+ * Deliver my waiting messages to a peer who just joined (who already has them ignores the copies)
+ * @param {string} peer_id
+ */
+function deliverWaitingMessages(peer_id) {
+    const channel = chatDataChannels[peer_id];
+    if (!waitingMessages || channel?.readyState !== 'open') return;
+
+    waitingMessages.list().forEach((message) => {
+        channel.send(
+            JSON.stringify({
+                type: 'chat',
+                from: myPeerName,
+                fromAvatar: myPeerAvatar,
+                fromId: myPeerId,
+                id: myPeerId,
+                msg_id: message.id,
+                to: 'toAll',
+                msg: message.msg,
+                privateMsg: false,
+            })
+        );
+        waitingMessages.update(message.id, { delivered: true });
+        updateWaitingMessageStatus(message);
+    });
+}
+
+/**
+ * Check if an incoming public message is already in the chat, delivered again after a reload or reconnection
+ * @param {string} msgId
+ * @param {string} msg
+ * @param {string} msgFrom sender name
+ * @param {string} peer_id sender peer id (data channel owner)
+ * @returns {boolean}
+ */
+function isChatMessageAlreadyReceived(msgId, msg, msgFrom, peer_id) {
+    const msgEl = msgId ? getChatMessageElement(msgId) : null;
+    if (!msgEl) return false;
+
+    // The author is back with a new peer id: follow it, so edit and delete for everyone keep working
+    const entry = chatMessages.find((m) => m.msgId === msgEl.dataset.msgId);
+    const isAuthorBack = !allPeers[msgEl.dataset.fromId] && entry?.from === msgFrom;
+    if (isAuthorBack) msgEl.dataset.fromId = peer_id;
+
+    if (msgEl.dataset.fromId === peer_id && entry && entry.msg !== msg) applyChatMessageEdit(msgEl, msg);
+    return true;
 }
 
 /**
@@ -17253,6 +17359,8 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
 
     // private message but not for me return
     if (msgPrivate && msgTo != myPeerName) return;
+
+    if (!msgPrivate && isChatMessageAlreadyReceived(msgId, msg, msgFrom, peer_id)) return;
 
     console.log('handleDataChannelChat', dataMessage);
 
@@ -18175,7 +18283,8 @@ function deleteMessage(id) {
     const fromId = msgEl.dataset.fromId || '';
 
     // Only the author can delete for everyone, and only messages actually shared with peers (not AI)
-    const canDeleteForEveryone = isOwnSharedChatMessage(fromId, msgId);
+    const isUndelivered = waitingMessages?.get(msgId)?.delivered === false;
+    const canDeleteForEveryone = !isUndelivered && isOwnSharedChatMessage(fromId, msgId);
 
     playSound('newMessage');
     Swal.fire({
@@ -18220,6 +18329,7 @@ function removeChatMessageElement(msgEl) {
     if (msgId) {
         chatMessages = chatMessages.filter((m) => m.msgId !== msgId);
         chatMessageRaw.delete(msgId);
+        waitingMessages?.remove(msgId);
     }
     refreshMessageGrouping();
     toggleMsgerEmptyNotice();
@@ -18321,6 +18431,7 @@ function editMessage(id) {
             msg: msg,
         });
         chatMessageRaw.set(msgId, newText);
+        waitingMessages?.update(msgId, { msg, raw: newText });
         applyChatMessageEdit(msgEl, msg);
     });
 }
@@ -19558,6 +19669,7 @@ async function updateMyPeerName() {
     myPeerNameSet.placeholder = myPeerName;
 
     window.localStorage.peer_name = myPeerName;
+    waitingMessages?.rename(myPeerName);
 
     setPeerAvatarImgName('myVideoAvatarImage', myPeerName, myPeerAvatar);
     setPeerAvatarImgName('myProfileAvatar', myPeerName, myPeerAvatar);
