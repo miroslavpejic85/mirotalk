@@ -2099,6 +2099,7 @@ body {
 .caption-chat {
     flex: 1;
     overflow-y: auto;
+    position: relative; /* anchors the empty notice */
     padding: 16px;
     background: transparent;
     max-width: 100%;
@@ -2225,32 +2226,52 @@ body {
 }
 
 /*--------------------------------------------------------------
-# Empty caption illustration 
+# Empty chat, captions and participants: fills the panel, the illustration takes the height left by the text
 --------------------------------------------------------------*/
 
-.empty-caption-notice {
+.empty-chat-notice,
+.empty-caption-notice,
+.empty-participants-notice {
     z-index: 1;
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1.5rem;
+    gap: 12px;
+    padding: 16px;
+    box-sizing: border-box;
+    overflow: hidden;
     text-align: center;
-    padding: 2rem 1rem;
     opacity: 0.85;
     transition: opacity 0.2s;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 100%;
+    container: empty-notice / size;
 }
-.empty-caption-img {
-    width: 50%;
-    max-width: 240px;
+
+.empty-chat-img,
+.empty-caption-img,
+.empty-participants-img {
+    flex: 0 1 auto;
+    width: clamp(96px, 42%, 200px);
+    min-height: 0;
+    object-fit: contain;
     opacity: 0.8;
-    margin: 0 auto 0.5rem auto;
 }
+
+/* Too short for an illustration worth showing */
+@container empty-notice (max-height: 220px) {
+    .empty-chat-img,
+    .empty-caption-img,
+    .empty-participants-img {
+        display: none;
+    }
+}
+
+/*--------------------------------------------------------------
+# Empty caption illustration 
+--------------------------------------------------------------*/
+
 .empty-caption-title {
     font-size: 1.3rem;
     font-weight: 600;
@@ -3647,29 +3668,6 @@ button {
 # Empty chat illustration and message 
 --------------------------------------------------------------*/
 
-.empty-chat-notice {
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(0.85rem, 2vw, 1.5rem);
-    text-align: center;
-    padding: clamp(1rem, 3vw, 2rem) clamp(0.85rem, 2vw, 1rem);
-    opacity: 0.85;
-    transition: opacity 0.2s;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: min(100%, calc(100% - 48px));
-}
-.empty-chat-img {
-    width: clamp(112px, 42%, 240px);
-    max-width: 240px;
-    opacity: 0.8;
-    margin: 0 auto 0.5rem auto;
-}
 .empty-chat-title {
     font-size: clamp(1rem, 2.4vw, 1.3rem);
     font-weight: 600;
@@ -3685,17 +3683,7 @@ button {
     line-height: 1.5;
 }
 
-@media (max-width: 820px) {
-    .empty-chat-notice {
-        width: calc(100% - 32px);
-    }
-}
-
 @media (max-width: 520px) {
-    .empty-chat-img {
-        width: clamp(96px, 48%, 180px);
-    }
-
     .empty-chat-title {
         margin-top: 0.25rem;
     }
@@ -3953,29 +3941,6 @@ button {
 # Empty participants illustration 
 --------------------------------------------------------------*/
 
-.empty-participants-notice {
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1.5rem;
-    text-align: center;
-    padding: 2rem 1rem;
-    opacity: 0.85;
-    transition: opacity 0.2s;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: calc(100% - 32px);
-}
-.empty-participants-img {
-    width: 50%;
-    max-width: 240px;
-    opacity: 0.8;
-    margin: 0 auto 0.5rem auto;
-}
 .empty-participants-title {
     font-size: 1.3rem;
     font-weight: 600;
