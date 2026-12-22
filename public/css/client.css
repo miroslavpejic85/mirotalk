@@ -2057,7 +2057,7 @@ body {
     align-items: center;
     justify-content: space-between;
     padding: 16px 20px;
-    background: linear-gradient(135deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.3));
+    background: transparent;
     color: #fff;
     cursor: move;
     font-weight: 600;
@@ -2078,21 +2078,22 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 8px 12px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     border: none !important;
     font-size: 1rem;
     line-height: 1;
-    background: rgba(255, 255, 255, 0.1) !important;
+    background: transparent;
     color: #fff;
-    border-radius: 8px;
+    border-radius: 10px;
     transition: all 0.25s ease;
 }
 
 .caption-header-title button:hover,
 .caption-header-options > button:hover,
 .caption-header-options > .dropdown-custom > .dropdown-toggle-custom:hover {
-    background: rgba(255, 255, 255, 0.2) !important;
-    transform: scale(1.05);
+    background: var(--control-hover-bg);
 }
 
 /* Chat Box */
@@ -9408,6 +9409,14 @@ body {
 
 .state-on {
     color: var(--state-on) !important;
+}
+
+/* Pinned: one look for every panel and video tile. On the tiles it also marks what else is on (focus, PiP, privacy,
+   drawing): client.js colors those buttons with --state-on */
+:is(#msgerTogglePin, #captionTogglePin, #whiteboard__pin, #editorPinBtn, .poll-pin-button).is-active,
+.navbar > button:is([style*='--state-on'], .video-drawing-tool-active) {
+    color: var(--state-on) !important;
+    background: color-mix(in srgb, var(--state-on) 18%, transparent) !important;
 }
 
 /* Off, not muted */

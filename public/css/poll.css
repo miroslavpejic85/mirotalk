@@ -536,10 +536,6 @@
     cursor: default;
 }
 
-.poll-pin-button.is-active {
-    color: var(--state-on) !important;
-}
-
 /* Too narrow for the side panel (canChatBePinned in client.js) */
 @media screen and (max-width: 1199px) {
     .poll-pin-button {

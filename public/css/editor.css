@@ -95,10 +95,6 @@
     background: rgba(255, 255, 255, 0.11);
 }
 
-.editor-header-options button.is-active {
-    color: var(--state-on);
-}
-
 .editor-header-options button:focus-visible {
     outline: 2px solid var(--editor-accent);
     outline-offset: 2px;

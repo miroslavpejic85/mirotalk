@@ -16862,7 +16862,7 @@ function setChatPinnedLayout(isPinned) {
         msgerDraggable.classList.remove('msger-pinned-sidebar-open');
     }
     msgerCPBtn.classList.toggle('active', false);
-    msgerTogglePin.classList.toggle('active', isPinned);
+    setWhiteboardControlState(msgerTogglePin, isPinned);
     syncChatToolbarButtons();
 }
 
@@ -17161,7 +17161,6 @@ function chatPin() {
     isChatPinned = true;
     refreshPinnedVideoLayout();
     setChatPinnedLayout(true);
-    setColor(msgerTogglePin, 'var(--state-on)');
     resizeVideoMedia();
     if (!isMobileDevice) {
         undragElement(msgerDraggable, msgerHeader);
@@ -17219,7 +17218,6 @@ function finishChatUnpin() {
     setChatPinnedLayout(false);
     //chatLeftCenter();
     chatCenter();
-    setColor(msgerTogglePin, 'white');
     if (!isMobileDevice) {
         dragElement(msgerDraggable, msgerHeader);
     }
@@ -17317,7 +17315,7 @@ function captionPin() {
     isCaptionPinned = true;
     refreshPinnedVideoLayout();
     captionDraggable.classList.add('caption-pinned');
-    setColor(captionTogglePin, 'var(--state-on)');
+    setWhiteboardControlState(captionTogglePin, true);
     resizeVideoMedia();
     if (!isMobileDevice) undragElement(captionDraggable, captionHeader);
     captionDraggable.classList.remove('panel-slide-in');
@@ -17370,7 +17368,7 @@ function finishCaptionUnpin() {
     captionDraggable.classList.remove('caption-pinned');
     //captionRightCenter();
     captionCenter();
-    setColor(captionTogglePin, 'white');
+    setWhiteboardControlState(captionTogglePin, false);
     if (!isMobileDevice) dragElement(captionDraggable, captionHeader);
 }
 
