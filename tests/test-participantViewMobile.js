@@ -41,6 +41,8 @@ function setup(isMobile) {
         var conferenceProfile = { lockView: false, defaultView: '' };
         var isChatPinned = false;
         var isCaptionPinned = false;
+        var dockedRoom = null;
+        var isSidePanelPinned = () => isChatPinned || isCaptionPinned;
         var isVideoPinned = false;
         var pinnedVideoPinButtonId = null;
         var isApplyingParticipantViewMode = false;
@@ -293,6 +295,8 @@ describe('Participant view on mobile (P2P)', () => {
                 var isScreenStreaming = false;
                 var isChatPinned = false;
                 var isCaptionPinned = false;
+                var dockedRoom = null;
+                var isSidePanelPinned = () => isChatPinned || isCaptionPinned;
                 var isVideoPinned = false;
                 var isApplyingParticipantViewMode = false;
                 var isPinSoundMuted = false;

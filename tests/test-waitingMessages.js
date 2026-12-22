@@ -20,6 +20,7 @@ function extractFunction(name) {
 }
 
 const FUNCTIONS = [
+    'isChatKeptClosed',
     'sendToDataChannel',
     'createChatDataChannel',
     'sendChatMessage',

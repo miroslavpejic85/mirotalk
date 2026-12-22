@@ -609,6 +609,7 @@ const pollRoom = getId('pollRoom');
 const pollHeader = getId('pollHeader');
 const pollCount = getId('pollCount');
 const pollNewBtn = getId('pollNewBtn');
+const pollPinBtn = getId('pollPinBtn');
 const pollCloseBtn = getId('pollCloseBtn');
 const pollEmptyNewBtn = getId('pollEmptyNewBtn');
 const pollTabPolls = getId('pollTabPolls');
@@ -621,6 +622,7 @@ const quizEmptyNewBtn = getId('quizEmptyNewBtn');
 // Breakout rooms
 const breakoutRoom = getId('breakoutRoom');
 const breakoutHeader = getId('breakoutHeader');
+const breakoutPinBtn = getId('breakoutPinBtn');
 const breakoutCloseBtn = getId('breakoutCloseBtn');
 
 // Room actions buttons
@@ -919,6 +921,9 @@ let isChatPinned = false;
 let autoUnpinnedPanel = null; // 'chat' | 'caption': switched to full size because the window got too narrow
 let isChatAutoUnpinnedSidebarOpen = false;
 let isCaptionPinned = false;
+let dockedRoom = null; // 'poll' | 'breakout' when docked in the side panel
+let sidePanelsBehind = []; // panels replaced in the side panel, the last one comes back first
+let isSwappingSidePanel = false;
 let chatSlideOutTimer = null;
 let captionSlideOutTimer = null;
 const PANEL_SLIDE_OUT_MS = 200; // keep in sync with .panel-slide-out in client.css
@@ -5899,8 +5904,7 @@ function syncButtonsBarReserve() {
  */
 function updateButtonsBarPinnedOffset() {
     if (isMobileDevice || mainButtonsBarPosition !== 'horizontal') return;
-    const isPanelPinned = isChatPinned || isCaptionPinned;
-    setSP('--bottom-btns-left', isPanelPinned ? '37.5%' : buttonsBarPositionMap.horizontal['--bottom-btns-left']);
+    setSP('--bottom-btns-left', isSidePanelPinned() ? '37.5%' : buttonsBarPositionMap.horizontal['--bottom-btns-left']);
 }
 
 /**
@@ -9162,7 +9166,7 @@ function toggleVideoPin(position) {
     if (isMobileDevice && ['speaker-left', 'speaker-right', 'vertical'].includes(position)) {
         position = 'speaker-top';
     }
-    const participantAreaWidth = isChatPinned || isCaptionPinned ? 75 : 100;
+    const participantAreaWidth = isSidePanelPinned() ? 75 : 100;
     // Speaker left/right: bounded column, so wide screens give the extra width to the pinned video
     const thumbnailWidth = `clamp(var(--pinned-column-min, 200px), ${participantAreaWidth * 0.2}%, var(--pinned-column-max, 320px))`;
     const speakerWidth = `calc(${participantAreaWidth}% - ${thumbnailWidth})`;
@@ -9883,6 +9887,9 @@ function removeVideoPinMediaContainer(peer_id, force_remove = false) {
         if (isCaptionPinned) {
             captionPin();
         }
+        if (dockedRoom) {
+            videoMediaContainerPin();
+        }
         resizeVideoMedia();
     }
 }
@@ -10583,11 +10590,6 @@ function setParticipantsBtn() {
         const openedChatForParticipants = !isChatRoomVisible;
 
         if (!isMobileDevice && canChatBePinned()) {
-            if (isCaptionPinned) {
-                userLog('toast', 'Please unpin the Caption that appears to be currently pinned');
-                return;
-            }
-
             if (isChatRoomVisible && isChatPinned && msgerDraggable.classList.contains('msger-pinned-sidebar-open')) {
                 if (isChatOpenedByParticipantsBtn) {
                     hideChatRoomAndEmojiPicker();
@@ -11897,8 +11899,10 @@ function setPollBtn() {
 
     dragElement(pollRoom, pollHeader);
 
-    pollBtn.addEventListener('click', togglePoll);
-    pollCloseBtn.addEventListener('click', togglePoll);
+    setupRoomPin('poll');
+
+    pollBtn.addEventListener('click', () => togglePoll());
+    pollCloseBtn.addEventListener('click', () => togglePoll());
     pollNewBtn.addEventListener('click', () =>
         pollActiveTab === 'quiz' ? roomQuizzes.showForm() : roomPolls.showForm()
     );
@@ -11990,7 +11994,7 @@ function setPollTab(tab) {
  */
 function showPollPanel(tab) {
     // togglePoll plays the open sound
-    pollIsOpen ? playSound('newMessage') : togglePoll();
+    pollIsOpen ? playSound('newMessage') : togglePoll({ isAutomatic: true });
     setPollTab(tab);
 }
 
@@ -12079,7 +12083,7 @@ function handlePollCreated(poll, isMine) {
     if (pollIsOpen) {
         playSound('newMessage');
     } else {
-        togglePoll();
+        togglePoll({ isAutomatic: true });
         setPollTab('polls');
     }
     userLog(
@@ -12095,19 +12099,21 @@ function handlePollCreated(poll, isMine) {
 
 /**
  * Show - Hide polls
+ * @param {object} options
+ * @param {boolean} options.isAutomatic opened by a new poll or quiz, not by the user
+ * @param {boolean} options.silent no open sound
  */
-function togglePoll() {
+function togglePoll({ isAutomatic = false, silent = false } = {}) {
     pollIsOpen = !pollIsOpen;
     if (pollIsOpen) {
-        playSound('newMessage');
+        if (!silent) playSound('newMessage');
         if (isMobileDevice && settingsExtraMenu) {
             settingsExtraMenu.classList.remove('show');
             settingsExtraMenu.classList.add('hidden');
         }
-        pollRoom.style.top = '50%';
-        pollRoom.style.left = '50%';
     }
     pollRoom.classList.toggle('hidden', !pollIsOpen);
+    pollIsOpen ? openRoomPanel('poll', isAutomatic) : closeRoomPanel('poll');
     screenReaderAccessibility.announceMessage(pollIsOpen ? 'Polls opened' : 'Polls closed');
 }
 
@@ -12183,8 +12189,10 @@ function setBreakoutBtn() {
 
     dragElement(breakoutRoom, breakoutHeader);
 
-    breakoutBtn.addEventListener('click', toggleBreakout);
-    breakoutCloseBtn.addEventListener('click', toggleBreakout);
+    setupRoomPin('breakout');
+
+    breakoutBtn.addEventListener('click', () => toggleBreakout());
+    breakoutCloseBtn.addEventListener('click', () => toggleBreakout());
 }
 
 /**
@@ -12212,20 +12220,21 @@ function handleBreakout(data) {
 
 /**
  * Show - Hide breakout rooms
+ * @param {object} options
+ * @param {boolean} options.silent no open sound
  */
-function toggleBreakout() {
+function toggleBreakout({ silent = false } = {}) {
     breakoutIsOpen = !breakoutIsOpen;
     if (breakoutIsOpen) {
-        playSound('newMessage');
+        if (!silent) playSound('newMessage');
         if (isMobileDevice && settingsExtraMenu) {
             settingsExtraMenu.classList.remove('show');
             settingsExtraMenu.classList.add('hidden');
         }
-        breakoutRoom.style.top = '50%';
-        breakoutRoom.style.left = '50%';
         roomBreakouts.send('state');
     }
     breakoutRoom.classList.toggle('hidden', !breakoutIsOpen);
+    breakoutIsOpen ? openRoomPanel('breakout') : closeRoomPanel('breakout');
     screenReaderAccessibility.announceMessage(breakoutIsOpen ? 'Breakout rooms opened' : 'Breakout rooms closed');
 }
 
@@ -16249,7 +16258,7 @@ function notifyRecording(fromId, from, fromAvatar, action) {
         privateMsg: false,
     };
     handleDataChannelChat(chatMessage);
-    if (!showChatOnMessage) {
+    if (isChatKeptClosed()) {
         const recAgree = action != 'Stop' ? 'Your presence implies you agree to being recorded' : '';
         toastMessage(
             null,
@@ -16582,9 +16591,9 @@ function setChatRoomAndCaptionForMobile() {
 /**
  * Show msger draggable on center screen position
  */
-function showChatRoomDraggable() {
+function showChatRoomDraggable(silent = false) {
     cancelChatSlideOut();
-    playSound('newMessage');
+    if (!silent) playSound('newMessage');
 
     if (isMobileDevice) {
         elemDisplay(bottomButtons, false);
@@ -16703,9 +16712,9 @@ function syncParticipantsPanelVisibility(forceVisible = null) {
 /**
  * Show caption box draggable on center screen position
  */
-function showCaptionDraggable() {
+function showCaptionDraggable(silent = false) {
     cancelCaptionSlideOut();
-    playSound('newMessage');
+    if (!silent) playSound('newMessage');
     if (isMobileDevice) {
         elemDisplay(bottomButtons, false);
         isButtonsVisible = false;
@@ -16718,7 +16727,7 @@ function showCaptionDraggable() {
 
     isCaptionBoxVisible = true;
 
-    if (isDesktopDevice && canBePinned() && !isChatPinned && !isCaptionPinned) {
+    if (isDesktopDevice && canBePinned() && !isSidePanelPinned()) {
         captionPin();
     }
 
@@ -16910,7 +16919,181 @@ const pinnablePanels = {
             captionPin();
         },
     },
+    poll: getRoomPinnablePanel('poll'),
+    breakout: getRoomPinnablePanel('breakout'),
 };
+
+function getRoomPinnablePanel(name) {
+    return {
+        isOpen: () => dockableRooms[name].isOpen(),
+        isPinned: () => dockedRoom === name,
+        canPin: () => canChatBePinned(),
+        unpin: () => undockRoom(name),
+        pin: () => dockRoom(name),
+    };
+}
+
+/**
+ * Side panel (right): chat, captions, polls and breakout rooms dock there one at a time.
+ * Docking one replaces the other, which comes back when the side panel is free again.
+ */
+const sidePanels = {
+    chat: {
+        isDocked: () => isChatPinned,
+        getState: () => ({
+            isSidebarOpen: msgerDraggable.classList.contains('msger-pinned-sidebar-open'),
+            isOpenedByParticipantsBtn: isChatOpenedByParticipantsBtn,
+        }),
+        hide: () => hideChatRoomAndEmojiPicker(),
+        show: ({ isSidebarOpen, isOpenedByParticipantsBtn }) => {
+            showChatRoomDraggable(true);
+            if (!isChatPinned) chatPin();
+            if (!isSidebarOpen) return;
+            msgerDraggable.classList.add('msger-pinned-sidebar-open');
+            msgerCPBtn.classList.add('active');
+            isChatOpenedByParticipantsBtn = isOpenedByParticipantsBtn;
+            syncChatToolbarButtons();
+        },
+    },
+    caption: {
+        isDocked: () => isCaptionPinned,
+        hide: () => hideCaptionBox(),
+        show: () => {
+            showCaptionDraggable(true);
+            if (!isCaptionPinned) captionPin();
+        },
+    },
+    poll: {
+        isDocked: () => dockedRoom === 'poll',
+        hide: () => togglePoll(),
+        show: () => togglePoll({ silent: true }),
+    },
+    breakout: {
+        isDocked: () => dockedRoom === 'breakout',
+        hide: () => toggleBreakout(),
+        show: () => toggleBreakout({ silent: true }),
+    },
+};
+
+const dockableRooms = {
+    poll: { room: pollRoom, header: pollHeader, pinBtn: pollPinBtn, isOpen: () => pollIsOpen },
+    breakout: { room: breakoutRoom, header: breakoutHeader, pinBtn: breakoutPinBtn, isOpen: () => breakoutIsOpen },
+};
+
+function isSidePanelPinned() {
+    return isChatPinned || isCaptionPinned || !!dockedRoom;
+}
+
+/**
+ * Free the side panel for a panel about to dock
+ * @param {string} name
+ */
+function takeSidePanel(name) {
+    sidePanelsBehind = sidePanelsBehind.filter((panel) => panel.name !== name);
+    const current = Object.keys(sidePanels).find((key) => sidePanels[key].isDocked());
+    if (!current || current === name) return;
+    const state = sidePanels[current].getState?.();
+    isSwappingSidePanel = true;
+    try {
+        sidePanels[current].hide();
+    } finally {
+        isSwappingSidePanel = false;
+    }
+    queueSidePanel(current, state, true);
+}
+
+/**
+ * Bring a panel in the side panel once it is free
+ * @param {string} name
+ * @param {object} state
+ * @param {boolean} isNext before the panels already waiting
+ */
+function queueSidePanel(name, state = {}, isNext = false) {
+    if (!isNext && sidePanelsBehind.some((panel) => panel.name === name)) return;
+    const others = sidePanelsBehind.filter((panel) => panel.name !== name);
+    sidePanelsBehind = isNext ? [...others, { name, state }] : [{ name, state }, ...others];
+}
+
+/**
+ * A panel was closed or unpinned by the user: bring back the one it replaced
+ * @param {string} name
+ */
+function releaseSidePanel(name) {
+    if (isSwappingSidePanel) return;
+    sidePanelsBehind = sidePanelsBehind.filter((panel) => panel.name !== name);
+    if (isSidePanelPinned()) return;
+    const previous = sidePanelsBehind.pop();
+    if (previous && !isMobileDevice && canChatBePinned()) sidePanels[previous.name].show(previous.state);
+}
+
+/**
+ * New messages do not open the chat: switched off, or another panel is docked in its place
+ * @returns {boolean}
+ */
+function isChatKeptClosed() {
+    return !showChatOnMessage || (!isChatRoomVisible && isSidePanelPinned());
+}
+
+/**
+ * Polls and breakout rooms: dock in the side panel on open when there is room
+ * @param {string} name 'poll' | 'breakout'
+ * @param {boolean} isAutomatic not opened by the user: don't close the chat on an unsent message
+ */
+function openRoomPanel(name, isAutomatic = false) {
+    const { room } = dockableRooms[name];
+    room.style.animation = '';
+    room.style.top = '50%';
+    room.style.left = '50%';
+    const isWritingInChat = isChatPinned && !!msgerInput.value.trim();
+    if (!isMobileDevice && canChatBePinned() && !(isAutomatic && isWritingInChat)) dockRoom(name);
+}
+
+function closeRoomPanel(name) {
+    if (dockedRoom === name) undockRoom(name);
+    clearAutoUnpinnedPanel(name);
+    releaseSidePanel(name);
+}
+
+function setupRoomPin(name) {
+    const { pinBtn } = dockableRooms[name];
+    if (isMobileDevice) return elemDisplay(pinBtn, false);
+    setTippy(pinBtn, 'Toggle pin', 'bottom');
+    pinBtn.addEventListener('click', () => {
+        playSound('click');
+        clearAutoUnpinnedPanel(name);
+        if (dockedRoom !== name) return dockRoom(name);
+        undockRoom(name);
+        releaseSidePanel(name);
+    });
+}
+
+function dockRoom(name) {
+    const { room, header, pinBtn } = dockableRooms[name];
+    takeSidePanel(name);
+    animateVideoLayout();
+    videoMediaContainerPin();
+    dockedRoom = name;
+    refreshPinnedVideoLayout();
+    undragElement(room, header);
+    room.classList.add('poll-room-docked', 'panel-slide-in');
+    setWhiteboardControlState(pinBtn, true);
+    resizeVideoMedia();
+}
+
+function undockRoom(name) {
+    const { room, header, pinBtn } = dockableRooms[name];
+    animateVideoLayout();
+    videoMediaContainerUnpin();
+    dockedRoom = null;
+    refreshPinnedVideoLayout();
+    room.classList.remove('poll-room-docked', 'panel-slide-in');
+    room.style.animation = 'none'; // the open animation would play again
+    room.style.top = '50%';
+    room.style.left = '50%';
+    dragElement(room, header);
+    setWhiteboardControlState(pinBtn, false);
+    resizeVideoMedia();
+}
 
 function clearAutoUnpinnedPanel(panel) {
     if (autoUnpinnedPanel === panel) autoUnpinnedPanel = null;
@@ -16937,18 +17120,16 @@ function fitPinnedPanelsToWindow() {
     }
     if (!panel.canPin()) return;
     autoUnpinnedPanel = null;
-    if (!isChatPinned && !isCaptionPinned) panel.pin();
+    if (!isSidePanelPinned()) panel.pin();
 }
 
 /**
  * Toggle Chat Pin
  */
 function toggleChatPin() {
-    if (isCaptionPinned) {
-        return userLog('toast', 'Please unpin the Caption that appears to be currently pinned');
-    }
     isChatPinned ? chatUnpin() : chatPin();
     clearAutoUnpinnedPanel('chat');
+    if (!isChatPinned) releaseSidePanel('chat');
     playSound('click');
 }
 
@@ -16956,6 +17137,7 @@ function toggleChatPin() {
  * Handle chat pin
  */
 function chatPin() {
+    takeSidePanel('chat');
     animateVideoLayout();
     videoMediaContainerPin();
     chatPinned();
@@ -17101,11 +17283,9 @@ function captionCenter() {
  * Toggle Caption Pin
  */
 function toggleCaptionPin() {
-    if (isChatPinned) {
-        return userLog('toast', 'Please unpin the Chat that appears to be currently pinned');
-    }
     isCaptionPinned ? captionUnpin() : captionPin();
     clearAutoUnpinnedPanel('caption');
+    if (!isCaptionPinned) releaseSidePanel('caption');
     playSound('click');
 }
 
@@ -17113,6 +17293,7 @@ function toggleCaptionPin() {
  * Handle caption pin
  */
 function captionPin() {
+    takeSidePanel('caption');
     animateVideoLayout();
     videoMediaContainerPin();
     captionPinned();
@@ -17299,6 +17480,7 @@ function hideChatRoomAndEmojiPicker() {
     setTippy(chatRoomBtn, 'Open the chat (C)', bottomButtonsPlacement);
     syncChatToolbarButtons();
     screenReaderAccessibility.announceMessage('Chat closed');
+    releaseSidePanel('chat');
 }
 
 /**
@@ -17316,6 +17498,7 @@ function hideCaptionBox() {
 
     isCaptionBoxVisible = false;
     clearAutoUnpinnedPanel('caption');
+    releaseSidePanel('caption');
 }
 
 /**
@@ -17573,13 +17756,14 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
     console.log('handleDataChannelChat', dataMessage);
 
     // chat message for me also
-    if (!isChatRoomVisible && showChatOnMessage) {
+    if (!isChatRoomVisible && !isChatKeptClosed()) {
         showChatRoomDraggable();
         chatRoomBtn.className = className.chatOff;
     }
     // show message from
-    if (!showChatOnMessage) {
+    if (isChatKeptClosed()) {
         userLog('toast', `New message from: ${msgFrom}`);
+        if (showChatOnMessage) queueSidePanel('chat');
     }
 
     if (msgPrivate) {

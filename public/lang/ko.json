@@ -1417,8 +1417,6 @@
         "Please paste a Video or audio URL to share": "공유하려면 동영상이나 오디오 URL를 붙여넣으세요.",
         "Please select a video or audio file": "비디오 또는 오디오 파일을 선택하십시오",
         "Please stop the current transcription before changing mode": "모드를 변경하기 전에 현재 전사를 중지해 주세요.",
-        "Please unpin the Caption that appears to be currently pinned": "현재 고정된 것으로 보이는 캡션을 고정 해제하세요.",
-        "Please unpin the Chat that appears to be currently pinned": "현재 고정된 채팅의 고정을 해제하세요",
         "Please wait for the previous file to be sent.": "이전 파일이 전송될 때까지 기다려 주세요.",
         "Please wait while your recording is prepared for download.": "녹화 파일을 다운로드할 수 있도록 준비 중입니다. 잠시 기다려 주세요.",
         "Prohibit Picture-in-Picture (PIP) on disabled video": "비디오가 비활성화된 상태에서는 PIP(Picture-in-Picture)를 사용할 수 없습니다.",

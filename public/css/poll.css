@@ -526,3 +526,31 @@
         resize: none;
     }
 }
+
+/* Docked in the side panel, like the chat (polls and breakout rooms) */
+.poll-room.poll-room-docked {
+    top: 0 !important;
+    right: 0;
+    left: auto !important;
+    transform: none;
+    width: 25% !important;
+    height: 100% !important;
+    min-width: 0;
+    border-radius: 10px 0 0 10px;
+    resize: none;
+}
+
+.poll-room-docked .poll-header {
+    cursor: default;
+}
+
+.poll-pin-button.is-active {
+    color: var(--state-on) !important;
+}
+
+/* Too narrow for the side panel (canChatBePinned in client.js) */
+@media screen and (max-width: 1199px) {
+    .poll-pin-button {
+        display: none !important;
+    }
+}
