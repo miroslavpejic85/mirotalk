@@ -10421,11 +10421,10 @@ function setChatRoomBtn() {
         userLog('info', 'No chat messages to save');
     });
 
-    // close chat room - show left button and status menu if hide
+    // close chat room
     msgerClose.addEventListener('click', (e) => {
         chatMinimize();
         hideChatRoomAndEmojiPicker();
-        showButtonsBarAndMenu();
     });
 
     // Maximize chat
@@ -10793,7 +10792,6 @@ function setCaptionRoomBtn() {
         captionClose.addEventListener('click', (e) => {
             captionMinimize();
             hideCaptionBox();
-            showButtonsBarAndMenu();
         });
 
         // hide it
@@ -14316,7 +14314,6 @@ function createVideoLoadingSpinner(wrap, videoEl) {
 function showButtonsBarAndMenu() {
     if (
         wbIsBgTransparent ||
-        isButtonsBarOver ||
         isButtonsVisible ||
         (isMobileDevice && isChatRoomVisible) ||
         (isMobileDevice && isCaptionBoxVisible) ||
@@ -17488,6 +17485,7 @@ function hideChatRoomAndEmojiPicker() {
     msgerCPBtn.classList.remove('active');
     setTippy(chatRoomBtn, 'Open the chat (C)', bottomButtonsPlacement);
     syncChatToolbarButtons();
+    showButtonsBarAndMenu(); // phones hide it while the chat is open
     screenReaderAccessibility.announceMessage('Chat closed');
     releaseSidePanel('chat');
 }
@@ -17506,6 +17504,7 @@ function hideCaptionBox() {
     captionIcon.className = 'fas fa-closed-captioning';
 
     isCaptionBoxVisible = false;
+    showButtonsBarAndMenu(); // phones hide it while the captions are open
     clearAutoUnpinnedPanel('caption');
     releaseSidePanel('caption');
 }
@@ -19923,6 +19922,7 @@ function hideShowMySettings() {
     isMySettingsVisible = false;
     syncSettingsVideoPreview();
     videoMediaContainer.style.opacity = 1;
+    showButtonsBarAndMenu(); // phones hide it while the settings are open
     screenReaderAccessibility.announceMessage('Settings closed');
 }
 
