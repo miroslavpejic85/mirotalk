@@ -1125,7 +1125,7 @@ body {
 #myCurrentSessionTime {
     font-size: 14px;
     color: white;
-    margin-right: 5px;
+    margin-inline: 10px 5px;
 }
 
 /*--------------------------------------------------------------
@@ -5172,6 +5172,14 @@ button {
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+#mySettingsTitle {
+    margin: 0;
+    margin-inline: 8px auto;
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
 #mySettingsNavToggleBtn {
     display: none;
 }
@@ -6779,6 +6787,9 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 @media screen and (max-width: 830px) {
     #mySettingsHeader {
         justify-content: flex-end;
+    }
+    #mySettingsTitle {
+        margin-inline-start: 52px; /* clears the navigation toggle */
     }
     .mySettingsMain {
         position: relative;

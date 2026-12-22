@@ -6898,9 +6898,6 @@ async function loadLocalMedia(stream, kind) {
             handleDropdownEvents(myDropdownDiv, myDropdownBtn, myDropdownContent);
 
             myVideoNavBar.appendChild(myVideoStatusIcon);
-            myVideoNavBar.appendChild(myAudioStatusIcon);
-            myVideoNavBar.appendChild(myHandStatusIcon);
-
             myVideoNavBar.appendChild(myDropdownDiv);
 
             // add my pitchBar
@@ -6922,6 +6919,7 @@ async function loadLocalMedia(stream, kind) {
 
             // add elements to video wrap div
             myVideoWrap.appendChild(myVideoNavBar);
+            myVideoWrap.appendChild(createTileBadges(myAudioStatusIcon, myHandStatusIcon));
             myVideoWrap.appendChild(myVideoAvatarImage);
             myVideoWrap.appendChild(myLocalMedia);
             myVideoWrap.appendChild(myPitchMeter);
@@ -7511,15 +7509,12 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             buttons.remote.showSnapShotBtn && remoteVideoNavBar.appendChild(remoteVideoToImgBtn);
 
             remoteVideoNavBar.appendChild(remoteVideoStatusIcon);
-            remoteVideoNavBar.appendChild(remoteAudioStatusIcon);
 
             // Disabled audio volume control on Mobile devices
             if (!isMobileDevice && buttons.remote.showAudioVolume) {
                 if (!peer_audio) remoteAudioVolume.style.display = 'none';
                 remoteVideoNavBar.appendChild(remoteAudioVolume);
             }
-            remoteVideoNavBar.appendChild(remoteHandStatusIcon);
-
             remoteVideoNavBar.appendChild(remoteDropdownDiv);
 
             remoteMedia.setAttribute('id', peer_id + '___video');
@@ -7537,6 +7532,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
 
             // add elements to videoWrap div
             remoteVideoWrap.appendChild(remoteVideoNavBar);
+            remoteVideoWrap.appendChild(createTileBadges(remoteAudioStatusIcon, remoteHandStatusIcon));
             remoteVideoWrap.appendChild(remoteVideoAvatarImage);
             remoteVideoWrap.appendChild(remotePitchMeter);
             remoteVideoWrap.appendChild(remoteMedia);
@@ -8082,6 +8078,18 @@ function syncRemoteScreenAudioVolume(peer_id) {
         audio.dataset.peerVolume = volume.value / 100;
         applyOutputVolume(audio);
     }
+}
+
+/**
+ * Status badges in the tile corner: unlike the navbar, they stay visible when the tile is not hovered
+ * @param {...HTMLElement} icons microphone and raised hand status
+ * @returns {HTMLElement}
+ */
+function createTileBadges(...icons) {
+    const badges = document.createElement('div');
+    badges.className = 'tile-badges';
+    badges.append(...icons);
+    return badges;
 }
 
 /**
@@ -16472,7 +16480,7 @@ function showChatRoomDraggable() {
 
     isChatRoomVisible = true;
 
-    if (!isMobileDevice && canChatBePinned() && pinChatByDefault && !isChatPinned && !isCaptionPinned) {
+    if (isDesktopDevice && canChatBePinned() && pinChatByDefault && !isChatPinned && !isCaptionPinned) {
         chatPin();
     }
 

@@ -225,10 +225,60 @@
     cursor: pointer;
 }
 
+/* Camera tiles: a compact bar in the corner with the main actions only, the others are in the ⋮ menu */
+:is(#myVideoWrap, [id$='_videoWrap']) > .navbar {
+    top: 6px;
+    inset-inline-end: 6px;
+    width: max-content;
+    max-width: calc(100% - 12px);
+    padding: 2px;
+    border-radius: 12px;
+}
+
+:is(#myVideoWrap, [id$='_videoWrap']) > .navbar > .navbar-secondary-action {
+    display: none !important;
+}
+
+/* Microphone and raised hand status, in the corner opposite to the navbar */
+.tile-badges {
+    z-index: 8;
+    position: absolute;
+    top: 8px;
+    inset-inline-start: 8px;
+    display: flex;
+    gap: 4px;
+}
+
+.tile-badges button {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+/* The camera inside a screen share has no controls: show only that it is muted */
+.screen-cam-overlay > .tile-badges > .fa-microphone {
+    display: none;
+}
+
 /* "Keep video buttons visible" off: header buttons appear only while hovering/focusing the tile or its ⋮ menu is open (hover devices only) */
 @media (hover: hover) and (pointer: fine) {
     body.video-buttons-on-hover :has(> .navbar):not(:hover, :focus-within) > .navbar:not(.menu-open) {
         display: none !important;
+    }
+
+    /* A microphone that is on needs no badge: it shows with the buttons, so the presenter can mute it */
+    body.video-buttons-on-hover
+        :has(> .tile-badges):not(:hover, :focus-within)
+        > .navbar:not(.menu-open)
+        ~ .tile-badges
+        > .fa-microphone {
+        display: none;
     }
 }
 
@@ -1038,6 +1088,12 @@
 @container camera (max-width: 250px) {
     .navbar > .navbar-compact-action {
         display: none !important;
+    }
+
+    .tile-badges button {
+        width: 26px;
+        height: 26px;
+        font-size: 0.7rem;
     }
 }
 
