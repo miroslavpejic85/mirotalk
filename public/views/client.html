@@ -752,9 +752,18 @@
             <section id="msger" class="msger">
                 <header id="msgerHeader" class="msger-header">
                     <div class="msger-header-title">
+                        <button
+                            id="msgerBackBtn"
+                            class="fas fa-arrow-left hidden"
+                            type="button"
+                            aria-label="Back to everyone"
+                        ></button>
                         <div class="msger-panel-heading msger-panel-heading-compact">
-                            <span class="msger-sidebar-label">Chat</span>
-                            <h3>Messages</h3>
+                            <span id="msgerConversationLabel" class="msger-sidebar-label">Chat</span>
+                            <h3>
+                                <i id="msgerPrivateIcon" class="fas fa-lock hidden" aria-hidden="true"></i>
+                                <span id="msgerConversationTitle">Everyone</span>
+                            </h3>
                         </div>
                     </div>
                     <div class="msger-header-options">
@@ -936,16 +945,6 @@
                     </aside>
 
                     <section class="msger-main">
-                        <div class="msger-conversation-banner">
-                            <div class="msger-panel-heading msger-panel-heading-compact">
-                                <span id="msgerConversationLabel" class="msger-sidebar-label">Current view</span>
-                                <h3 id="msgerConversationTitle">All messages</h3>
-                            </div>
-                            <p id="msgerConversationMeta" class="msger-conversation-meta">
-                                Public messages and direct replies appear here.
-                            </p>
-                        </div>
-
                         <main id="msgerChat" class="msger-chat">
                             <!-- EMPTY CHAT ILLUSTRATION -->
                             <div id="msgerEmptyNotice" class="empty-chat-notice">

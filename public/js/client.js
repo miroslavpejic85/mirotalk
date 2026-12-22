@@ -284,7 +284,8 @@ const msgerClean = getId('msgerClean');
 const msgerSaveBtn = getId('msgerSaveBtn');
 const msgerRoomChatItem = getId('msgerRoomChatItem');
 const msgerConversationTitle = getId('msgerConversationTitle');
-const msgerConversationMeta = getId('msgerConversationMeta');
+const msgerBackBtn = getId('msgerBackBtn');
+const msgerPrivateIcon = getId('msgerPrivateIcon');
 const msgerChat = getId('msgerChat');
 const msgerEmptyNotice = getId('msgerEmptyNotice');
 const msgerEmptyParticipantsNotice = getId('msgerEmptyParticipantsNotice');
@@ -1166,6 +1167,7 @@ function setButtonsToolTip() {
     // Chat room buttons
     setTippy(msgerClose, 'Close', 'bottom');
     setTippy(msgerTogglePin, 'Toggle chat pin', 'bottom');
+    setTippy(msgerBackBtn, 'Back to everyone', 'bottom');
     setTippy(msgerMaxBtn, 'Maximize', 'bottom');
     setTippy(msgerMinBtn, 'Minimize', 'bottom');
     setTippy(msgerEmojiBtn, 'Emoji', 'top');
@@ -9909,6 +9911,7 @@ function removeVideoPinMediaContainer(peer_id, force_remove = false) {
 function videoMediaContainerPin() {
     if (!isVideoPinned) {
         videoMediaContainer.style.top = 0;
+        videoMediaContainer.style.left = 0; // the side panel is on the right in every language
         videoMediaContainer.style.width = '75%';
         videoMediaContainer.style.height = '100%';
     }
@@ -10402,6 +10405,8 @@ function setChatRoomBtn() {
 
     // hide msger participants section
     msgerCPCloseBtn.addEventListener('click', () => {
+        // Chat was opened only to show participants: back to the meeting, not to the chat
+        if (isChatOpenedByParticipantsBtn) hideChatRoomAndEmojiPicker();
         syncParticipantsPanelVisibility(false);
     });
 
@@ -10419,6 +10424,12 @@ function setChatRoomBtn() {
             return downloadChatMsgs();
         }
         userLog('info', 'No chat messages to save');
+    });
+
+    // leave the private conversation
+    msgerBackBtn.addEventListener('click', () => {
+        setActiveConversation('public');
+        if (!isMobileDevice) msgerInput.focus();
     });
 
     // close chat room
@@ -18375,28 +18386,28 @@ function isConversationCurrentlyVisible(type = 'public', peerName = '', peerId =
 }
 
 function getConversationMeta() {
+    const t = (text) => window.i18n?.t?.(text, 'labels') || text;
+
     if (activeConversation.type === 'private' && activeConversation.peerId === CHAT_GPT_PEER_ID) {
         return {
-            label: 'AI assistant',
+            label: t('AI assistant'),
             title: CHAT_GPT_NAME,
-            meta: `Direct messages with ${CHAT_GPT_NAME}.`,
             placeholder: `Ask ${CHAT_GPT_NAME}...`,
         };
     }
 
     if (activeConversation.type === 'private' && activeConversation.peerName) {
         return {
-            label: 'Private chat',
+            label: t('Private chat'),
             title: activeConversation.peerName,
-            meta: `Direct messages with ${activeConversation.peerName}.`,
+            isPeer: true,
             placeholder: `Message ${activeConversation.peerName}...`,
         };
     }
 
     return {
-        label: 'Current view',
-        title: 'All messages',
-        meta: 'Public messages appear here.',
+        label: t('Chat'),
+        title: t('Everyone'),
         placeholder: 'Write a message...',
     };
 }
@@ -18404,9 +18415,15 @@ function getConversationMeta() {
 function updateConversationUi() {
     const conversation = getConversationMeta();
 
-    if (msgerConversationLabel) msgerConversationLabel.textContent = conversation.label;
-    if (msgerConversationTitle) msgerConversationTitle.textContent = conversation.title;
-    if (msgerConversationMeta) msgerConversationMeta.textContent = conversation.meta;
+    // A participant name is not UI text: keep it out of the translations
+    const isPrivate = activeConversation.type === 'private';
+    msgerDraggable.classList.toggle('msger-private', isPrivate);
+    msgerConversationTitle.classList.toggle('notranslate', isPrivate);
+    msgerConversationTitle.title = isPrivate ? conversation.title : ''; // long names are cut
+    msgerConversationLabel.textContent = conversation.label;
+    msgerConversationTitle.textContent = conversation.title;
+    msgerPrivateIcon.classList.toggle('hidden', !conversation.isPeer);
+    msgerBackBtn.classList.toggle('hidden', !isPrivate);
     if (msgerInput) msgerInput.placeholder = conversation.placeholder;
 
     if (msgerRoomChatItem) {
@@ -18447,6 +18464,7 @@ function setActiveConversation(type = 'public', peerName = '', peerId = '') {
         peerName: filterXSS(peerName || ''),
         peerId: peerId || '',
     };
+    isChatOpenedByParticipantsBtn = false; // the chat is in use now: closing the participants returns to it
 
     if (type === 'private' && peerId) {
         clearUnreadMessages('private', peerId);
@@ -18456,6 +18474,11 @@ function setActiveConversation(type = 'public', peerName = '', peerId = '') {
 
     updateConversationUi();
     filterMessagesByConversation();
+
+    if (isChatRoomVisible) {
+        const { label, title } = getConversationMeta();
+        screenReaderAccessibility.announceMessage(`${label}: ${title}`);
+    }
 }
 
 function isChatGPTConversationActive() {

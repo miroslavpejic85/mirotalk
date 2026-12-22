@@ -2331,10 +2331,6 @@ body {
     padding: 12px;
 }
 
-.msger-draggable.msger-pinned .msger-conversation-banner {
-    padding: 16px 18px;
-}
-
 .msger-draggable.msger-pinned .msger-chat {
     padding: 18px 18px 14px;
 }
@@ -2825,23 +2821,6 @@ body {
     color: #ffe3df;
 }
 
-.msger-conversation-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 18px 22px;
-    border-bottom: var(--border);
-    background: transparent;
-}
-
-.msger-conversation-meta {
-    margin: 0;
-    text-align: right;
-    font-size: 0.9rem;
-    color: rgba(214, 234, 238, 0.74);
-}
-
 /*--------------------------------------------------------------
 # Chat room header
 --------------------------------------------------------------*/
@@ -2889,6 +2868,35 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+#msgerPrivateIcon {
+    margin-inline-end: 4px;
+    font-size: 0.75em;
+    color: var(--state-on);
+}
+
+#msgerPrivateIcon.hidden,
+#msgerBackBtn.hidden {
+    display: none;
+}
+
+.msger-header-title .msger-sidebar-label {
+    white-space: nowrap;
+}
+
+/* Docked private chat: the space goes to the name of who receives the messages */
+.msger-draggable.msger-pinned.msger-private :is(#msgerTogglePin, #msgerMaxBtn, #msgerMinBtn) {
+    display: none !important;
+}
+
+#msgerBackBtn {
+    flex-shrink: 0;
+    margin-inline-start: -8px;
+}
+
+#msgerBackBtn:dir(rtl) {
+    scale: -1 1;
 }
 
 .msger-header-title > button,
@@ -4037,15 +4045,6 @@ button {
 
     .msger-sidebar {
         display: none;
-    }
-
-    .msger-conversation-banner {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .msger-conversation-meta {
-        text-align: left;
     }
 
     .msger-chat {
