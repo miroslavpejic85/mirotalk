@@ -305,3 +305,85 @@ describe('shared editor over data channels', () => {
         assert.match(clientJs, /roomEditor\?\.onPeerChannelOpen\(peer_id\)/);
     });
 });
+
+describe('editor in the pinned area', () => {
+    function extract(name) {
+        const start = clientJs.indexOf(`function ${name}(`);
+        assert.ok(start > -1, `${name} must exist in client.js`);
+        return clientJs.slice(start, clientJs.indexOf('\n}\n', start) + 2);
+    }
+
+    function setup(overrides = {}) {
+        const calls = [];
+        const classList = { toggle() {} };
+        const context = vm.createContext({
+            calls,
+            editorIsOpen: false,
+            editorIsPinned: false,
+            wbIsOpen: false,
+            isMobileDevice: false,
+            isVideoPinned: false,
+            pinnedVideoPlayerId: null,
+            settingsExtraMenu: null,
+            editorRoom: { style: {}, classList },
+            roomEditor: { isReadOnly: () => false, quill: { focus() {} } },
+            screenReaderAccessibility: { announceMessage() {} },
+            playSound() {},
+            canBePinned: () => true,
+            unpinClosedContent: (unpin) => unpin(),
+            toggleWhiteboard: () => calls.push('whiteboard'),
+            pinEditor() {
+                calls.push('pin');
+                context.editorIsPinned = true;
+            },
+            unpinEditor() {
+                calls.push('unpin');
+                context.editorIsPinned = false;
+            },
+            ...overrides,
+        });
+        vm.runInContext(
+            ['toggleEditor', 'isPresentationPinned', 'showWhiteboardForDrawing'].map(extract).join('\n'),
+            context
+        );
+        return context;
+    }
+
+    it('opens pinned on desktop and leaves the pinned area on close', () => {
+        const context = setup();
+        context.toggleEditor();
+        context.toggleEditor();
+        assert.deepEqual(context.calls, ['pin', 'unpin']);
+    });
+
+    it('floats on phones and narrow windows', () => {
+        for (const overrides of [{ isMobileDevice: true }, { canBePinned: () => false }]) {
+            const context = setup(overrides);
+            context.toggleEditor();
+            assert.deepEqual(context.calls, []);
+        }
+    });
+
+    it('floats while a screen or a video is presented, but takes the place of a pinned camera', () => {
+        for (const [pinnedVideoPlayerId, expected] of [
+            ['myScreen', []],
+            ['peer___screen', []],
+            ['__videoShare', []],
+            ['peer___video', ['pin']],
+        ]) {
+            const context = setup({ isVideoPinned: true, pinnedVideoPlayerId });
+            context.toggleEditor();
+            assert.deepEqual(context.calls, expected, pinnedVideoPlayerId);
+        }
+    });
+
+    it('stays when someone else draws on the whiteboard', () => {
+        const context = setup();
+        context.toggleEditor();
+        context.showWhiteboardForDrawing();
+        assert.deepEqual(context.calls, ['pin']);
+        context.toggleEditor();
+        context.showWhiteboardForDrawing();
+        assert.deepEqual(context.calls, ['pin', 'unpin', 'whiteboard']);
+    });
+});

@@ -98,6 +98,10 @@
     background: rgba(255, 255, 255, 0.11);
 }
 
+.editor-header-options button.is-active {
+    color: var(--state-on);
+}
+
 .editor-header-options button:focus-visible {
     outline: 2px solid var(--editor-accent);
     outline-offset: 2px;
@@ -235,4 +239,24 @@
     .editor-header-options {
         gap: 2px;
     }
+}
+
+/* Pinned into the video layout: fill the pinned area instead of floating over the room */
+.editor-room.editor-pinned {
+    position: relative;
+    top: 0 !important;
+    left: 0 !important;
+    transform: none;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0;
+    max-width: none;
+    max-height: none;
+    z-index: 1;
+    box-shadow: none;
+    resize: none;
+}
+
+.editor-pinned .editor-header {
+    cursor: default;
 }

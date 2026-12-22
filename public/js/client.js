@@ -601,6 +601,7 @@ const editorUnlockBtn = getId('editorUnlockBtn');
 const editorCopyBtn = getId('editorCopyBtn');
 const editorSaveBtn = getId('editorSaveBtn');
 const editorClearBtn = getId('editorClearBtn');
+const editorPinBtn = getId('editorPinBtn');
 const editorCloseBtn = getId('editorCloseBtn');
 
 // Polls
@@ -1031,6 +1032,9 @@ let wbIsBgTransparent = false;
 // shared editor (synced over RTC data channels)
 let roomEditor = null;
 let editorIsOpen = false;
+// Pinned into the video layout like the whiteboard; editorHome restores the floating popup
+let editorIsPinned = false;
+let editorHome = null;
 
 // room polls (state kept by the signaling server)
 let roomPolls = null;
@@ -1227,6 +1231,7 @@ function setButtonsToolTip() {
     setTippy(editorCopyBtn, 'Copy text', 'bottom');
     setTippy(editorSaveBtn, 'Save as HTML', 'bottom');
     setTippy(editorClearBtn, 'Clear the editor', 'bottom');
+    setTippy(editorPinBtn, 'Toggle pin', 'bottom');
     setTippy(editorCloseBtn, 'Close', 'bottom');
     // Poll buttons
     setTippy(pollNewBtn, 'New poll', 'bottom');
@@ -9075,6 +9080,42 @@ function handleVideoPinUnpin(elemId, pnId, camId, peerId, isScreen = false) {
     }
 }
 
+/**
+ * Pin a panel (whiteboard, editor) like a video tile, so the room's pin logic (switching pins, view modes)
+ * moves it in and out of the layout
+ * @param {HTMLElement} panel its id becomes the pinned player id
+ * @param {string} pinButtonId
+ * @param {Function} restore called when something else gets pinned
+ * @returns {{parent: Node, next: Node|null}} where to put the panel back
+ */
+function pinPanelInVideoLayout(panel, pinButtonId, restore) {
+    // Pinning ends focus mode: the pinned panel and the strip must be visible
+    if (!isApplyingFocusMode) clearVideoFocusMode(false);
+    // Switch pin: the currently pinned tile goes back to the grid
+    if (isVideoPinned && pinnedVideoPlayerId) {
+        if (typeof restorePinnedVideoToGrid === 'function') restorePinnedVideoToGrid();
+        isVideoPinned = false;
+    }
+    const home = { parent: panel.parentNode, next: panel.nextSibling };
+    isVideoPinned = true;
+    toggleVideoPin(participantViewMode.value?.startsWith('speaker-') ? participantViewMode.value : 'speaker-left');
+    videoPinMediaContainer.appendChild(panel);
+    elemDisplay(videoPinMediaContainer, true, 'block');
+    pinnedVideoPlayerId = panel.id;
+    pinnedVideoPinButtonId = pinButtonId;
+    restorePinnedVideoToGrid = restore;
+    return home;
+}
+
+/**
+ * Release the pinned area once the panel is back to its place
+ */
+function unpinPanelFromVideoLayout() {
+    removeVideoPinMediaContainer(null, true);
+    if (!isApplyingParticipantViewMode) setParticipantViewMode('grid', true, false);
+    adaptAspectRatio();
+}
+
 function scheduleParticipantViewRestore() {
     const mode = lsSettings.participant_view;
     // Focus mode brings back its own speaker view on unfocus
@@ -9086,7 +9127,7 @@ function scheduleParticipantViewRestore() {
     }, 250);
 }
 
-// Pinned content closing (whiteboard, shared media, screen share) is not a layout choice:
+// Pinned content closing (whiteboard, editor, shared media, screen share) is not a layout choice:
 // unpin without saving 'grid', then bring the selected participant view back
 function unpinClosedContent(unpin) {
     const wasApplyingView = isApplyingParticipantViewMode;
@@ -9491,8 +9532,9 @@ function handleSpeakerFocus(peerId) {
     // Talking for a second and no switch in the last seconds: short sounds don't flip the speaker
     if (now - speakerFocus.since < 1000 || now - speakerFocus.lastSwitch < 3000) return;
     if (pinnedVideoPlayerId === peerId + '___video') return;
-    // A pinned screen share or whiteboard stays the shared focus
-    if (pinnedVideoPlayerId === 'whiteboard' || String(pinnedVideoPlayerId).endsWith('___screen')) return;
+    // A pinned screen share, whiteboard or editor stays the shared focus
+    if (['whiteboard', 'editorRoom'].includes(pinnedVideoPlayerId) || String(pinnedVideoPlayerId).endsWith('___screen'))
+        return;
     const pinButton = getId(peerId + '_pinUnpin');
     if (!pinButton) return;
     speakerFocus.lastSwitch = now;
@@ -11606,6 +11648,9 @@ function setEditorBtn() {
 
     editorBtn.addEventListener('click', toggleEditor);
     editorCloseBtn.addEventListener('click', toggleEditor);
+    isMobileDevice
+        ? elemDisplay(editorPinBtn, false)
+        : editorPinBtn.addEventListener('click', () => (editorIsPinned ? unpinEditor() : pinEditor()));
     editorShareBtn.addEventListener('click', () => {
         if (!thereArePeerConnections()) {
             return userLog('info', 'No participants detected');
@@ -11645,6 +11690,9 @@ function sendEditorData(data, peerId) {
  * Show - Hide shared editor
  */
 function toggleEditor() {
+    // A pinned editor leaves the video layout before closing
+    if (editorIsOpen && editorIsPinned) unpinClosedContent(() => unpinEditor(true));
+
     editorIsOpen = !editorIsOpen;
     if (editorIsOpen) {
         playSound('newMessage');
@@ -11656,8 +11704,76 @@ function toggleEditor() {
         editorRoom.style.left = '50%';
     }
     editorRoom.classList.toggle('hidden', !editorIsOpen);
+    // Desktop opens the editor pinned, unless that would push away what is being presented
+    if (editorIsOpen && !isMobileDevice && canBePinned() && !isPresentationPinned()) pinEditor(true);
     if (editorIsOpen && !isMobileDevice && !roomEditor.isReadOnly()) roomEditor.quill.focus();
     screenReaderAccessibility.announceMessage(editorIsOpen ? 'Editor opened' : 'Editor closed');
+}
+
+/**
+ * Check if a screen share or a shared video is in the pinned area
+ * @returns {boolean}
+ */
+function isPresentationPinned() {
+    const pinnedId = String(pinnedVideoPlayerId);
+    return isVideoPinned && (['myScreen', '__videoShare'].includes(pinnedId) || pinnedId.endsWith('___screen'));
+}
+
+/**
+ * Editor pin: move the editor into the pinned area of the video layout
+ * @param {boolean} silent no click sound
+ */
+function pinEditor(silent = false) {
+    if (!editorIsOpen || editorIsPinned) return;
+    if (!silent && !isPinSoundMuted) playSound('click');
+    // They share the pinned area: unpinned, the board would float over the editor
+    if (wbIsPinned) toggleWhiteboard();
+    moveEditor(() => {
+        editorHome = pinPanelInVideoLayout(editorRoom, editorPinBtn.id, restoreEditorHome);
+        editorIsPinned = true;
+        editorRoom.classList.add('editor-pinned');
+    });
+    setWhiteboardControlState(editorPinBtn, true);
+    adaptAspectRatio();
+}
+
+/**
+ * Editor pin: back to a floating popup, leaving the video layout
+ * @param {boolean} silent no click sound
+ */
+function unpinEditor(silent = false) {
+    if (!silent && !isPinSoundMuted) playSound('click');
+    restoreEditorHome();
+    unpinPanelFromVideoLayout();
+}
+
+/**
+ * Editor pin: restore the floating popup (still open)
+ */
+function restoreEditorHome() {
+    if (!editorIsPinned) return;
+    editorIsPinned = false;
+    moveEditor(() => {
+        editorRoom.classList.remove('editor-pinned');
+        editorHome.parent.insertBefore(editorRoom, editorHome.next);
+    });
+    editorHome = null;
+    editorRoom.style.top = '50%';
+    editorRoom.style.left = '50%';
+    setWhiteboardControlState(editorPinBtn, false);
+}
+
+/**
+ * Move the editor in the page: the browser would drop its scroll position and the caret of who is typing
+ * @param {Function} move
+ */
+function moveEditor(move) {
+    const { root } = roomEditor.quill;
+    const { scrollTop } = root;
+    const isTyping = root.contains(document.activeElement);
+    move();
+    if (isTyping) roomEditor.quill.focus();
+    root.scrollTop = scrollTop;
 }
 
 /**
@@ -21804,6 +21920,14 @@ function toggleLockUnlockWhiteboard() {
 }
 
 /**
+ * Whiteboard: show the board when someone draws, without closing the pinned editor of who is writing
+ * (the drawings are kept and show when the board opens)
+ */
+function showWhiteboardForDrawing() {
+    if (!wbIsOpen && !editorIsPinned) toggleWhiteboard();
+}
+
+/**
  * Whiteboard: Show-Hide
  */
 function toggleWhiteboard() {
@@ -22092,21 +22216,9 @@ function setupWhiteboardPin() {
 function pinWhiteboard(silent = false) {
     if (!silent && !isPinSoundMuted) playSound('click');
     if (!wbIsOpen) toggleWhiteboard();
-    // Pinning ends focus mode: the pinned board and the strip must be visible
-    if (!isApplyingFocusMode) clearVideoFocusMode(false);
-    // Switch pin: the currently pinned tile goes back to the grid
-    if (isVideoPinned && pinnedVideoPlayerId) {
-        if (typeof restorePinnedVideoToGrid === 'function') restorePinnedVideoToGrid();
-        isVideoPinned = false;
-    }
-    wbHome = { parent: whiteboard.parentNode, next: whiteboard.nextSibling };
-    isVideoPinned = true;
-    toggleVideoPin(participantViewMode.value?.startsWith('speaker-') ? participantViewMode.value : 'speaker-left');
-    videoPinMediaContainer.appendChild(whiteboard);
-    elemDisplay(videoPinMediaContainer, true, 'block');
-    pinnedVideoPlayerId = 'whiteboard';
-    pinnedVideoPinButtonId = 'whiteboard__pin';
-    restorePinnedVideoToGrid = restoreWhiteboardHome;
+    // They share the pinned area: unpinned, the editor would float over the board
+    if (editorIsPinned) toggleEditor();
+    wbHome = pinPanelInVideoLayout(whiteboard, 'whiteboard__pin', restoreWhiteboardHome);
     wbIsPinned = true;
     whiteboard.classList.add('whiteboard-pinned');
     setWhiteboardControlState(getId('whiteboard__pin'), true);
@@ -22120,9 +22232,7 @@ function pinWhiteboard(silent = false) {
 function unpinWhiteboard() {
     if (!isPinSoundMuted) playSound('click');
     restoreWhiteboardHome();
-    removeVideoPinMediaContainer(null, true);
-    if (!isApplyingParticipantViewMode) setParticipantViewMode('grid', true, false);
-    adaptAspectRatio();
+    unpinPanelFromVideoLayout();
 }
 
 /**
@@ -23613,7 +23723,7 @@ function setWhiteboardParticipantNames(status) {
  */
 function handleWhiteboardPointer(config) {
     if (!config || !wbCanvas) return;
-    if (!wbIsOpen) toggleWhiteboard();
+    showWhiteboardForDrawing();
     wbUpdateParticipantLabel(config);
 }
 
@@ -23728,7 +23838,7 @@ function wbScheduleTextSync(obj) {
  */
 function handleWhiteboardObject(config) {
     if (!config || !wbCanvas) return;
-    if (!wbIsOpen) toggleWhiteboard();
+    showWhiteboardForDrawing();
 
     if (config.action === 'remove') {
         const existing = wbCanvas.getObjects().find((obj) => obj.wbId === config.object_id);
@@ -23898,7 +24008,7 @@ async function wbUpdate() {
  * @param {object} config data
  */
 function handleJsonToWbCanvas(config) {
-    if (!wbIsOpen) toggleWhiteboard();
+    showWhiteboardForDrawing();
     wbIsRedoing = true;
     wbIsApplyingRemote = true;
 
