@@ -1,6 +1,7 @@
 'use strict';
 
 // Seasonal snowfall (December and January), based on https://codepen.io/tutsplus/pen/BaVqjvg
+// It snows for a short while after page load, then fades out and is removed.
 // Disable with SHOW_SNOW=false: the server then strips the SNOW_START/END block from landing.html.
 // Needs <div id="snow-container" aria-hidden="true"></div> as the first child of .body-wrap (it renders
 // behind the page content, see snow.css) and must load after it (defer).
@@ -20,6 +21,8 @@
     // U+FE0E keeps the text glyph (tintable) instead of the colored emoji on iOS/Android
     const FLAKES = ['\u2744\uFE0E', '\u2745\uFE0E', '\u2746\uFE0E'];
     const FLAKE_COUNT = 30;
+    const SNOW_MS = 15000;
+    const FADE_MS = 4000;
 
     const random = (num) => Math.floor(Math.random() * num);
 
@@ -42,6 +45,13 @@
             fragment.append(flake);
         }
         container.append(fragment);
+        setTimeout(stopSnow, SNOW_MS);
+    };
+
+    const stopSnow = () => {
+        container.style.transition = `opacity ${FADE_MS}ms ease-out`;
+        container.style.opacity = '0';
+        setTimeout(() => container.remove(), FADE_MS);
     };
 
     if (document.readyState === 'complete') createSnow();
