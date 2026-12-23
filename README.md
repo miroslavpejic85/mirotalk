@@ -37,7 +37,7 @@
 
 <p align="center">
     <a href="https://p2p.mirotalk.com/">
-        <img src="public/images/meeting-preview.webp" alt="MiroTalk P2P - Open Source Video Conferencing">
+        <img src="public/images/p2p.png" alt="MiroTalk P2P - Open Source Video Conferencing">
     </a>
 </p>
 
