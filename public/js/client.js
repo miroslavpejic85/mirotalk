@@ -965,6 +965,8 @@ let activeConversation = {
     peerName: '',
     peerId: '',
 };
+let chatDrafts = new Map(); // unsent text of the other conversations
+let chatDraftKey = 'public'; // conversation the text in the message box belongs to
 let unreadMessages = {
     public: 0,
     private: {},
@@ -11420,6 +11422,7 @@ async function translateChatInput() {
     const text = msgerInput.value.trim();
     if (!chatTranslateLang || !chatTranslationConfig || !text || isValidHttpURL(text)) return true;
 
+    const draftKey = chatDraftKey;
     isChatTranslating = true;
     msgerInput.readOnly = true;
     msgerSendBtn.disabled = true;
@@ -11433,6 +11436,11 @@ async function translateChatInput() {
             userLog('warning', res?.error || 'Translation failed, message not sent');
             return false;
         }
+        // Another conversation was opened meanwhile: the message stays in its own one, not sent
+        if (chatDraftKey !== draftKey) {
+            userLog('warning', 'Translation failed, message not sent');
+            return false;
+        }
         msgerInput.value = res.text;
         return true;
     } catch (err) {
@@ -11443,7 +11451,7 @@ async function translateChatInput() {
         isChatTranslating = false;
         msgerInput.readOnly = false;
         msgerSendBtn.disabled = false;
-        msgerInput.focus();
+        if (chatDraftKey === draftKey) msgerInput.focus();
     }
 }
 
@@ -18471,12 +18479,30 @@ function filterMessagesByConversation() {
     msgerChat.scrollTop = msgerChat.scrollHeight;
 }
 
+/**
+ * Each conversation has its own unsent text, so a private message can't be sent to everyone by mistake
+ */
+function switchChatDraft() {
+    // By name like the private messages: the text is still there if the participant comes back
+    const { type, peerName } = activeConversation;
+    const key = type === 'private' ? `private:${peerName.toLowerCase()}` : 'public';
+    if (key === chatDraftKey) return;
+    chatDrafts.set(chatDraftKey, { text: msgerInput.value, isPasted: isChatPasteTxt });
+    const { text = '', isPasted = false } = chatDrafts.get(key) || {};
+    chatDrafts.delete(key);
+    chatDraftKey = key;
+    msgerInput.value = text;
+    isChatPasteTxt = isPasted;
+    checkLineBreaks();
+}
+
 function setActiveConversation(type = 'public', peerName = '', peerId = '') {
     activeConversation = {
         type,
         peerName: filterXSS(peerName || ''),
         peerId: peerId || '',
     };
+    switchChatDraft();
     isChatOpenedByParticipantsBtn = false; // the chat is in use now: closing the participants returns to it
 
     if (type === 'private' && peerId) {
@@ -19319,7 +19345,10 @@ function msgerRemovePeer(peer_id) {
     }
     delete unreadMessages.private[peer_id];
     refreshUnreadBadges();
-    if (isActiveConversation) setActiveConversation('public');
+    if (isActiveConversation) {
+        setActiveConversation('public');
+        msgerInput.blur(); // what is still being typed was for who left, not for everyone
+    }
     toggleMsgerParticipantsEmptyNotice();
 }
 
@@ -19788,7 +19817,6 @@ async function getChatGPTmessage(msg) {
                 ensureChatGPTConversationEntry();
                 setPeerChatAvatarImgName('left', CHAT_GPT_NAME);
                 appendMessage(CHAT_GPT_NAME, images.chatgpt, 'left', message, true, null, myPeerName);
-                cleanMessageInput();
                 speechInMessages ? speechMessage(true, CHAT_GPT_NAME, message) : playSound('message');
             }.bind(this)
         )
