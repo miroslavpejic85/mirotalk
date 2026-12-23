@@ -37,7 +37,6 @@ const joinRoomBtn = document.getElementById('joinRoomButton');
 const customizeRoomBtn = document.getElementById('customizeRoomButton');
 const appJoinLastRoom = document.getElementById('appJoinLastRoom');
 
-const heroImage = document.getElementById('heroImage');
 const topSponsors = document.getElementById('topSponsors');
 const about = document.getElementById('about');
 const features = document.getElementById('features');
@@ -109,7 +108,6 @@ let brand = {
         waitingRoomSongUrl: '',
     },
     html: {
-        heroImage: true,
         topSponsors: true,
         about: true,
         features: true,
@@ -128,7 +126,7 @@ let brand = {
     },
     about: {
         imageUrl: '../images/mirotalk-logo.gif',
-        title: 'WebRTC P2P v2.5.10',
+        title: 'WebRTC P2P v2.5.11',
         html: `
             <button 
                 id="support-button" 
@@ -323,7 +321,6 @@ function handleBrand() {
     const displayElements = (list) => list.forEach(([el, show]) => elementDisplay(el, !!show));
 
     displayElements([
-        [heroImage, brand.html?.heroImage],
         [topSponsors, brand.html?.topSponsors],
         [about, brand.html?.about],
         [features, brand.html?.features],

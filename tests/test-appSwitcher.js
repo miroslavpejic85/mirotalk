@@ -255,25 +255,6 @@ describe('MiroTalk app switcher visibility config', () => {
         }
     });
 
-    it('shows the landing picture unless heroImage is off, also with older config.js files', async () => {
-        const html = fs.readFileSync(path.join(root, 'public/views/landing.html'), 'utf8');
-        for (const [brandHtml, visible] of [
-            [{}, true],
-            [{ heroImage: false }, false],
-        ]) {
-            const dom = new JSDOM(html, { url: 'https://p2p.mirotalk.com/', runScripts: 'outside-only' });
-            try {
-                dom.window.sessionStorage.setItem('brandDataP2P', JSON.stringify({ html: brandHtml }));
-                dom.window.console.log = () => {};
-                dom.window.eval(brandSource);
-                await new Promise((resolve) => setTimeout(resolve, 0));
-                assert.equal(dom.window.document.getElementById('heroImage').style.display !== 'none', visible);
-            } finally {
-                dom.window.close();
-            }
-        }
-    });
-
     it('is hidden by default, including for older config.js files without the key', async () => {
         assert.equal(await renderWithBrand({}), true);
         assert.equal(await renderWithBrand({ html: { faq: true } }), true);

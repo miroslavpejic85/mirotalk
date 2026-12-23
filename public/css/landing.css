@@ -5028,46 +5028,6 @@ body {
     margin-top: -72px;
 }
 
-/* Meeting picture: beside the title on wide screens, below the join box on small ones */
-.site-content {
-    position: relative;
-}
-
-.hero-preview {
-    max-width: 620px;
-    margin: 0 auto 16px;
-    padding: 0 16px;
-}
-
-.hero-preview img {
-    display: block;
-    width: 100%;
-    height: auto;
-    filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.45));
-}
-
-@media (min-width: 1024px) {
-    .hero-preview {
-        position: absolute;
-        top: 178px;
-        left: calc(50% - 20px);
-        z-index: 1;
-        width: min(50vw, 660px);
-        max-width: none;
-        margin: 0;
-        padding: 0;
-    }
-
-    .hero:has(~ .hero-preview:not([style*='none'])) .split-item-content {
-        width: min(100%, 480px) !important;
-    }
-
-    /* The narrower text takes one more line: keep the join box where it was */
-    .hero:has(~ .hero-preview:not([style*='none'])) #appDescription {
-        margin-bottom: 0;
-    }
-}
-
 .cta:not(#supportUs) .cta-inner {
     gap: 40px;
     padding: 38px 40px;
@@ -5452,14 +5412,6 @@ a:focus-visible {
 
     #appDescription {
         font-size: 17px;
-    }
-}
-
-@media (min-width: 1024px) and (max-height: 820px) {
-    .hero-preview {
-        top: 96px;
-        left: 50%;
-        width: min(48vw, 580px);
     }
 }
 

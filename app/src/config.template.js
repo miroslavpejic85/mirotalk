@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.5.10 - Configuration File
+ * MiroTalk P2P v.2.5.11 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -602,7 +602,6 @@ module.exports = {
             iconMaskable: process.env.PWA_ICON_MASKABLE_PATH || '/images/pwa/icon-maskable-512.png',
         },
         html: {
-            heroImage: getEnvBoolean(process.env.SHOW_HERO_IMAGE, true), // meeting picture at the top of the landing page
             topSponsors: getEnvBoolean(process.env.SHOW_TOP_SPONSORS, true),
             about: getEnvBoolean(process.env.SHOW_LANDING_ABOUT, true),
             features: getEnvBoolean(process.env.SHOW_FEATURES, true),
