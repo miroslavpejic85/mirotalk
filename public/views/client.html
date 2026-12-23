@@ -1712,7 +1712,10 @@
                     <div id="tabModerator" class="tabcontent">
                         <div class="settings-section-intro">
                             <h3>Participant permissions</h3>
-                            <p>Set how participants join and what they can do. Presenters are never restricted.</p>
+                            <p>
+                                Set how participants join and what they can do. Presenters are never restricted, and the
+                                rules reset when the room is empty.
+                            </p>
                         </div>
                         <div class="settings-subsection">
                             <h4 class="settings-subsection-title">
@@ -1726,7 +1729,10 @@
                                             <i class="fas fa-microphone-slash"></i>
                                             <span class="settings-option-copy">
                                                 <strong>Join muted</strong>
-                                                <small>Participants enter with the microphone off</small>
+                                                <small
+                                                    >Participants join with the microphone off, but can turn it
+                                                    on</small
+                                                >
                                             </span>
                                         </div>
                                     </td>
@@ -1745,7 +1751,7 @@
                                             <i class="fas fa-video-slash"></i>
                                             <span class="settings-option-copy">
                                                 <strong>Join with camera off</strong>
-                                                <small>Participants enter with the camera off</small>
+                                                <small>Participants join with the camera off, but can turn it on</small>
                                             </span>
                                         </div>
                                     </td>
@@ -1773,7 +1779,8 @@
                                             <span class="settings-option-copy">
                                                 <strong>Block unmuting</strong>
                                                 <small
-                                                    >Once muted, participants can't turn the microphone back on</small
+                                                    >Participants join with the microphone off and can't turn it on.
+                                                    Microphones that are already on are not affected</small
                                                 >
                                             </span>
                                         </div>
@@ -1793,7 +1800,10 @@
                                             <i class="fas fa-video"></i>
                                             <span class="settings-option-copy">
                                                 <strong>Block turning on the camera</strong>
-                                                <small>Once off, participants can't turn the camera back on</small>
+                                                <small
+                                                    >Participants join with the camera off and can't turn it on. Cameras
+                                                    that are already on are not affected</small
+                                                >
                                             </span>
                                         </div>
                                     </td>
@@ -1812,7 +1822,10 @@
                                             <i class="fas fa-desktop"></i>
                                             <span class="settings-option-copy">
                                                 <strong>Block screen sharing</strong>
-                                                <small>Only presenters can start sharing the screen</small>
+                                                <small
+                                                    >Only presenters can start sharing. Screens already shared are not
+                                                    stopped</small
+                                                >
                                             </span>
                                         </div>
                                     </td>
@@ -1876,7 +1889,7 @@
                                         <div class="title">
                                             <i class="fas fa-photo-film"></i>
                                             <span class="settings-option-copy">
-                                                <strong>Block files and media</strong>
+                                                <strong>Block file and media sharing</strong>
                                                 <small>Only presenters can share files, videos and audio</small>
                                             </span>
                                         </div>
@@ -1885,7 +1898,7 @@
                                         <input
                                             class="toggle"
                                             type="checkbox"
-                                            aria-label="Block files and media"
+                                            aria-label="Block file and media sharing"
                                             data-moderation-rule="media_cant_sharing"
                                         />
                                     </td>
@@ -1895,8 +1908,11 @@
                                         <div class="title">
                                             <i class="fas fa-square-poll-vertical"></i>
                                             <span class="settings-option-copy">
-                                                <strong>Block creating polls</strong>
-                                                <small>Only presenters can create polls and quizzes</small>
+                                                <strong>Block new polls and quizzes</strong>
+                                                <small
+                                                    >Only presenters can create them, participants can still
+                                                    answer</small
+                                                >
                                             </span>
                                         </div>
                                     </td>
@@ -1904,7 +1920,7 @@
                                         <input
                                             class="toggle"
                                             type="checkbox"
-                                            aria-label="Block creating polls"
+                                            aria-label="Block new polls and quizzes"
                                             data-moderation-rule="polls_cant_create"
                                         />
                                     </td>
