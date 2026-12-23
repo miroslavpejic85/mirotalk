@@ -350,7 +350,7 @@ describe('Hand Gesture Raise-Hand Detection', () => {
     describe('Settings and markup wiring', () => {
         it('includes the gesture raise hand toggle in client.html settings', () => {
             assert.match(clientHtml, /id="switchGestureHandRaise"/);
-            assert.match(clientHtml, /Raise hand by gesture/);
+            assert.match(clientHtml, /Hand raise gesture/);
 
             const handMenu = clientHtml.slice(
                 clientHtml.indexOf('id="myHandReactionsMenu"'),

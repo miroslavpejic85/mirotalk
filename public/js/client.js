@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.5.12
+ * @version 2.5.13
  *
  */
 
@@ -14114,7 +14114,7 @@ async function setLocalMaxFps(maxFrameRate, type = 'camera') {
             type === 'camera'
                 ? (videoFpsSelect.selectedIndex = videoFpsSelectedIndex)
                 : (screenFpsSelect.selectedIndex = screenFpsSelectedIndex);
-            userLog('toast', "Your device doesn't support the selected fps, please select the another one.");
+            userLog('toast', "Your device doesn't support the selected frame rate. Please choose another one.");
         });
 }
 
@@ -27543,7 +27543,7 @@ function setupQuickDeviceSwitchDropdowns() {
 
         const labelSpan = document.createElement('span');
         labelSpan.className = 'device-menu-label';
-        labelSpan.textContent = ` ${window.i18n?.t('Raise hand by gesture', 'labels') || 'Raise hand by gesture'}`;
+        labelSpan.textContent = ` ${window.i18n?.t('Hand raise gesture', 'labels') || 'Hand raise gesture'}`;
 
         const toggle = document.createElement('input');
         toggle.id = 'videoMenuGestureHandRaise';
