@@ -4370,11 +4370,6 @@ body {
     cursor: pointer;
 }
 
-.powered-by {
-    text-align: center;
-    color: grey;
-}
-
 .loading-img {
     width: 400px;
 }
@@ -5387,6 +5382,44 @@ a:focus-visible {
     background-image: radial-gradient(circle at bottom, #000000 0%, #000000 0%, #0e0e0e 100%) !important;
 }
 
+/* Powered by, sponsors and advertisers read as one block, logos centered */
+.clients-title {
+    margin: 24px 0 0;
+    color: var(--landing-text);
+    font-size: 32px;
+    text-align: center;
+}
+
+.clients-title-small {
+    color: var(--landing-text-muted);
+    font-size: 20px;
+}
+
+:is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-inner ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+:is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-inner li {
+    flex: 0 0 240px;
+}
+
+:is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-logo {
+    width: 100%;
+}
+
+/* Logos made for a light background: dark letters are not readable on the dark cards */
+.clients-logo-light,
+.clients-logo-light:hover {
+    background: #fff !important;
+}
+
+#pastSponsors .past-sponsors-toggle-label {
+    color: var(--landing-text-muted);
+    font-size: 20px;
+}
+
 #tryEasier .section-inner {
     border-top-color: transparent;
     background: linear-gradient(110deg, rgba(55, 109, 249, 0.11), rgba(255, 95, 160, 0.06));
@@ -5495,8 +5528,9 @@ a:focus-visible {
         height: 100%;
     }
 
-    .clients-inner ul {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    :is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-inner li {
+        flex-basis: calc(50% - 8px);
+        min-width: 0;
     }
 
     .clients-size-logo {
