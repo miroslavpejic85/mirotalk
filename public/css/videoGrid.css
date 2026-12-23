@@ -126,6 +126,11 @@
     animation: show 0.24s var(--ds-ease-out) backwards;
 }
 
+/* Camera off: the theme gradient behind the avatar (also when pinned, without the .Camera class) */
+[data-camera-off='true'] {
+    background: var(--body-bg);
+}
+
 /* Shared video/audio URL player tile */
 #__shareVideo {
     /* stays the containing block when pinned (its .Camera class is removed) */
@@ -233,6 +238,8 @@
     max-width: calc(100% - 12px);
     padding: 2px;
     border-radius: 12px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
 }
 
 :is(#myVideoWrap, #myScreenWrap, [id$='_videoWrap'], [id$='_screenWrap']) > .navbar > .navbar-secondary-action {
@@ -255,7 +262,9 @@
     padding: 0;
     border: none;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.6);
+    background: var(--navbar-bg);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     color: #fff;
     font-size: 0.85rem;
     cursor: pointer;

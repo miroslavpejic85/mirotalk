@@ -753,7 +753,7 @@ module.exports = {
             '--msger-private-bg': 'radial-gradient(#0d2137, #061220)',
             '--wb-bg': 'radial-gradient(#0d2137, #061220)',
             '--elem-border-color': '1px solid rgba(56, 189, 248, 0.15)',
-            '--navbar-bg': 'rgba(6, 18, 32, 0.88)',
+            '--navbar-bg': 'rgba(6, 18, 32, 0.65)',
             '--select-bg': '#0f2a45',
             '--tab-btn-active': '#163d5e',
             '--box-shadow': '0px 4px 12px 0px rgba(0, 0, 0, 0.5)',

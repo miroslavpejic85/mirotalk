@@ -46,7 +46,7 @@
     --msger-bg: var(--surface-bg);
     --msger-private-bg: var(--surface-bg);
     --wb-bg: var(--surface-bg);
-    --navbar-bg: rgba(18, 18, 20, 0.85);
+    --navbar-bg: rgba(18, 18, 20, 0.65);
     --elem-border-color: 1px solid rgba(255, 255, 255, 0.08);
     --select-bg: #333338;
     --tab-btn-active: #3d3d42;
