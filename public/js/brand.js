@@ -126,7 +126,7 @@ let brand = {
     },
     about: {
         imageUrl: '../images/mirotalk-logo.gif',
-        title: 'WebRTC P2P v2.5.13',
+        title: 'WebRTC P2P v2.5.20',
         html: `
             <button 
                 id="support-button" 
