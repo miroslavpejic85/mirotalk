@@ -1227,61 +1227,7 @@ body {
     right: 0;
     min-width: 200px;
     z-index: 9999;
-    overflow: hidden;
-    background: var(--menu-bg);
-    border: var(--border);
-    border-radius: 12px;
-    box-shadow: var(--box-shadow);
-    padding: 0;
     text-align: left;
-}
-
-#bottomButtons #exitMenu button {
-    display: flex;
-    width: 100%;
-    min-height: 44px;
-    align-items: center;
-    justify-content: flex-start;
-    text-align: left;
-    padding: 0 16px;
-    margin: 0;
-    font-size: 0.85rem;
-    font-weight: 500;
-    border-radius: 0;
-    background: transparent;
-    color: #fff;
-    transition: background 0.2s ease;
-}
-
-#bottomButtons #exitMenu button + button {
-    position: relative;
-}
-
-#bottomButtons #exitMenu button + button::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 10px;
-    left: 10px;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.18);
-}
-
-#bottomButtons #exitMenu button:hover {
-    background: rgba(255, 255, 255, 0.06);
-    transform: none !important;
-}
-
-#bottomButtons #exitMenu button i {
-    width: 20px;
-    min-width: 20px;
-    text-align: center;
-    margin-right: 10px;
-    font-size: 1.05rem;
-}
-
-#bottomButtons #exitMenu .red {
-    color: #fff !important;
 }
 
 /* Let the dropdown menu anchor to the whole split button (not only the arrow). */
@@ -1309,11 +1255,6 @@ body {
     min-width: 190px;
     max-width: calc(100vw - 24px);
     max-height: calc(100vh - 96px);
-    padding: 8px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    background: var(--menu-bg);
-    box-shadow: var(--box-shadow);
 }
 
 #bottomButtons #participantViewMenu.show {
@@ -1326,51 +1267,6 @@ body {
     bottom: auto;
     left: calc(100% + 8px);
     transform: translateY(-50%);
-}
-
-#bottomButtons #participantViewMenu button {
-    display: flex;
-    box-sizing: border-box;
-    width: 100%;
-    height: auto;
-    min-height: 35px;
-    min-width: 0;
-    padding: 8px 16px;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    color: #fff;
-    text-align: left;
-    line-height: 1.4;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    transform: none;
-}
-
-#bottomButtons #participantViewMenu button + button {
-    margin-top: 2px;
-}
-
-#bottomButtons #participantViewMenu button i {
-    width: 18px;
-    min-width: 18px;
-    flex-shrink: 0;
-    text-align: center;
-}
-
-#bottomButtons #participantViewMenu .participant-view-divider {
-    height: 1px;
-    margin: 6px 4px;
-    background: rgba(255, 255, 255, 0.1);
-}
-
-#bottomButtons #participantViewMenu .participant-view-section {
-    margin: 0;
-    padding: 4px 16px 6px;
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
 }
 
 /* Participant view layout icons: white SVG backgrounds (Safari mis-paints currentColor + mask icons dark) */
@@ -1529,23 +1425,6 @@ body {
     font-size: 0.9rem;
 }
 
-#bottomButtons .dropdown-menu button {
-    width: auto;
-    font-size: 0.8em;
-    padding: 8px 16px;
-    border-radius: 8px;
-    background: none;
-    transition:
-        background 0.2s ease,
-        transform 0.15s ease;
-}
-
-/* Same look as SFU: white on a gray highlight */
-#bottomButtons .dropdown-menu button:hover {
-    color: #fff !important;
-    background: rgba(255, 255, 255, 0.1);
-}
-
 /* The checkmark marks the selected layout */
 #bottomButtons #participantViewMenu button.active {
     color: #fff !important;
@@ -1569,14 +1448,8 @@ body {
     z-index: 9999;
     position: absolute;
     box-sizing: border-box;
-    padding: 8px;
     max-height: calc(100vh - 96px);
     overflow-y: auto;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    background: var(--menu-bg);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(12px);
 }
 
 #bottomButtons .dropup .dropdown-menu {
@@ -1603,10 +1476,10 @@ body {
 
 #bottomButtons #audioMenu,
 #bottomButtons #videoMenu {
+    width: max-content;
     min-width: 280px;
-    max-width: calc(100vw - 24px);
+    max-width: min(360px, calc(100vw - 24px));
     text-align: left;
-    padding: 8px 6px;
 }
 
 #bottomButtons #settingsExtraMenu {
@@ -1621,40 +1494,6 @@ body {
     min-width: 210px;
     max-width: calc(100vw - 24px);
     overflow-x: hidden;
-    padding: 8px 6px;
-}
-
-#bottomButtons #participantsActionsMenu button,
-#bottomButtons #myHandReactionsMenu button {
-    display: flex;
-    width: 100%;
-    height: 35px;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    white-space: nowrap;
-}
-
-#bottomButtons #participantsActionsMenu button i,
-#bottomButtons #myHandReactionsMenu button i {
-    width: 18px;
-    text-align: center;
-}
-
-#bottomButtons #settingsExtraMenu .device-menu-header.extra-menu-group {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.4);
-    padding: 10px 16px 4px;
-    pointer-events: none;
-    user-select: none;
-}
-
-#bottomButtons #settingsExtraMenu .extra-menu-divider.extra-menu-divider {
-    height: 1px;
-    background: rgba(255, 255, 255, 0.08);
-    margin: 6px 12px;
 }
 
 /* Mobile: keep toolbar dropdowns inside the viewport and scrollable. */
@@ -1690,116 +1529,6 @@ body {
         transform: translateX(-50%) !important;
         translate: 0;
     }
-}
-
-#bottomButtons #audioMenu button,
-#bottomButtons #videoMenu button,
-#bottomButtons #settingsExtraMenu button {
-    display: flex;
-    width: 100%;
-    height: 35px;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transform: none !important;
-}
-
-#bottomButtons #settingsExtraMenu button i {
-    width: 20px;
-    min-width: 20px;
-    text-align: center;
-    flex-shrink: 0;
-    margin-right: 0;
-    font-size: 1.1em;
-    display: inline-block;
-}
-
-/* Quick device picker: section headers + divider (Cameras / Microphones / Speakers) */
-#bottomButtons #videoMenu .device-menu-header,
-#bottomButtons #audioMenu .device-menu-header {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 12px 10px 6px;
-    color: rgba(255, 255, 255, 0.52);
-    font-size: 0.68rem;
-    font-weight: 700;
-    line-height: 1.2;
-    text-transform: uppercase;
-    user-select: none;
-    pointer-events: none;
-}
-
-#bottomButtons #videoMenu .device-menu-header i,
-#bottomButtons #audioMenu .device-menu-header i {
-    width: 14px;
-    text-align: center;
-    font-size: 0.8rem;
-    opacity: 0.8;
-}
-
-#bottomButtons #videoMenu .device-menu-divider,
-#bottomButtons #audioMenu .device-menu-divider {
-    height: 1px;
-    margin: 7px 10px;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-#bottomButtons #audioMenu button,
-#bottomButtons #videoMenu button {
-    height: 38px;
-    padding-right: 12px;
-    padding-left: 12px;
-}
-
-/* Action buttons in device menu */
-#bottomButtons #audioMenu .device-menu-action-btn,
-#bottomButtons #videoMenu .device-menu-action-btn,
-#bottomButtons #settingsExtraMenu .device-menu-action-btn {
-    background: transparent;
-    border: 1px solid var(--border-color);
-    color: #fff;
-    font-weight: 500;
-    gap: 8px;
-    transition: all 0.2s ease;
-}
-
-#bottomButtons #audioMenu .device-menu-action-btn:hover,
-#bottomButtons #videoMenu .device-menu-action-btn:hover,
-#bottomButtons #settingsExtraMenu .device-menu-action-btn:hover {
-    background: var(--control-hover-bg) !important;
-    border-color: var(--btns-color);
-    transform: translateY(-1px) !important;
-}
-
-#bottomButtons #audioMenu .device-menu-action-btn i,
-#bottomButtons #videoMenu .device-menu-action-btn i,
-#bottomButtons #settingsExtraMenu .device-menu-action-btn i {
-    width: 18px;
-    text-align: center;
-}
-
-/* Toggle rows (noise suppression, auto framing, raise hand by gesture) in the device and Raise Hand menus */
-#bottomButtons #audioMenu .device-menu-toggle-btn,
-#bottomButtons #videoMenu .device-menu-toggle-btn {
-    gap: 8px;
-}
-
-#bottomButtons #audioMenu .device-menu-toggle-btn i,
-#bottomButtons #videoMenu .device-menu-toggle-btn i {
-    width: 18px;
-    text-align: center;
-}
-
-#bottomButtons #audioMenu .device-menu-toggle-btn .toggle,
-#bottomButtons #videoMenu .device-menu-toggle-btn .toggle,
-#bottomButtons #myHandReactionsMenu .device-menu-toggle-btn .toggle {
-    flex: 0 0 auto;
-    margin-left: auto;
 }
 
 /* Live audio input level meter inside the audio device menu */
@@ -1906,15 +1635,6 @@ body {
     text-align: right;
     font-size: 0.9rem;
     color: #fff;
-}
-
-#bottomButtons #audioMenu .device-menu-volume-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 12px;
-    color: #fff;
-    user-select: none;
 }
 
 #bottomButtons button:hover {
@@ -2750,19 +2470,6 @@ body {
     background: transparent;
 }
 
-.msger-private-chat-entry .msger-participant-dropdown-menu .app-dropdown-action {
-    align-items: center;
-    gap: 12px;
-}
-
-.msger-private-chat-entry .msger-participant-dropdown-menu .msger-participant-action-icon {
-    flex: 0 0 28px;
-}
-
-.msger-private-chat-entry .msger-participant-dropdown-menu .msger-participant-action-label {
-    flex: 1 1 auto;
-}
-
 .msger-participant-dropdown-menu {
     z-index: 40;
     display: none;
@@ -2771,10 +2478,6 @@ body {
     top: calc(100% + 4px);
     width: 272px;
     min-width: 220px;
-    margin: 0;
-    list-style: none;
-    border-radius: 14px;
-    padding: 8px;
     overflow: hidden;
 }
 
@@ -2794,61 +2497,13 @@ body {
     overscroll-behavior: contain;
 }
 
-.msger-participant-dropdown-menu li {
-    padding: 0;
-    list-style: none;
-}
-
-.msger-participant-dropdown-menu li + li {
-    margin-top: 4px;
-}
-
-.msger-participant-dropdown-menu li button i {
-    line-height: 1;
-    font-size: 0.86rem;
-}
-
-.msger-participant-action-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    min-width: 28px;
-    height: 28px;
-    border-radius: 9px;
-    background: rgba(255, 255, 255, 0.06);
-    color: rgba(232, 247, 249, 0.92);
-}
-
-.msger-participant-action-label {
-    display: inline-flex;
-    align-items: center;
-    min-width: 0;
-    font-size: 0.88rem;
-    font-weight: 600;
-    line-height: 1.25;
-    color: #fff;
-}
-
-.msger-participant-action-danger .msger-participant-action-icon {
-    background: rgba(255, 95, 87, 0.12);
-    color: #ff8c84;
-}
-
-.msger-participant-action-danger:hover {
-    background: rgba(255, 95, 87, 0.1) !important;
-}
-
-.msger-participant-action-danger .msger-participant-action-label {
-    color: #ffe3df;
-}
-
 /*--------------------------------------------------------------
 # Chat room header
 --------------------------------------------------------------*/
 
 .msger-header,
 .msger-private-header {
+    position: relative;
     z-index: 11;
     display: flex;
     align-items: center;
@@ -5764,11 +5419,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 #shareMediaFileBtn,
 #myProfileAvatarUploadBtn,
 #myProfileAvatarResetBtn,
-#captionEveryoneBtn,
-#muteEveryoneBtn,
-#hideEveryoneBtn,
-#stopScreenEveryoneBtn,
-#ejectEveryoneBtn,
 #roomSendEmailBtn,
 #lockRoomBtn,
 #unlockRoomBtn,
@@ -5817,20 +5467,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     transform: translateY(-1px);
 }
 
-#captionEveryoneStopBtn:hover {
-    color: orange;
-    transform: translateY(-1px);
-}
-#muteEveryoneBtn:hover,
-#hideEveryoneBtn:hover,
-#stopScreenEveryoneBtn:hover,
-#ejectEveryoneBtn:hover {
-    color: red;
-    transform: translateY(-1px);
-}
-
-#activeRoomsBtn:hover,
-#captionEveryoneBtn:hover {
+#activeRoomsBtn:hover {
     color: var(--state-on);
     transform: translateY(-1px);
 }
@@ -8995,120 +8632,33 @@ hr {
     background: var(--control-hover-bg);
 }
 
-/* Dropdown menu */
-.app-dropdown-menu {
-    margin: 0;
-    list-style: none;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    background: var(--menu-bg);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(12px);
-}
-
-.app-dropdown-menu li {
-    list-style: none;
-}
-
-.app-dropdown-action {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 12px;
-    width: 100%;
-    padding: 10px 12px;
-    box-sizing: border-box;
-    text-align: left;
-    border: none !important;
-    background: none;
-    color: #fff;
-    cursor: pointer;
-    border-radius: 10px;
-    font-size: 0.88rem;
-    line-height: 1.35;
-    transition: background 0.2s ease;
-}
-
-.app-dropdown-action:hover {
-    background: rgba(255, 255, 255, 0.08);
-}
-
 .dropdown-menu-custom {
     display: none;
     position: fixed;
     right: 0;
-    padding: 8px;
     min-width: 240px;
     z-index: 9999;
 }
 
-.msger-header-options .dropdown-custom > .msger-room-actions-menu {
+/* Chat and captions: anchored to the header, not to the button, so a narrow docked panel does not cut the menu */
+:is(.msger-header-options, .caption-header-options) .dropdown-custom {
+    position: static;
+}
+
+:is(.msger-header-options, .caption-header-options) .dropdown-custom > .dropdown-menu-custom {
     position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    left: auto;
-    width: min(272px, calc(100vw - 32px));
-    min-width: min(272px, calc(100vw - 32px));
-    max-width: min(272px, calc(100vw - 32px));
-}
-
-.msger-room-actions-menu .msger-dropdown-divider {
-    height: 1px;
-    margin: 2px 4px;
-    padding: 0;
-    list-style: none;
-    background: linear-gradient(90deg, rgba(214, 234, 238, 0.04), rgba(214, 234, 238, 0.12), rgba(214, 234, 238, 0.04));
-}
-
-.msger-room-actions-menu .msger-dropdown-divider + li {
-    margin-top: 2px;
+    top: calc(100% - 6px);
+    right: auto;
+    inset-inline-end: 12px;
+    box-sizing: border-box;
+    width: min(272px, calc(100% - 24px));
+    min-width: 0;
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
 }
 
 .dropdown-menu-custom.show {
     display: block;
-}
-
-#msgerDropDownContent {
-    padding: 14px 10px 10px;
-}
-
-#msgerDropDownContent > li {
-    padding: 0;
-}
-
-#msgerDropDownContent hr {
-    margin: 6px 6px;
-    border: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.msger-room-actions-menu {
-    padding: 6px;
-    border: none !important;
-    border-radius: 14px;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(16px);
-}
-
-.msger-room-actions-menu li {
-    padding: 0;
-}
-
-.msger-room-actions-menu .msger-participant-action,
-.msger-room-actions-menu .msger-participant-action-label {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: left;
-}
-
-@media (max-width: 820px) {
-    .msger-header-options .dropdown-custom > .msger-room-actions-menu {
-        right: 0;
-        left: auto;
-        width: min(200px, calc(100vw - 32px));
-        min-width: min(200px, calc(100vw - 32px));
-        max-width: min(200px, calc(100vw - 32px));
-    }
 }
 
 .msger-sidebar-header-options .dropdown-custom {
@@ -9119,36 +8669,7 @@ hr {
     width: min(240px, calc(100% - 8px));
     min-width: 0;
     max-width: calc(100% - 8px);
-    padding: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    background: var(--menu-bg);
     overflow: hidden;
-}
-
-/* Fixed icon column + flexible label column: the icon never stacks above the text, whatever the translation length */
-.msger-room-actions-menu .msger-participant-action {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 12px;
-    min-height: 42px;
-    padding: 7px 8px;
-    border-radius: 10px;
-}
-
-.msger-room-actions-menu .msger-participant-action-icon {
-    grid-column: 1;
-    justify-self: center;
-}
-
-.msger-room-actions-menu .msger-participant-action-label {
-    grid-column: 2;
-    display: block;
-    min-width: 0;
-    white-space: normal;
-    overflow-wrap: break-word;
-    word-break: normal;
-    text-align: left;
 }
 
 @media (max-width: 820px) {
@@ -9157,157 +8678,188 @@ hr {
     }
 }
 
-#msgerDropDownContent .msger-menu-action,
-#captionDropDownContent .msger-menu-action {
-    position: relative;
+/*--------------------------------------------------------------
+# Dropdown menus: one look for the toolbar, chat, captions, participants, whiteboard and video tile menus
+--------------------------------------------------------------*/
+
+.app-dropdown-menu,
+.navbar-dropdown-content {
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    text-align: start;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    background: var(--menu-bg);
+    box-shadow: var(--box-shadow);
+}
+
+/* Rows: icon column + label */
+.app-dropdown-menu .app-dropdown-action,
+.app-dropdown-menu .menu-switch-row,
+#bottomButtons .app-dropdown-menu button:not(.camera-bg-card, .menu-segment),
+.navbar-dropdown-item {
     display: flex;
     align-items: center;
     justify-content: flex-start;
+    gap: 10px;
     width: 100%;
-    min-height: 46px;
-    padding: 10px 12px 10px 52px;
-    border-radius: 10px;
-    font-size: 0.88rem;
-    font-weight: 600;
-    line-height: 1.35;
+    height: auto;
+    min-height: 36px;
+    margin: 0;
+    padding: 7px 10px;
+    box-sizing: border-box;
+    color: #fff;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+    transition: background 0.15s ease;
 }
 
-#msgerDropDownContent .msger-menu-action-row,
-#captionDropDownContent .msger-menu-action-row {
-    padding: 0;
+/* elemDisplay() shows the buttons with an inline `display: inline`, which would break the icon column */
+.app-dropdown-menu .app-dropdown-action[style*='display:']:not([style*='display: none']) {
+    display: flex !important;
 }
 
-#msgerDropDownContent .msger-menu-action:hover,
-#captionDropDownContent .msger-menu-action:hover {
-    background: rgba(255, 255, 255, 0.08);
+.app-dropdown-menu .app-dropdown-action:hover,
+#bottomButtons .app-dropdown-menu button:not(.camera-bg-card, .menu-segment):hover,
+.navbar-dropdown-item:hover {
+    color: #fff;
+    background: var(--control-hover-bg);
 }
 
-#msgerDropDownContent .msger-menu-action-icon,
-#captionDropDownContent .msger-menu-action-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    min-width: 28px;
-    height: 28px;
-    border-radius: 9px;
-    background: rgba(255, 255, 255, 0.06);
-    transform: translateY(-50%);
+.app-dropdown-menu
+    :is(
+        .app-dropdown-action,
+        .menu-switch-row,
+        .device-menu-volume-row,
+        [data-participant-view],
+        [data-screen-cam-layout]
+    )
+    > :is(i, svg) {
+    flex: 0 0 18px;
+    width: 18px;
+    margin: 0;
+    font-size: 0.9rem;
+    text-align: center;
 }
 
-#msgerDropDownContent .msger-menu-action i,
-#captionDropDownContent .msger-menu-action i {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 14px;
-    min-width: 14px;
-    line-height: 1;
-    font-size: 0.86rem;
-    color: rgba(232, 247, 249, 0.92);
+/* Here a slashed icon names an action or something off: it does not mean muted */
+.app-dropdown-menu :is(.fa-microphone-slash, .fa-video-slash) {
+    color: inherit !important;
 }
 
-#msgerDropDownContent .msger-menu-action-label,
-#captionDropDownContent .msger-menu-action-label {
-    display: inline-flex;
-    align-items: center;
-    width: 100%;
-    min-width: 0;
-    font-size: 0.88rem;
-    font-weight: 600;
-    line-height: 1.25;
-}
-
-#msgerDropDownContent .msger-menu-action-danger,
-#captionDropDownContent .msger-menu-action-danger {
-    color: #ffd3cf;
-}
-
-#msgerDropDownContent .msger-menu-action-danger .msger-menu-action-icon,
-#captionDropDownContent .msger-menu-action-danger .msger-menu-action-icon {
-    background: rgba(255, 95, 87, 0.12);
-}
-
-#msgerDropDownContent .msger-menu-action-danger i,
-#captionDropDownContent .msger-menu-action-danger i {
+/* Only for what cannot be undone */
+.app-dropdown-menu .app-dropdown-action.app-dropdown-danger,
+#bottomButtons .app-dropdown-menu button.app-dropdown-danger.app-dropdown-danger,
+.navbar-dropdown-item.app-dropdown-danger {
     color: #ff8c84;
 }
 
-#msgerDropDownContent .msger-menu-action-danger:hover,
-#captionDropDownContent .msger-menu-action-danger:hover {
-    background: rgba(255, 95, 87, 0.1);
+.app-dropdown-menu .app-dropdown-action.app-dropdown-danger:hover,
+#bottomButtons .app-dropdown-menu button.app-dropdown-danger.app-dropdown-danger:hover,
+.navbar-dropdown-item.app-dropdown-danger:hover {
+    background: rgba(255, 95, 87, 0.14);
 }
 
-/*--------------------------------------------------------------
-# Transcription/Chat switch rows (dropdown menu)
---------------------------------------------------------------*/
+/* The switch is taller than the text: same row height as the others */
+.app-dropdown-menu .menu-switch-row,
+#bottomButtons .app-dropdown-menu button.device-menu-toggle-btn.device-menu-toggle-btn {
+    padding-block: 3px;
+}
 
-.transcription-switch-row {
+.app-dropdown-menu :is(.menu-switch-row, .device-menu-toggle-btn) .toggle {
+    flex: 0 0 auto;
+    margin-block: 0;
+    margin-inline-start: auto;
+}
+
+.app-dropdown-menu .menu-switch-row {
+    cursor: default;
+}
+
+/* Few short options on one line (camera background) */
+.app-dropdown-menu .menu-segments {
+    display: flex;
+    gap: 2px;
+    margin: 2px 10px 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--control-bg);
+}
+
+#bottomButtons .app-dropdown-menu .menu-segment {
+    flex: 1 1 auto;
+    width: auto;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    color: #fff;
+    background: transparent;
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+}
+
+#bottomButtons .app-dropdown-menu .menu-segment:hover {
+    background: var(--control-hover-bg);
+}
+
+#bottomButtons .app-dropdown-menu .menu-segment[aria-pressed='true'] {
+    color: var(--state-on);
+    background: color-mix(in srgb, var(--state-on) 18%, transparent);
+}
+
+.app-dropdown-menu .device-menu-volume-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 10px 12px;
-    color: #ffffff;
     gap: 10px;
+    padding: 7px 10px;
+    color: #fff;
+    user-select: none;
 }
 
-.transcription-switch-row i {
-    display: inline-flex;
+.app-dropdown-menu :is(.device-menu-header, .participant-view-section) {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    width: 28px;
-    min-width: 28px;
-    height: 28px;
-    border-radius: 9px;
-    background: rgba(255, 255, 255, 0.06);
-    font-size: 0.86rem;
-    line-height: 1;
-    color: rgba(232, 247, 249, 0.92);
+    gap: 7px;
+    margin: 0;
+    padding: 8px 10px 6px;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    pointer-events: none;
+    user-select: none;
 }
 
-.transcription-switch-label {
-    flex: 1;
-    font-size: 0.88rem;
-    font-weight: 600;
-    line-height: 1.25;
-    color: #ffffff;
-}
-
-#captionDropDownContent {
-    padding: 14px 10px 10px;
-}
-
-#captionDropDownContent > li {
-    padding: 0;
-}
-
-#captionDropDownContent hr {
-    margin: 6px 6px;
+.app-dropdown-menu :is(.device-menu-divider, .participant-view-divider, .msger-dropdown-divider, hr) {
+    height: 1px;
+    margin: 6px 10px;
     border: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.1);
 }
 
-#captionDropDownContent .msger-menu-action-row + .msger-menu-action-row {
-    margin-top: 4px;
-}
+@media (hover: none) and (pointer: coarse) {
+    .app-dropdown-menu .app-dropdown-action,
+    .app-dropdown-menu .menu-switch-row,
+    #bottomButtons .app-dropdown-menu button:not(.camera-bg-card, .menu-segment),
+    .navbar-dropdown-item {
+        min-height: var(--ds-touch-min, 44px);
+    }
 
-.caption-header-options .dropdown-custom {
-    position: relative;
-    z-index: 10;
-}
-
-.caption-header-options .dropdown-custom > .dropdown-menu-custom {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    left: auto;
-    z-index: 9999;
-    width: min(240px, calc(100vw - 32px));
-    min-width: min(240px, calc(100vw - 32px));
-    max-width: min(240px, calc(100vw - 32px));
+    #bottomButtons .app-dropdown-menu .menu-segment {
+        min-height: 40px;
+    }
 }
 
 /* Styles for table cell with title (td) */
@@ -9417,11 +8969,6 @@ body {
 .navbar > button:is([style*='--state-on'], .video-drawing-tool-active) {
     color: var(--state-on) !important;
     background: color-mix(in srgb, var(--state-on) 18%, transparent) !important;
-}
-
-/* Off, not muted */
-#voiceCommandsIcon.fa-microphone-slash {
-    color: inherit !important;
 }
 
 .green {

@@ -725,10 +725,12 @@
 
             <div id="exitDropdown">
                 <button id="leaveRoomBtn" class="fa-solid fa-phone-slash"></button>
-                <div id="exitMenu" class="hidden" aria-labelledby="leaveRoomBtn">
-                    <button id="exitLeaveBtn"><i class="fas fa-sign-out-alt"></i> Leave room</button>
-                    <button id="exitLeaveAllBtn" class="hidden">
-                        <i class="fas fa-power-off red"></i> <span class="red">End room for all</span>
+                <div id="exitMenu" class="app-dropdown-menu hidden" aria-labelledby="leaveRoomBtn">
+                    <button id="exitLeaveBtn" class="app-dropdown-action">
+                        <i class="fas fa-sign-out-alt"></i> Leave room
+                    </button>
+                    <button id="exitLeaveAllBtn" class="app-dropdown-action app-dropdown-danger hidden">
+                        <i class="fas fa-power-off"></i> End room for all
                     </button>
                 </div>
             </div>
@@ -788,57 +790,44 @@
                                 aria-labelledby="msgerDropDownMenuBtn"
                             >
                                 <li>
-                                    <div id="msgerShowChatOnMsgDiv" class="transcription-switch-row">
+                                    <div id="msgerShowChatOnMsgDiv" class="menu-switch-row">
                                         <i class="fa-solid fa-eye"></i>
-                                        <span class="transcription-switch-label">Show on msg</span>
+                                        <span>Show on msg</span>
                                         <input id="msgerShowChatOnMsg" class="toggle" type="checkbox" checked />
                                     </div>
                                 </li>
                                 <li id="msgerSpeechMsgDiv">
-                                    <div class="transcription-switch-row">
+                                    <div class="menu-switch-row">
                                         <i class="fas fa-volume-high"></i>
-                                        <span class="transcription-switch-label">Speech msg</span>
+                                        <span>Speech msg</span>
                                         <input id="msgerSpeechMsg" class="toggle" type="checkbox" />
                                     </div>
                                 </li>
                                 <li>
-                                    <div class="transcription-switch-row">
+                                    <div class="menu-switch-row">
                                         <i class="fas fa-clock"></i>
-                                        <span class="transcription-switch-label">12-hour time</span>
+                                        <span>12-hour time</span>
                                         <input id="msgerTime12h" class="toggle" type="checkbox" />
                                     </div>
                                     <hr />
                                 </li>
-                                <li class="msger-menu-action-row">
-                                    <button id="msgerTheme" class="app-dropdown-action msger-menu-action" type="button">
-                                        <span class="msger-menu-action-icon">
-                                            <i class="fas fa-ghost"></i>
-                                        </span>
-                                        <span class="msger-menu-action-label">Ghost theme</span>
+                                <li>
+                                    <button id="msgerTheme" class="app-dropdown-action" type="button">
+                                        <i class="fas fa-ghost"></i> <span>Ghost theme</span>
                                     </button>
                                 </li>
-                                <li class="msger-menu-action-row">
-                                    <button
-                                        id="msgerSaveBtn"
-                                        class="app-dropdown-action msger-menu-action"
-                                        type="button"
-                                    >
-                                        <span class="msger-menu-action-icon">
-                                            <i class="fas fa-save"></i>
-                                        </span>
-                                        <span class="msger-menu-action-label">Save All messages</span>
+                                <li>
+                                    <button id="msgerSaveBtn" class="app-dropdown-action" type="button">
+                                        <i class="fas fa-save"></i> <span>Save All messages</span>
                                     </button>
                                 </li>
-                                <li class="msger-menu-action-row">
+                                <li>
                                     <button
                                         id="msgerClean"
-                                        class="app-dropdown-action msger-menu-action msger-menu-action-danger"
+                                        class="app-dropdown-action app-dropdown-danger"
                                         type="button"
                                     >
-                                        <span class="msger-menu-action-icon">
-                                            <i class="fas fa-trash"></i>
-                                        </span>
-                                        <span class="msger-menu-action-label">Clear all messages</span>
+                                        <i class="fas fa-trash"></i> <span>Clear all messages</span>
                                     </button>
                                 </li>
                             </ul>
@@ -1134,50 +1123,40 @@
                                 aria-labelledby="captionDropDownMenuBtn"
                             >
                                 <li>
-                                    <div class="transcription-switch-row">
+                                    <div class="menu-switch-row">
                                         <i class="fa-solid fa-eye"></i>
-                                        <span class="transcription-switch-label">Show on msg</span>
+                                        <span>Show on msg</span>
                                         <input id="transcriptShowOnMsg" class="toggle" type="checkbox" checked />
                                     </div>
                                 </li>
                                 <li>
-                                    <div class="transcription-switch-row">
+                                    <div class="menu-switch-row">
                                         <i class="fa-solid fa-share-nodes"></i>
-                                        <span class="transcription-switch-label">Send to all</span>
+                                        <span>Send to all</span>
                                         <input id="transcriptSendToAll" class="toggle" type="checkbox" checked />
                                     </div>
                                     <hr />
                                 </li>
                                 <li id="transcriptWhisperLi" class="hidden">
-                                    <div class="transcription-switch-row">
+                                    <div class="menu-switch-row">
                                         <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                        <span class="transcription-switch-label">Whisper mode</span>
+                                        <span>Whisper mode</span>
                                         <input id="transcriptWhisperMode" class="toggle" type="checkbox" />
                                     </div>
                                     <hr />
                                 </li>
-                                <li class="msger-menu-action-row">
-                                    <button
-                                        id="captionSaveBtn"
-                                        class="app-dropdown-action msger-menu-action"
-                                        type="button"
-                                    >
-                                        <span class="msger-menu-action-icon">
-                                            <i class="fas fa-save"></i>
-                                        </span>
-                                        <span class="msger-menu-action-label">Save messages</span>
+                                <li>
+                                    <button id="captionSaveBtn" class="app-dropdown-action" type="button">
+                                        <i class="fas fa-save"></i> <span>Save messages</span>
                                     </button>
                                 </li>
-                                <li class="msger-menu-action-row">
+                                <li>
                                     <button
                                         id="captionClean"
-                                        class="app-dropdown-action msger-menu-action msger-menu-action-danger"
+                                        class="app-dropdown-action app-dropdown-danger"
                                         type="button"
                                     >
-                                        <span class="msger-menu-action-icon">
-                                            <i class="fas fa-trash"></i>
-                                        </span>
-                                        <span class="msger-menu-action-label">Clear messages</span>
+                                        <i class="fas fa-trash"></i> <span>Clear messages</span>
                                     </button>
                                 </li>
                             </ul>
@@ -2501,8 +2480,11 @@
                             class="whiteboard-dropdown-menu app-dropdown-menu"
                             aria-labelledby="whiteboardDropDownMenu"
                         >
-                            <label id="whiteboardParticipantNamesControl" class="whiteboard-menu-switch hidden">
-                                <span><i class="fas fa-user-tag"></i> Participant names</span>
+                            <label
+                                id="whiteboardParticipantNamesControl"
+                                class="menu-switch-row whiteboard-menu-switch hidden"
+                            >
+                                <i class="fas fa-user-tag"></i> <span>Participant names</span>
                                 <input
                                     id="whiteboardParticipantNamesSwitch"
                                     class="toggle"

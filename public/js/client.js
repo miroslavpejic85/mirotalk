@@ -7506,12 +7506,12 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
                 );
             buttons.remote.showKickOutBtn &&
                 remoteDropdownContent.appendChild(
-                    createDropdownItem(remotePeerKickOut, 'Eject participant', remoteDropdownContent, 'red')
+                    createDropdownItem(remotePeerKickOut, 'Eject participant', remoteDropdownContent, true)
                 );
             buttons.remote.showKickOutBtn &&
                 isBanEnabled &&
                 remoteDropdownContent.appendChild(
-                    createDropdownItem(remotePeerBan, 'Ban participant', remoteDropdownContent, 'red')
+                    createDropdownItem(remotePeerBan, 'Ban participant', remoteDropdownContent, true)
                 );
 
             remoteDropdownDiv.appendChild(remoteDropdownBtn);
@@ -8120,10 +8120,10 @@ function createTileBadges(...icons) {
  * @param {HTMLElement} btnEl the button element to trigger the action
  * @param {string} label the text label for the dropdown item
  * @param {HTMLElement} dropdownContent the dropdown content panel (appended to body)
- * @param {string} [color] optional color for the button and label
+ * @param {boolean} [isDanger] cannot be undone (eject, ban)
  * @param {Function} [isActive] returns true when the item's toggle is on, refreshed on menu open
  */
-function createDropdownItem(btnEl, label, dropdownContent, color, isActive) {
+function createDropdownItem(btnEl, label, dropdownContent, isDanger, isActive) {
     const item = document.createElement('div');
     item.className = 'navbar-dropdown-item';
     if (typeof isActive === 'function') item._isActive = isActive;
@@ -8131,10 +8131,7 @@ function createDropdownItem(btnEl, label, dropdownContent, color, isActive) {
     const span = document.createElement('span');
     span.textContent = label;
     item.appendChild(span);
-    if (color) {
-        btnEl.style.setProperty('color', color, 'important');
-        span.style.setProperty('color', color, 'important');
-    }
+    item.classList.toggle('app-dropdown-danger', !!isDanger);
     let dispatching = false;
     item.addEventListener('click', (e) => {
         if (dispatching) return;
@@ -13264,7 +13261,24 @@ function handleExitLeave() {
 
 function handleExitLeaveForAll() {
     if (exitMenu) exitMenu.classList.add('hidden');
-    leaveRoomForAll();
+    if (!isPresenter) return leaveRoom();
+    playSound('newMessage');
+    Swal.fire({
+        background: swBg,
+        imageUrl: images.leave,
+        position: 'center',
+        title: 'End the room for everyone?',
+        text: 'All participants will be removed from the room, and you will leave it too.',
+        showCancelButton: true,
+        focusCancel: true,
+        customClass: { confirmButton: 'mirotalk-swal-destructive' },
+        confirmButtonText: 'End room for all',
+        cancelButtonText: 'Cancel',
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+    }).then((result) => {
+        if (result.isConfirmed) leaveRoomForAll();
+    });
 }
 
 function handleExitMenuOutsideClick(e) {
@@ -13294,7 +13308,8 @@ function leaveRoomForAll() {
     } catch (err) {
         console.warn('[leaveRoomForAll] failed to kick all peers', err);
     }
-    leaveRoom();
+    // Already confirmed and the room is empty: do not ask again
+    exitRoom();
 }
 
 /**
@@ -19090,16 +19105,13 @@ function handleMsgerParticipantDropdownDocumentClick(event) {
 }
 
 function getMsgerParticipantDropdownActionMarkup(buttonId, iconClass, label, variant = 'default') {
-    const actionClass =
-        variant === 'danger'
-            ? 'dropdown-item app-dropdown-action msger-participant-action msger-participant-action-danger'
-            : 'dropdown-item app-dropdown-action msger-participant-action';
+    const actionClass = variant === 'danger' ? 'app-dropdown-action app-dropdown-danger' : 'app-dropdown-action';
 
     return `
         <li>
             <button id="${buttonId}" class="${actionClass}">
-                <span class="msger-participant-action-icon"><i class="${iconClass}"></i></span>
-                <span class="msger-participant-action-label">${label}</span>
+                <i class="${iconClass}"></i>
+                <span>${label}</span>
             </button>
         </li>
     `;
@@ -19116,9 +19128,9 @@ function getMsgerRoomActionsDropdownMarkup(idSuffix = '') {
         ${getMsgerParticipantDropdownActionMarkup(`noiseSuppressionOnEveryoneBtn${idSuffix}`, 'fas fa-wave-square', 'Enable noise suppression')}
         ${getMsgerParticipantDropdownActionMarkup(`noiseSuppressionOffEveryoneBtn${idSuffix}`, 'fas fa-volume-xmark', 'Disable noise suppression')}
         ${getMsgerParticipantDropdownDividerMarkup()}
-        ${getMsgerParticipantDropdownActionMarkup(`muteEveryoneBtn${idSuffix}`, 'fas fa-microphone', 'Mute everyone', 'danger')}
-        ${getMsgerParticipantDropdownActionMarkup(`hideEveryoneBtn${idSuffix}`, 'fas fa-video', 'Hide everyone', 'danger')}
-        ${getMsgerParticipantDropdownActionMarkup(`stopScreenEveryoneBtn${idSuffix}`, 'fas fa-desktop', 'Stop screen everyone', 'danger')}
+        ${getMsgerParticipantDropdownActionMarkup(`muteEveryoneBtn${idSuffix}`, 'fas fa-microphone', 'Mute everyone')}
+        ${getMsgerParticipantDropdownActionMarkup(`hideEveryoneBtn${idSuffix}`, 'fas fa-video', 'Hide everyone')}
+        ${getMsgerParticipantDropdownActionMarkup(`stopScreenEveryoneBtn${idSuffix}`, 'fas fa-desktop', 'Stop screen everyone')}
         ${getMsgerParticipantDropdownActionMarkup(`ejectEveryoneBtn${idSuffix}`, 'fas fa-right-from-bracket', 'Eject everyone', 'danger')}
     `;
 }
@@ -19161,9 +19173,9 @@ async function msgerAddPeers(peers) {
                     dropdownOptions = `
                         ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pKickOut`, 'fas fa-user-slash', 'Eject participant', 'danger')}
                         ${isBanEnabled ? getMsgerParticipantDropdownActionMarkup(`${peer_id}_pBan`, 'fas fa-ban', 'Ban participant', 'danger') : ''}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleAudio`, 'fas fa-microphone', 'Mute microphone', 'danger')}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleVideo`, 'fas fa-video', 'Stop video', 'danger')}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleScreen`, 'fas fa-desktop', 'Stop screen', 'danger')}
+                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleAudio`, 'fas fa-microphone', 'Mute microphone')}
+                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleVideo`, 'fas fa-video', 'Stop video')}
+                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleScreen`, 'fas fa-desktop', 'Stop screen')}
                         ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSelectFile`, 'fas fa-upload', 'Send file')}
                         ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSendVideoUrl`, 'fab fa-youtube', 'Share video or audio')}
                         ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pRequestGeo`, 'fas fa-location-dot', 'Request geolocation')}
@@ -27587,18 +27599,16 @@ function setupQuickDeviceSwitchDropdowns() {
             if (isSelected) {
                 const icon = document.createElement('i');
                 icon.className = 'fas fa-check';
-                icon.style.marginRight = '0.5em';
                 btn.appendChild(icon);
             } else {
                 const spacer = document.createElement('span');
-                spacer.style.display = 'inline-block';
-                spacer.style.width = '1.25em';
+                spacer.style.flex = '0 0 18px'; // the check column
                 btn.appendChild(spacer);
             }
 
             const labelSpan = document.createElement('span');
             labelSpan.className = 'device-menu-label';
-            labelSpan.textContent = isSelected ? ` ${label}` : label;
+            labelSpan.textContent = label;
             btn.appendChild(labelSpan);
 
             // Live audio input level meter (microphones only)
@@ -27620,6 +27630,38 @@ function setupQuickDeviceSwitchDropdowns() {
         });
     }
 
+    /**
+     * Few short options of a select, side by side on one line
+     * @param {HTMLElement} menuEl
+     * @param {HTMLSelectElement} selectEl
+     * @param {string} title accessible name of the group
+     * @param {function} rebuildFn
+     */
+    function appendSegmentedOptions(menuEl, selectEl, title, rebuildFn) {
+        const group = document.createElement('div');
+        group.className = 'menu-segments';
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', window.i18n?.t(title, 'labels') || title);
+
+        for (const opt of selectEl.options) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'menu-segment';
+            btn.disabled = selectEl.disabled;
+            btn.setAttribute('aria-pressed', String(opt.value === selectEl.value));
+            btn.textContent = opt.firstChild?.__i18nSrc || opt.textContent;
+            btn.addEventListener('click', () => {
+                if (selectEl.value === opt.value) return;
+                selectEl.value = opt.value;
+                selectEl.dispatchEvent(new Event('change'));
+                rebuildFn();
+            });
+            group.appendChild(btn);
+        }
+
+        menuEl.appendChild(group);
+    }
+
     function rebuildVideoMenu() {
         if (!videoMenu) return;
         videoMenu.innerHTML = '';
@@ -27639,7 +27681,7 @@ function setupQuickDeviceSwitchDropdowns() {
             backgroundSection.setAttribute('aria-busy', String(backgroundEffectsBusy));
             backgroundSection.addEventListener('click', (event) => event.stopPropagation());
             appendMenuHeader(backgroundSection, 'fas fa-image', 'Background');
-            appendSelectOptions(backgroundSection, backgroundEffectSelect, 'Background unavailable', rebuildVideoMenu);
+            appendSegmentedOptions(backgroundSection, backgroundEffectSelect, 'Background', rebuildVideoMenu);
 
             if (backgroundEffectSelect.value === 'image') {
                 const imageGrid = document.createElement('div');

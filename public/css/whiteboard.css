@@ -391,8 +391,9 @@
     top: 100%;
     right: 0;
     display: none;
+    width: max-content;
     min-width: 220px;
-    padding: 6px;
+    max-width: calc(100vw - 24px);
     overflow-y: auto;
     overflow-x: hidden;
     max-height: var(--whiteboard-dropdown-max-height, calc(100dvh - 80px)) !important;
@@ -400,55 +401,8 @@
     scrollbar-width: thin;
 }
 
-/* Styles for dropdown menu items */
-.whiteboard-dropdown-menu .app-dropdown-action {
-    display: flex;
-    justify-content: flex-start;
-    width: 100%;
-    font-size: 0.8em;
-    min-height: 38px;
-    padding: 9px 10px;
-}
-
-.whiteboard-dropdown-menu .app-dropdown-action:hover {
-    color: #ffffff;
-}
-
-/* Styles for icons and SVGs inside buttons */
-.whiteboard-dropdown-menu .app-dropdown-action i,
-.whiteboard-dropdown-menu .app-dropdown-action svg {
-    width: 18px;
-    min-width: 18px;
-    text-align: center;
-    flex: 0 0 18px;
-    margin-right: 0;
-}
-
-.whiteboard-menu-switch {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    min-width: 210px;
-    padding: 8px 12px;
-    color: #fff;
-    font-size: 0.8rem;
-    cursor: pointer;
-}
-
-.whiteboard-menu-switch.hidden {
+.app-dropdown-menu .whiteboard-menu-switch.hidden {
     display: none;
-}
-
-.whiteboard-menu-switch > span:first-child {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.whiteboard-menu-switch .toggle {
-    flex: 0 0 auto;
-    margin: 0;
 }
 
 /* Whiteboard Shortcuts Styles */
@@ -803,15 +757,10 @@
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        gap: 12px;
         width: 100%;
         min-width: 0;
         height: auto;
-        padding: 10px 12px;
-        border-radius: 10px;
-        font-size: 0.8em;
         text-align: left;
-        line-height: 1.35;
     }
 
     #whiteboardResponsiveActionsMenu .whiteboard-responsive-action i {
