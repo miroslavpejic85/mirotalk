@@ -1211,6 +1211,9 @@
                     <button id="tabRoomBtn" class="fas fa-home tablinks active">
                         <p class="tabButtonText">Room</p>
                     </button>
+                    <button id="tabModeratorBtn" class="fas fa-user-shield tablinks">
+                        <p class="tabButtonText">Moderation</p>
+                    </button>
                     <button id="tabRecordingBtn" class="fas fa-record-vinyl tablinks">
                         <p class="tabButtonText">Recording</p>
                     </button>
@@ -1702,6 +1705,211 @@
                                     <span id="speakerVolumeValue" class="output-volume-value">100%</span>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Presenters only, rules kept by the signaling server -->
+                    <div id="tabModerator" class="tabcontent">
+                        <div class="settings-section-intro">
+                            <h3>Participant permissions</h3>
+                            <p>Set how participants join and what they can do. Presenters are never restricted.</p>
+                        </div>
+                        <div class="settings-subsection">
+                            <h4 class="settings-subsection-title">
+                                <i class="fas fa-right-to-bracket"></i>
+                                When joining
+                            </h4>
+                            <table class="mySettingsTable">
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-microphone-slash"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Join muted</strong>
+                                                <small>Participants enter with the microphone off</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Join muted"
+                                            data-moderation-rule="audio_start_muted"
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-video-slash"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Join with camera off</strong>
+                                                <small>Participants enter with the camera off</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Join with camera off"
+                                            data-moderation-rule="video_start_hidden"
+                                        />
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="settings-subsection">
+                            <h4 class="settings-subsection-title">
+                                <i class="fas fa-ban"></i>
+                                Media restrictions
+                            </h4>
+                            <table class="mySettingsTable">
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-microphone"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Block unmuting</strong>
+                                                <small
+                                                    >Once muted, participants can't turn the microphone back on</small
+                                                >
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Block unmuting"
+                                            data-moderation-rule="audio_cant_unmute"
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-video"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Block turning on the camera</strong>
+                                                <small>Once off, participants can't turn the camera back on</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Block turning on the camera"
+                                            data-moderation-rule="video_cant_unhide"
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-desktop"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Block screen sharing</strong>
+                                                <small>Only presenters can start sharing the screen</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Block screen sharing"
+                                            data-moderation-rule="screen_cant_share"
+                                        />
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="settings-subsection">
+                            <h4 class="settings-subsection-title">
+                                <i class="fas fa-comments"></i>
+                                Chat and content
+                            </h4>
+                            <table class="mySettingsTable">
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-comment-slash"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Block public chat</strong>
+                                                <small>Only presenters can write to everyone</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Block public chat"
+                                            data-moderation-rule="chat_cant_publicly"
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-user-lock"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Block private chat</strong>
+                                                <small>Only presenters can send private messages</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Block private chat"
+                                            data-moderation-rule="chat_cant_privately"
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-photo-film"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Block files and media</strong>
+                                                <small>Only presenters can share files, videos and audio</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Block files and media"
+                                            data-moderation-rule="media_cant_sharing"
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-square-poll-vertical"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Block creating polls</strong>
+                                                <small>Only presenters can create polls and quizzes</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Block creating polls"
+                                            data-moderation-rule="polls_cant_create"
+                                        />
+                                    </td>
+                                </tr>
+                            </table>
                         </div>
                     </div>
 
@@ -3501,6 +3709,7 @@ Note</textarea>
         <script defer src="../js/quiz.js"></script>
         <script defer src="../js/breakout.js"></script>
         <script defer src="../js/lobby.js"></script>
+        <script defer src="../js/roomModeration.js"></script>
         <script defer src="../js/videoGrid.js"></script>
         <script defer src="../js/screenCameraLayout.js"></script>
         <script defer src="../js/screenTouchZoom.js"></script>

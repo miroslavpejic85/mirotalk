@@ -419,6 +419,7 @@ const mySessionTime = getId('mySessionTime'); // conference session time
 const tabVideoBtn = getId('tabVideoBtn');
 const tabAudioBtn = getId('tabAudioBtn');
 const tabVideoShareBtn = getId('tabVideoShareBtn');
+const tabModeratorBtn = getId('tabModeratorBtn');
 const tabRecordingBtn = getId('tabRecordingBtn');
 const recordingTypeSelect = getId('recordingTypeSelect');
 const recordingScreenOption = getId('recordingScreenOption');
@@ -990,6 +991,10 @@ let isLobbyEnabled = false;
 let isBanEnabled = false;
 let isWaitingInLobby = false;
 let roomLobby = null;
+// rules set by the presenters (kept by the signaling server)
+let roomModeration = null;
+let isModerationJoinApplied = false;
+let isCameraOffOnJoin = false;
 let isKeepButtonsVisible = false;
 let isAudioPitchBar = true;
 let isSpeakingHighlight = true;
@@ -1989,6 +1994,7 @@ async function initClientPeer() {
     signalingSocket.on('roomIsJoinLocked', handleRoomJoinLocked);
     signalingSocket.on('roomBanned', handleRoomBanned);
     signalingSocket.on('lobby', handleLobby);
+    signalingSocket.on('moderation', handleModeration);
     signalingSocket.on('roomTimeLimitReached', handleRoomTimeLimitReached);
     signalingSocket.on('roomTimeLimit', handleRoomTimeLimit);
     signalingSocket.on('roomAction', handleRoomAction);
@@ -2166,6 +2172,9 @@ function handleServerInfo(config) {
 
     // Peer identified if presenter or not then....
     handleShortcuts();
+
+    roomModeration?.update({ rules: config.moderation });
+    applyModerationOnJoin();
 
     if (isRulesActive) {
         handleRules(isPresenter);
@@ -2433,6 +2442,7 @@ function handleButtonsRule() {
 
     updateJoinLockButtons();
     updateLobbyButtons();
+    updateModeratorTab();
 
     // Whiteboard
     elemDisplay(
@@ -3980,6 +3990,9 @@ async function changeInitCamera(deviceId) {
  * @param {string} deviceId
  */
 async function changeLocalCamera(deviceId) {
+    // Camera off and not allowed back on: the selected device is used once it is allowed again
+    if (!myVideoStatus && roomModeration?.isBlocked('video_cant_unhide')) return;
+
     // Show loading spinner while switching camera
     const myVideoWrap = getId('myVideoWrap');
     const spinner = myVideoWrap ? myVideoWrap.querySelector('.video-loading-spinner') : null;
@@ -4594,8 +4607,10 @@ async function whoAreYouJoin() {
     await loadScreenMedia();
 
     // Refresh camera if screen streaming
-    if (isScreenStreaming && useVideo) {
+    if (isScreenStreaming && useVideo && !isCameraOffOnJoin) {
         await changeLocalCamera(videoSelect.value);
+        // Turned off by the room moderation while the camera was starting
+        if (isCameraOffOnJoin) await stopVideoTracks(localVideoMediaStream);
     }
     if (useAudio && localAudioMediaStream) {
         getMicrophoneVolumeIndicator(localAudioMediaStream);
@@ -6737,7 +6752,7 @@ async function retryAudioAccess(isPreJoin) {
 
     myAudio = getId('myAudio');
     restoreMediaSettingsUI('audio');
-    handleAudio(isPreJoin ? initAudioBtn : audioBtn, isPreJoin, true);
+    handleAudio(isPreJoin ? initAudioBtn : audioBtn, isPreJoin, !roomModeration?.isBlocked('audio_cant_unmute'));
     if (audioOutputSelect.value) await changeAudioDestination();
     if (!isPreJoin) {
         await refreshMyStreamToPeers(localAudioMediaStream, true);
@@ -7270,6 +7285,7 @@ async function loadLocalMedia(stream, kind) {
  * Check if screen is shared on join room
  */
 function checkShareScreen() {
+    if (roomModeration?.isBlocked('screen_cant_share')) return;
     if (!isMobileDevice && isScreenEnabled && isScreenSharingSupported && buttons.main.showScreenBtn) {
         playSound('newMessage');
         // screenShareBtn.click(); // Chrome - Opera - Edge - Brave
@@ -10138,6 +10154,7 @@ function setHideMeButton() {
  */
 function setAudioBtn() {
     audioBtn.addEventListener('click', (e) => {
+        if (!myAudioStatus && !isPushToTalkActive && roomModeration?.block('audio_cant_unmute')) return;
         if (!useAudio) return showMediaUnavailable('audio');
         if (isPushToTalkActive) return;
         handleAudio(e, false);
@@ -10206,6 +10223,7 @@ function updatePushToTalkUi(enabled, transmitting = false) {
 
 function setPushToTalkPressed(pressed) {
     if (!isPushToTalkActive || pressed === isPushToTalkPressed) return;
+    if (pressed && roomModeration?.block('audio_cant_unmute')) return;
 
     isPushToTalkPressed = pressed;
     playPushToTalkBlip(pressed);
@@ -10219,6 +10237,7 @@ function setPushToTalkPressed(pressed) {
  */
 function setVideoBtn() {
     videoBtn.addEventListener('click', async (e) => {
+        if (!myVideoStatus && roomModeration?.block('video_cant_unhide')) return;
         if (!useVideo) return showMediaUnavailable('video');
         await handleVideo(e, false);
     });
@@ -11961,10 +11980,8 @@ function setPollBtn() {
 
     pollBtn.addEventListener('click', () => togglePoll());
     pollCloseBtn.addEventListener('click', () => togglePoll());
-    pollNewBtn.addEventListener('click', () =>
-        pollActiveTab === 'quiz' ? roomQuizzes.showForm() : roomPolls.showForm()
-    );
-    pollEmptyNewBtn.addEventListener('click', () => roomPolls.showForm());
+    pollNewBtn.addEventListener('click', () => showNewPollForm(pollActiveTab === 'quiz' ? roomQuizzes : roomPolls));
+    pollEmptyNewBtn.addEventListener('click', () => showNewPollForm(roomPolls));
 
     setQuizzes();
     setPollTab('polls');
@@ -12022,7 +12039,14 @@ function setQuizzes() {
             return useAvatarSvg && isValidEmail(name) ? genGravatar(name, 64) : null;
         },
     });
-    quizEmptyNewBtn.addEventListener('click', () => roomQuizzes.showForm());
+    quizEmptyNewBtn.addEventListener('click', () => showNewPollForm(roomQuizzes));
+}
+
+/**
+ * @param {RoomPolls|RoomQuizzes} manager
+ */
+function showNewPollForm(manager) {
+    if (!roomModeration?.block('polls_cant_create')) manager.showForm();
 }
 
 /**
@@ -13394,6 +13418,9 @@ function setupMySettings() {
         openTab(e, 'tabMedia');
         prefillShareMediaUrlFromClipboard();
     });
+    tabModeratorBtn.addEventListener('click', (e) => {
+        openTab(e, 'tabModerator');
+    });
     tabRecordingBtn.addEventListener('click', (e) => {
         openTab(e, 'tabRecording');
     });
@@ -13703,6 +13730,7 @@ function setupMySettings() {
         confirmLobbyOff();
     });
     setupRoomLobby();
+    setupRoomModeration();
 }
 
 /**
@@ -15097,6 +15125,7 @@ function handleAudio(e, init, force = null, playStatusSound = true) {
     // https://developer.mozilla.org/en-US/docs/Web/API/MediaStream/getAudioTracks
 
     const audioStatus = force !== null ? force : !myAudioStatus;
+    if (audioStatus && !init && roomModeration?.block('audio_cant_unmute')) return;
 
     myAudioStatus = audioStatus;
 
@@ -15198,6 +15227,7 @@ async function handleVideo(e, init, force = null) {
     // https://developer.mozilla.org/en-US/docs/Web/API/MediaStream/getVideoTracks
 
     const videoStatus = force !== null ? force : !myVideoStatus;
+    if (videoStatus && !init && roomModeration?.block('video_cant_unhide')) return;
 
     myVideoStatus = videoStatus;
 
@@ -15246,6 +15276,8 @@ async function handleVideo(e, init, force = null) {
             : await changeLocalCamera(videoSelect.value); // Resume the video track for the local camera (camera LED on)
         // The init camera failed to start and is now marked unavailable
         if (!useVideo) return;
+        // Turned off while the camera was starting (e.g. by the room moderation on join): keep it off
+        if (!init && !myVideoStatus) return await stopVideoTracks(localVideoMediaStream);
     }
 
     setMyVideoStatus(videoStatus);
@@ -15396,6 +15428,8 @@ async function stopVideoTracks(stream) {
  * SwapCamera front (user) - rear (environment)
  */
 async function swapCamera() {
+    if (!myVideoStatus && roomModeration?.block('video_cant_unhide')) return;
+
     // setup camera
     let camVideo = false;
     camera = camera == 'user' ? 'environment' : 'user';
@@ -15473,6 +15507,8 @@ async function loadScreenMedia() {
  * @param {MediaStream} providedStream - Stream to share instead of the display capture (local file share)
  */
 async function toggleScreenSharing(init = false, providedStream = null) {
+    if (!init && !isScreenStreaming && roomModeration?.block('screen_cant_share')) return;
+
     try {
         screenMaxFrameRate = parseInt(screenFpsSelect.value, 10);
         const constraints = getScreenShareConstraints();
@@ -17584,6 +17620,10 @@ function hideCaptionBox() {
 async function sendChatMessage(text) {
     const fromInput = typeof text !== 'string';
 
+    // Not allowed by the presenter: keep the text. ChatGPT is not a participant
+    const isPrivateConversation = activeConversation.type === 'private';
+    if (!isChatGPTConversationActive() && roomModeration?.block(getChatModerationRule(isPrivateConversation))) return;
+
     // Alone in the room: public messages wait for people to join, private ones have no recipient (keep the text)
     const canWait = activeConversation.type === 'public' && waitingMessages;
     if (!hasOpenChatDataChannel() && !isChatGPTConversationActive() && !canWait) {
@@ -17623,6 +17663,14 @@ async function sendChatMessage(text) {
         chatMessageRaw.set(msgId, rawMsg);
     }
     if (fromInput) cleanMessageInput();
+}
+
+/**
+ * @param {boolean} isPrivate private or public message
+ * @returns {string} moderation rule that applies to the message
+ */
+function getChatModerationRule(isPrivate) {
+    return isPrivate ? 'chat_cant_privately' : 'chat_cant_publicly';
 }
 
 /**
@@ -17762,6 +17810,7 @@ function setChatMessageAuthor(msgEl, peer_id) {
 function deliverWaitingMessages(peer_id) {
     const channel = chatDataChannels[peer_id];
     if (!waitingMessages || channel?.readyState !== 'open') return;
+    if (roomModeration?.isBlocked('chat_cant_publicly')) return;
 
     waitingMessages.list().forEach((message) => {
         channel.send(
@@ -17825,6 +17874,9 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
 
     // private message but not for me return
     if (msgPrivate && msgTo != myPeerName) return;
+
+    // Messages don't pass through the server: every receiver applies the rules too
+    if (roomModeration?.isPeerBlocked(getChatModerationRule(!!msgPrivate), peer_id)) return;
 
     if (!msgPrivate && isChatMessageAlreadyReceived(msgId, msg, msgFrom, peer_id)) return;
 
@@ -18953,6 +19005,8 @@ function editMessage(id) {
         const msg = checkMsg(newText);
         if (!msg) return;
 
+        if (roomModeration?.block(getChatModerationRule(!!getChatMessageEntry(msgEl)?.privateMsg))) return;
+
         sendToDataChannel({
             type: 'chatEdit',
             msg_id: msgId,
@@ -19029,6 +19083,8 @@ function handleDataChannelChatEdit(dataMessage, peer_id) {
     msgEls.forEach((msgEl) => {
         // Only edit messages actually authored by the requesting peer
         if (msgEl.dataset.fromId !== peer_id) return;
+        const rule = getChatModerationRule(!!getChatMessageEntry(msgEl)?.privateMsg);
+        if (roomModeration?.isPeerBlocked(rule, peer_id)) return;
         applyChatMessageEdit(msgEl, dataMessage.msg);
     });
 }
@@ -19441,6 +19497,7 @@ function addMsgerPrivateBtn(
     }
 
     function sendPrivateMessage() {
+        if (roomModeration?.block('chat_cant_privately')) return;
         msgerPrivateMsgInput.value = filterXSS(msgerPrivateMsgInput.value.trim());
         const pMsg = checkMsg(msgerPrivateMsgInput.value);
         if (!pMsg) {
@@ -21973,6 +22030,76 @@ function handleLobby(data) {
         default:
             break;
     }
+}
+
+/**
+ * Moderation rules: switches for the presenters, restrictions for everyone else
+ */
+function setupRoomModeration() {
+    roomModeration = new RoomModeration({
+        switches: getId('tabModerator').querySelectorAll('[data-moderation-rule]'),
+        send: (rule, status) => {
+            playSound('switch');
+            sendToServer('moderation', {
+                room_id: roomId,
+                peer_name: myPeerName,
+                peer_uuid: myPeerUUID,
+                rule,
+                status,
+            });
+        },
+        isPresenter: () => isPresenter,
+        isPeerPresenter: (peerId) => !!allPeers[peerId]?.peer_presenter,
+        notify: (type, text) => {
+            userLog(type, text, 'top-end', 5000);
+            screenReaderAccessibility.announceMessage(text);
+        },
+    });
+}
+
+/**
+ * Moderation rules changed by a presenter
+ * @param {object} data { rules, rule?, status? }
+ */
+function handleModeration(data) {
+    roomModeration?.update(data);
+}
+
+/**
+ * Show the moderation settings to the presenters only
+ */
+function updateModeratorTab() {
+    const canModerate = buttons.settings.showTabModerator && isPresenter;
+    elemDisplay(tabModeratorBtn, canModerate);
+    if (!canModerate && tabModeratorBtn.classList.contains('active')) tabRoomBtn.click();
+}
+
+/**
+ * Apply the rules about how participants join. Only once: after a reconnection
+ * the microphone, the camera and the screen sharing stay as they were
+ */
+async function applyModerationOnJoin() {
+    if (isModerationJoinApplied || !roomModeration) return;
+    isModerationJoinApplied = true;
+    if (isPresenter) return;
+
+    const isAnyActive = (...rules) => rules.some((rule) => roomModeration.isBlocked(rule));
+    const turnOffAudio = myAudioStatus && isAnyActive('audio_start_muted', 'audio_cant_unmute');
+    const turnOffVideo = myVideoStatus && isAnyActive('video_start_hidden', 'video_cant_unhide');
+    const stopScreen = isScreenStreaming && isAnyActive('screen_cant_share');
+    isCameraOffOnJoin = turnOffVideo;
+
+    if (turnOffAudio && turnOffVideo) {
+        userLog('info', 'The presenter turned off your microphone and camera on join', 'top-end', 5000);
+    } else if (turnOffAudio) {
+        userLog('info', 'The presenter turned off your microphone on join', 'top-end', 5000);
+    } else if (turnOffVideo) {
+        userLog('info', 'The presenter turned off your camera on join', 'top-end', 5000);
+    }
+
+    if (turnOffAudio) handleAudio(audioBtn, false, false, false);
+    if (turnOffVideo) await handleVideo(videoBtn, false, false);
+    if (stopScreen) await toggleScreenSharing();
 }
 
 /**
@@ -24832,6 +24959,8 @@ function hideFileTransfer() {
  * @param {boolean} broadcast send to all (default false)
  */
 async function selectFileToShare(peer_id, broadcast = false, peerName = '') {
+    if (roomModeration?.block('media_cant_sharing')) return;
+
     playSound('newMessage');
 
     const targetLabel = !broadcast && peerName ? ` with ${peerName}` : '';
@@ -24853,6 +24982,8 @@ async function selectFileToShare(peer_id, broadcast = false, peerName = '') {
  * @returns
  */
 function sendFileInformations(file, peer_id, broadcast = false, peerName = '') {
+    if (roomModeration?.block('media_cant_sharing')) return;
+
     fileToSend = file;
     // check if valid
     if (fileToSend && fileToSend.size > 0) {
@@ -25091,6 +25222,7 @@ function shareMediaFromSettings() {
 function shareMediaUrl(url, peer_id = null, peer_name = '', broadcast = !peer_id) {
     const mediaUrl = filterXSS(url.trim());
     if (!mediaUrl) return false;
+    if (roomModeration?.block('media_cant_sharing')) return false;
 
     if (!thereArePeerConnections()) {
         toastMessage('info', 'No participants detected');
@@ -25133,6 +25265,8 @@ function shareMediaUrl(url, peer_id = null, peer_name = '', broadcast = !peer_id
  * @param {string} peer_id socket.id
  */
 function sendVideoUrl(peer_id = null, peer_name = '', broadcast = !peer_id) {
+    if (roomModeration?.block('media_cant_sharing')) return;
+
     playSound('newMessage');
 
     const targetPeerName = !broadcast ? filterXSS(peer_name || resolvePeerNameById(peer_id) || 'Participant') : '';
@@ -25270,6 +25404,8 @@ function isLocalFileShareSupported() {
  * @returns {boolean}
  */
 function canShareLocalMediaFile() {
+    // The file is sent as a screen share, so both rules apply
+    if (roomModeration?.block('media_cant_sharing') || roomModeration?.block('screen_cant_share')) return false;
     if (!isLocalFileShareSupported()) {
         userLog('warning', 'Sharing a file from your device is not supported by this browser');
         return false;

@@ -365,6 +365,7 @@ describe('mobile screen wake lock', () => {
             displayElements() {},
             screenReaderAccessibility: { announceMessage() {} },
             syncGestureHandRaise: () => {},
+            roomModeration: null,
         });
         for (const name of [
             'handleAudio',

@@ -74,6 +74,7 @@ const RoomPolls = require('./roomPolls');
 const RoomQuizzes = require('./roomQuizzes');
 const RoomBreakouts = require('./roomBreakouts');
 const RoomLobby = require('./roomLobby');
+const RoomModeration = require('./roomModeration');
 const RoomBans = require('./roomBans');
 const HtmlInjector = require('./htmlInjector');
 const { buildRobotsTxt, buildSitemapXml } = require('./seo');
@@ -305,6 +306,9 @@ const banEnabled = (config.ban?.enabled ?? process.env.ROOM_BAN_ENABLED !== 'fal
 // Lobby: default state of new rooms (presenters toggle it per room).
 // Config files created before this option fall back to the env variable.
 const lobbyEnabled = (config.lobby?.enabled ?? process.env.LOBBY_ENABLED === 'true') === true;
+
+// Moderation: same text as public/js/roomModeration.js, translated by the client
+const POLLS_NOT_ALLOWED = 'The presenter does not allow participants to create polls or quizzes';
 
 // Breakout rooms: ticket issued by the server with each move order, proving at join time that
 // the peer was sent to this room (bypasses room creation/lock checks and carries the presenter role).
@@ -2184,6 +2188,7 @@ io.sockets.on('connect', async (socket) => {
             is_presenter: isPresenter,
             join_locked: peers[channel]['joinLock'] === true,
             lobby: RoomLobby.isEnabled(channel),
+            moderation: RoomModeration.get(channel),
             ban: banEnabled,
             survey: {
                 active: surveyEnabled,
@@ -2326,6 +2331,35 @@ io.sockets.on('connect', async (socket) => {
             log.error('Lobby action', toJson(err));
         }
         notifyLobbyPresenters(room_id);
+    });
+
+    /**
+     * Presenters set the room moderation rules
+     * @param {Object} cfg
+     * @param {string} cfg.room_id
+     * @param {string} cfg.rule - One of RoomModeration.RULES.
+     * @param {boolean} cfg.status - true to activate the rule.
+     * @param {string} cfg.peer_name - Used with peer_uuid for the presenter check.
+     * @param {string} cfg.peer_uuid - Used with peer_name for the presenter check.
+     */
+    socket.on('moderation', async (cfg) => {
+        const config = checkXSS(cfg);
+        if (!Validate.isValidData(config)) return;
+
+        const { room_id, peer_name, peer_uuid, rule, status } = config;
+
+        if (!isPeerInRoom(room_id, socket.id)) return;
+
+        if (!isPeerPresenter(room_id, socket.id, peer_name, peer_uuid) || !RoomModeration.set(room_id, rule, status)) {
+            log.warn('[' + socket.id + '] Moderation rule not allowed', { room_id, rule });
+            // Not applied: the sender goes back to the current rules
+            return socket.emit('moderation', { rules: RoomModeration.get(room_id) });
+        }
+
+        log.debug('[' + socket.id + '] Moderation rule', { room_id, rule, status });
+
+        // Sender included
+        await sendToRoom(room_id, null, 'moderation', { rules: RoomModeration.get(room_id), rule, status });
     });
 
     /**
@@ -2533,6 +2567,9 @@ io.sockets.on('connect', async (socket) => {
         try {
             switch (action) {
                 case 'create': {
+                    if (isBlockedByModeration(room_id, socket.id, 'polls_cant_create')) {
+                        return await replyError(POLLS_NOT_ALLOWED);
+                    }
                     const { poll, error } = RoomPolls.create(room_id, cfg, voter);
                     if (error) return await replyError(error);
                     log.debug('[' + socket.id + '] Poll created', { room_id, poll_id: poll.id });
@@ -2637,6 +2674,9 @@ io.sockets.on('connect', async (socket) => {
         try {
             switch (action) {
                 case 'create': {
+                    if (isBlockedByModeration(room_id, socket.id, 'polls_cant_create')) {
+                        return await replyError(POLLS_NOT_ALLOWED);
+                    }
                     const { quiz, error } = RoomQuizzes.create(room_id, cfg, voter);
                     if (error) return await replyError(error);
                     log.debug('[' + socket.id + '] Quiz created', { room_id, quiz_id: quiz.id });
@@ -3382,6 +3422,12 @@ io.sockets.on('connect', async (socket) => {
             return;
         }
 
+        // Without the file info the receivers ignore the file data
+        if (isBlockedByModeration(room_id, socket.id, 'media_cant_sharing')) {
+            log.debug('fileInfo blocked by moderation', { room_id, socket_id: socket.id });
+            return;
+        }
+
         // Bind the sender identity to the sending connection: never trust client supplied identity
         const { peer_name, peer_avatar } = peers[room_id][socket.id];
         config.peer_name = peer_name;
@@ -3477,6 +3523,11 @@ io.sockets.on('connect', async (socket) => {
         // Security: only a joined peer of the room may drive the shared video player.
         if (!isPeerInRoom(room_id, socket.id)) {
             log.debug('videoPlayer blocked: sender is not a joined peer', { room_id, socket_id: socket.id });
+            return;
+        }
+
+        if (video_action == 'open' && isBlockedByModeration(room_id, socket.id, 'media_cant_sharing')) {
+            log.debug('videoPlayer blocked by moderation', { room_id, socket_id: socket.id });
             return;
         }
 
@@ -4169,6 +4220,7 @@ io.sockets.on('connect', async (socket) => {
                     RoomQuizzes.clear(channel); // Clean up room quizzes
                     RoomLobby.setEnabled(channel, false); // Waiting guests keep waiting for a presenter
                     RoomBans.clear(channel);
+                    RoomModeration.clear(channel);
                 }
             }
         } catch (err) {
@@ -4316,6 +4368,17 @@ function isBreakoutManager(room_id, peer_id) {
  */
 function isRoomPresenter(room_id, peer_id) {
     return presenters[room_id]?.[peer_id]?.is_presenter === true;
+}
+
+/**
+ * @param {string} room_id
+ * @param {string} peer_id server-controlled socket.id
+ * @param {string} rule one of RoomModeration.RULES
+ * @returns {boolean} the rule is active and the peer is not a presenter
+ */
+function isBlockedByModeration(room_id, peer_id, rule) {
+    // Role told to the clients at join, so both sides exempt the same peers
+    return RoomModeration.isActive(room_id, rule) && peers[room_id]?.[peer_id]?.peer_presenter !== true;
 }
 
 /**
@@ -4587,6 +4650,7 @@ function closeBreakoutSession(mainRoom, reason) {
             RoomTimeLimit.clear(mainRoom);
             RoomPolls.clear(mainRoom);
             RoomQuizzes.clear(mainRoom);
+            RoomModeration.clear(mainRoom);
         }, BREAKOUT_RETURN_WINDOW_MS).unref?.();
     }
     log.debug('Breakout session closed', { mainRoom, reason });

@@ -244,6 +244,7 @@ describe('sendGif (client chat pipeline)', () => {
             const activeConversation = { type: 'public', peerName: '', peerId: '' };
             const chatMessageRaw = raw;
             const waitingMessages = null;
+            const roomModeration = null;
             const hasOpenChatDataChannel = () => true;
             const isChatGPTConversationActive = () => false;
             const userLog = () => {};

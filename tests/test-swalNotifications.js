@@ -472,6 +472,8 @@ describe('SweetAlert notification UX', function () {
     const loadChatEdit = (chat) => {
         context.msgerChat = chat;
         context.myPeerId = 'me';
+        context.roomModeration = null;
+        context.getChatModerationRule = () => 'chat_cant_publicly';
         context.chatMessageRaw = new Map();
         context.sendToDataChannel = sinon.spy();
         context.filterXSS = (s) => s;

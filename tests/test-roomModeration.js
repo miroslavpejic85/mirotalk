@@ -1,0 +1,413 @@
+'use strict';
+
+// npx mocha tests/test-roomModeration.js
+
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { spawn } = require('child_process');
+const { JSDOM } = require('jsdom');
+const { io } = require('socket.io-client');
+const RoomModeration = require('../app/src/roomModeration');
+
+const PORT = 3097;
+const BASE = `http://localhost:${PORT}`;
+const ROOT = path.join(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('room moderation', () => {
+    describe('client', () => {
+        const clientJs = read('public/js/client.js');
+        let dom;
+        let RoomModerationClient;
+        let isPresenter;
+        let sent;
+        let notices;
+        let moderation;
+
+        function extract(name) {
+            const match = clientJs.match(new RegExp(`(?:async )?function ${name}\\([\\s\\S]*?\\n}`));
+            assert.ok(match, `${name} must exist in client.js`);
+            return match[0];
+        }
+
+        beforeEach(() => {
+            dom = new JSDOM(read('public/views/client.html'));
+            const context = vm.createContext({ window: {}, Date });
+            vm.runInContext(
+                `${read('public/js/roomModeration.js')}\nglobalThis.RoomModeration = RoomModeration;`,
+                context
+            );
+            RoomModerationClient = context.RoomModeration;
+            isPresenter = false;
+            sent = [];
+            notices = [];
+            moderation = new RoomModerationClient({
+                switches: dom.window.document.querySelectorAll('#tabModerator [data-moderation-rule]'),
+                send: (rule, status) => sent.push([rule, status]),
+                isPresenter: () => isPresenter,
+                isPeerPresenter: (peerId) => peerId === 'host',
+                notify: (type, text) => notices.push([type, text]),
+            });
+        });
+
+        afterEach(() => dom.window.close());
+
+        it('has one switch per server rule, synced with the rules and sending the changes', () => {
+            const rules = moderation.switches.map((input) => input.dataset.moderationRule);
+            assert.deepEqual([...rules].sort(), [...RoomModeration.RULES].sort());
+
+            isPresenter = true;
+            moderation.update({ rules: { screen_cant_share: true }, rule: 'screen_cant_share', status: true });
+            assert.deepEqual(
+                Array.from(
+                    moderation.switches.filter((input) => input.checked),
+                    (input) => input.dataset.moderationRule
+                ),
+                ['screen_cant_share']
+            );
+            assert.deepEqual(notices, [], 'presenters see the switch, not a notice');
+
+            const input = moderation.switches[0];
+            input.checked = true;
+            input.dispatchEvent(new dom.window.Event('change'));
+            assert.deepEqual(sent, [[input.dataset.moderationRule, true]]);
+        });
+
+        it('restricts participants only, with one notice for repeated attempts', () => {
+            moderation.update({ rules: { chat_cant_publicly: true } });
+            assert.equal(moderation.block('chat_cant_publicly'), true);
+            assert.equal(moderation.block('chat_cant_publicly'), true);
+            assert.equal(notices.length, 1);
+            assert.equal(moderation.block('chat_cant_privately'), false);
+            assert.equal(moderation.isPeerBlocked('chat_cant_publicly', 'guest'), true);
+            assert.equal(moderation.isPeerBlocked('chat_cant_publicly', 'host'), false);
+
+            isPresenter = true;
+            assert.equal(moderation.block('chat_cant_publicly'), false);
+        });
+
+        it('tells the participants about restrictions, not about how the next ones join', () => {
+            moderation.update({ rules: { audio_start_muted: true }, rule: 'audio_start_muted', status: true });
+            assert.equal(notices.length, 0);
+            moderation.update({ rules: { audio_cant_unmute: true }, rule: 'audio_cant_unmute', status: true });
+            moderation.update({ rules: {}, rule: 'audio_cant_unmute', status: false });
+            assert.deepEqual(notices, [
+                ['info', 'The presenter does not allow participants to unmute'],
+                ['info', 'You can unmute again'],
+            ]);
+        });
+
+        function joinContext(rules) {
+            moderation.update({ rules });
+            const calls = [];
+            const context = vm.createContext({
+                roomModeration: moderation,
+                isModerationJoinApplied: false,
+                isCameraOffOnJoin: false,
+                isPresenter,
+                myAudioStatus: true,
+                myVideoStatus: true,
+                isScreenStreaming: true,
+                audioBtn: {},
+                videoBtn: {},
+                userLog() {},
+                handleAudio: (e, init, force) => calls.push(['audio', force]),
+                handleVideo: async (e, init, force) => calls.push(['video', force]),
+                toggleScreenSharing: async () => calls.push(['screen']),
+            });
+            vm.runInContext(extract('applyModerationOnJoin'), context);
+            return { context, calls };
+        }
+
+        it('turns off what the rules require on join, but not again after a reconnection', async () => {
+            const { context, calls } = joinContext({
+                audio_start_muted: true,
+                video_cant_unhide: true,
+                screen_cant_share: true,
+            });
+            await context.applyModerationOnJoin();
+            assert.deepEqual(calls, [['audio', false], ['video', false], ['screen']]);
+            await context.applyModerationOnJoin();
+            assert.equal(calls.length, 3);
+        });
+
+        it('leaves a presenter untouched on join', async () => {
+            isPresenter = true;
+            const { context, calls } = joinContext({ audio_start_muted: true, video_start_hidden: true });
+            await context.applyModerationOnJoin();
+            assert.deepEqual(calls, []);
+        });
+
+        it('lets a blocked participant stop, but not start, the screen sharing', async () => {
+            moderation.update({ rules: { screen_cant_share: true } });
+            const calls = [];
+            const context = vm.createContext({
+                roomModeration: moderation,
+                isScreenStreaming: false,
+                screenFpsSelect: { value: '30' },
+                getScreenShareConstraints: () => ({}),
+                setVideoPrivacyStatus() {},
+                emitPeerStatus() {},
+                updateScreenSharingUI() {},
+                startScreenSharing: async () => calls.push('start'),
+                stopScreenSharing: async () => calls.push('stop'),
+                console,
+            });
+            vm.runInContext(extract('toggleScreenSharing'), context);
+            await context.toggleScreenSharing();
+            assert.deepEqual(calls, []);
+            context.isScreenStreaming = true;
+            await context.toggleScreenSharing();
+            assert.deepEqual(calls, ['stop']);
+        });
+
+        it('keeps the camera off when the rules turn it off while it is still starting', async () => {
+            let cameraStarted;
+            const stopped = [];
+            const statuses = [];
+            const context = vm.createContext({
+                roomModeration: moderation,
+                useVideo: true,
+                myVideoStatus: false,
+                isScreenStreaming: false,
+                localVideoMediaStream: 'old',
+                videoSelect: { value: 'cam' },
+                videoBtn: {},
+                updateBackgroundControls() {},
+                getVideoTrack: () => null,
+                setMediaButtonsClass() {},
+                stopVideoTracks: async (stream) => stopped.push(stream),
+                changeLocalCamera: () =>
+                    new Promise((resolve) => {
+                        cameraStarted = () => {
+                            context.localVideoMediaStream = 'new';
+                            resolve();
+                        };
+                    }),
+                setMyVideoStatus: (status) => statuses.push(status),
+                screenReaderAccessibility: { announceMessage() {} },
+            });
+            vm.runInContext(extract('handleVideo'), context);
+            const starting = context.handleVideo({}, false, true);
+            await context.handleVideo({}, false, false);
+            cameraStarted();
+            await starting;
+            assert.deepEqual(stopped, ['old', 'new']);
+            assert.deepEqual(statuses, [false]);
+        });
+
+        it('drops the chat messages of restricted peers on the receiver', () => {
+            moderation.update({ rules: { chat_cant_publicly: true } });
+            const shown = [];
+            const context = vm.createContext({
+                roomModeration: moderation,
+                allPeers: { guest: { peer_name: 'guest' }, host: { peer_name: 'host' } },
+                myPeerName: 'me',
+                filterXSS: (value) => (value ? String(value) : ''),
+                isChatMessageAlreadyReceived: () => false,
+                isChatRoomVisible: true,
+                isChatPinned: false,
+                isChatKeptClosed: () => false,
+                isConversationCurrentlyVisible: () => true,
+                setPeerChatAvatarImgName() {},
+                leftChatAvatar: '',
+                appendMessage: (from, img, side, msg) => shown.push([from, msg]),
+                speechInMessages: false,
+                playSound() {},
+                screenReaderAccessibility: { announceMessage() {} },
+                console: { log() {} },
+            });
+            vm.runInContext(`${extract('getChatModerationRule')}\n${extract('handleDataChannelChat')}`, context);
+            context.handleDataChannelChat({ to: 'toAll', msg: 'spam', privateMsg: false }, 'guest');
+            context.handleDataChannelChat({ to: 'toAll', msg: 'hello', privateMsg: false }, 'host');
+            context.handleDataChannelChat({ to: 'me', msg: 'psst', privateMsg: true }, 'guest');
+            assert.deepEqual(shown, [
+                ['host', 'hello'],
+                ['guest', 'psst'],
+            ]);
+        });
+    });
+
+    describe('server', function () {
+        this.timeout(60000);
+
+        let serverProcess;
+        const sockets = [];
+
+        async function join(room, name) {
+            const socket = io(BASE, { transports: ['websocket'], reconnection: false, forceNew: true });
+            sockets.push(socket);
+            await new Promise((resolve, reject) => {
+                socket.once('connect', resolve);
+                socket.once('connect_error', reject);
+            });
+            const joined = waitFor(socket, 'serverInfo');
+            socket.emit('join', {
+                channel: room,
+                channel_password: '',
+                peer_uuid: `${name}-uuid`,
+                peer_name: name,
+                peer_avatar: '',
+                peer_video: false,
+                peer_audio: false,
+                peer_video_status: false,
+                peer_audio_status: false,
+                peer_screen_status: false,
+                peer_hand_status: false,
+                peer_rec_status: false,
+                peer_privacy_status: false,
+                peer_info: {},
+            });
+            const info = await joined;
+            assert.ok(info, `${name} must join ${room}`);
+            const as = (data) => ({ room_id: room, peer_name: name, peer_uuid: `${name}-uuid`, ...data });
+            return { socket, info, emit: (event, data) => socket.emit(event, as(data)) };
+        }
+
+        function waitFor(socket, event, predicate = () => true, timeoutMs = 1500) {
+            return new Promise((resolve) => {
+                const done = (data) => {
+                    clearTimeout(timer);
+                    socket.off(event, handler);
+                    resolve(data);
+                };
+                const handler = (data) => predicate(data) && done(data);
+                const timer = setTimeout(() => done(null), timeoutMs);
+                socket.on(event, handler);
+            });
+        }
+
+        async function setRule(host, guest, rule, status) {
+            const changed = waitFor(guest.socket, 'moderation', (data) => data.rule === rule);
+            host.emit('moderation', { rule, status });
+            return await changed;
+        }
+
+        before(async () => {
+            serverProcess = spawn(process.execPath, [path.join(ROOT, 'app/src/server.js')], {
+                env: {
+                    ...process.env,
+                    PORT: String(PORT),
+                    JWT_KEY: 'test-jwt-key-0123456789-abcdefghijklmnop',
+                    HOST_PROTECTED: 'false',
+                    HOST_USER_AUTH: 'false',
+                    NGROK_ENABLED: 'false',
+                    SENTRY_ENABLED: 'false',
+                    IP_LOOKUP_ENABLED: 'false',
+                    OIDC_ENABLED: 'false',
+                    LOBBY_ENABLED: 'false',
+                },
+                stdio: ['ignore', 'ignore', 'ignore'],
+            });
+            for (let i = 0; i < 100; i++) {
+                try {
+                    await fetch(`${BASE}/`, { redirect: 'manual' });
+                    return;
+                } catch (err) {
+                    await sleep(200);
+                }
+            }
+            throw new Error('Server did not become ready in time');
+        });
+
+        after(() => {
+            sockets.forEach((socket) => socket.close());
+            serverProcess?.kill('SIGKILL');
+        });
+
+        it('shares the rules with the room and who joins later, until the room is empty', async () => {
+            const room = 'moderation-share';
+            const host = await join(room, 'host');
+            const guest = await join(room, 'guest');
+            assert.ok(Object.values(host.info.moderation).every((status) => status === false));
+
+            const confirmed = waitFor(host.socket, 'moderation');
+            const data = await setRule(host, guest, 'audio_start_muted', true);
+            assert.equal(data.status, true);
+            assert.equal(data.rules.audio_start_muted, true);
+            assert.equal((await confirmed).rules.audio_start_muted, true);
+
+            const late = await join(room, 'late');
+            assert.equal(late.info.moderation.audio_start_muted, true);
+
+            [host, guest, late].forEach(({ socket }) => socket.close());
+            await sleep(300);
+            const next = await join(room, 'next');
+            assert.equal(next.info.moderation.audio_start_muted, false);
+        });
+
+        it('only accepts valid rules from the presenters', async () => {
+            const room = 'moderation-guard';
+            const host = await join(room, 'host');
+            const guest = await join(room, 'guest');
+
+            const changed = waitFor(host.socket, 'moderation', () => true, 800);
+            const reverted = waitFor(guest.socket, 'moderation');
+            guest.emit('moderation', { rule: 'screen_cant_share', status: true });
+            assert.equal((await reverted).rules.screen_cant_share, false);
+            guest.emit('moderation', {
+                peer_name: 'host',
+                peer_uuid: 'host-uuid',
+                rule: 'screen_cant_share',
+                status: true,
+            });
+            assert.equal(await changed, null);
+
+            const invalid = waitFor(guest.socket, 'moderation', () => true, 800);
+            host.emit('moderation', { rule: '__proto__', status: true });
+            host.emit('moderation', { rule: 'screen_cant_share', status: 'yes' });
+            assert.equal(await invalid, null);
+        });
+
+        it('blocks polls and quizzes of the participants', async () => {
+            const room = 'moderation-polls';
+            const host = await join(room, 'host');
+            const guest = await join(room, 'guest');
+            await setRule(host, guest, 'polls_cant_create', true);
+
+            const poll = { action: 'create', question: 'Q?', options: ['a', 'b'] };
+            const pollError = waitFor(guest.socket, 'poll', (data) => data.action === 'error');
+            guest.emit('poll', poll);
+            assert.match((await pollError).message, /polls or quizzes/);
+
+            const quizError = waitFor(guest.socket, 'quiz', (data) => data.action === 'error');
+            guest.emit('quiz', { action: 'create' });
+            assert.match((await quizError).message, /polls or quizzes/);
+
+            const created = waitFor(guest.socket, 'poll', (data) => data.action === 'update');
+            host.emit('poll', poll);
+            assert.ok(await created);
+        });
+
+        it('blocks files and shared media of the participants', async () => {
+            const room = 'moderation-media';
+            const host = await join(room, 'host');
+            const guest = await join(room, 'guest');
+            const file = { broadcast: true, file: { fileName: 'a.txt', fileSize: 1, fileType: 'text/plain' } };
+            const video = { video_action: 'open', video_src: 'https://example.com/a.mp4', broadcast: true };
+
+            await setRule(host, guest, 'media_cant_sharing', true);
+            const blocked = [
+                waitFor(host.socket, 'fileInfo', () => true, 800),
+                waitFor(host.socket, 'videoPlayer', () => true, 800),
+            ];
+            guest.emit('fileInfo', file);
+            guest.emit('videoPlayer', video);
+            assert.deepEqual(await Promise.all(blocked), [null, null]);
+
+            const fromHost = [waitFor(guest.socket, 'fileInfo'), waitFor(guest.socket, 'videoPlayer')];
+            host.emit('fileInfo', file);
+            host.emit('videoPlayer', video);
+            assert.ok((await Promise.all(fromHost)).every(Boolean));
+
+            await setRule(host, guest, 'media_cant_sharing', false);
+            const allowed = waitFor(host.socket, 'fileInfo');
+            guest.emit('fileInfo', file);
+            assert.ok(await allowed);
+        });
+    });
+});

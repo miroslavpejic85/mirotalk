@@ -66,6 +66,7 @@ let buttons = {
         showUnlockRoomBtn: true,
         showJoinLockBtn: true,
         showLobbyBtn: true,
+        showTabModerator: true,
         showShortcutsBtn: true,
         showRoomBackground: true,
         customNoiseSuppression: true,

@@ -376,6 +376,7 @@ describe('RNNoise client lifecycle', () => {
             isMicReleasedOnMute: false,
             isIOSDevice: false,
             isPushToTalkActive: false,
+            roomModeration: null,
             audioInputSelect: { value: 'microphone' },
             isRNNoiseSupported: true,
             localAudioMediaStream: rawStream,

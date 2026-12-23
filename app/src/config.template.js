@@ -843,6 +843,7 @@ module.exports = {
             showUnlockRoomBtn: getEnvBoolean(process.env.SHOW_UNLOCK_ROOM, true),
             showJoinLockBtn: getEnvBoolean(process.env.SHOW_JOIN_LOCK, true),
             showLobbyBtn: getEnvBoolean(process.env.SHOW_LOBBY, true), // Presenters only
+            showTabModerator: getEnvBoolean(process.env.SHOW_MODERATOR_TAB, true), // Presenters only
             showShortcutsBtn: getEnvBoolean(process.env.SHOW_KEYBOARD_SHORTCUTS, true),
             showRoomBackground: getEnvBoolean(process.env.SHOW_ROOM_BACKGROUND, true), // per-user image behind the video grid, stored only in the browser
             customNoiseSuppression: getEnvBoolean(process.env.CUSTOM_NOISE_SUPPRESSION_ENABLED, true),

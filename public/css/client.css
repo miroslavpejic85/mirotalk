@@ -1170,6 +1170,11 @@ body {
     color: red !important;
 }
 
+/* Rule icons, not a device status */
+#tabModerator .title > i {
+    color: inherit !important;
+}
+
 /*--------------------------------------------------------------
 # Session Time
 --------------------------------------------------------------*/
