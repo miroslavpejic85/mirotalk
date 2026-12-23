@@ -1222,7 +1222,7 @@ function setButtonsToolTip() {
     setTippy(switchSounds, 'Toggle room notify sounds', 'right');
     setTippy(switchShare, "Show 'Share Room' popup on join.", 'right');
     setTippy(switchKeepButtonsVisible, 'Keep buttons always visible', 'right');
-    setTippy(switchKeepVideoButtonsVisible, 'Keep video buttons always visible', 'right');
+    setTippy(switchKeepVideoButtonsVisible, 'Always show video controls', 'right');
     setTippy(switchPinChatByDefault, 'Open chat pinned by default', 'right');
     setTippy(switchKeepAwake, 'Prevent the device from sleeping (if supported)', 'right');
     // Whiteboard buttons
@@ -14362,7 +14362,7 @@ function showButtonsBarAndMenu() {
  * @param {boolean} visible
  */
 function setButtonsBarAndMenuVisible(visible) {
-    // "Keep video buttons visible": the video headers never auto-hide with the bar
+    // "Always show video controls": the video headers never auto-hide with the bar
     if (visible || !lsSettings.keep_video_buttons_visible) toggleClassElements('navbar', visible ? 'flex' : 'none');
     toggleClassElements('videoPeerName', visible ? 'block' : 'none');
     elemDisplay(bottomButtons, visible, 'flex');
