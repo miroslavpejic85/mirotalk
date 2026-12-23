@@ -289,6 +289,18 @@
                     </div>
                 </section>
 
+                <div id="heroImage" class="hero-preview">
+                    <img
+                        src="../images/meeting-preview.webp"
+                        srcset="../images/meeting-preview-800.webp 800w, ../images/meeting-preview.webp 1400w"
+                        sizes="(min-width: 1024px) min(50vw, 660px), min(100vw - 32px, 620px)"
+                        width="1400"
+                        height="847"
+                        alt="A video meeting with four people on a laptop, with the chat open beside the videos and on a phone"
+                        decoding="async"
+                    />
+                </div>
+
                 <section id="topSponsors" class="clients section">
                     <div class="container">
                         <div class="clients-inner section-inner has-animations has-top-divider">
@@ -303,6 +315,7 @@
                                     >
                                         <div class="clients-logo">
                                             <img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/RecallAI.svg"
                                                 alt="Recall.ai"
@@ -398,6 +411,7 @@
                                         <div class="features-tiles-item-header">
                                             <div class="features-tiles-item-image mb-16">
                                                 <img
+                                                    loading="lazy"
                                                     class="wh-200-150"
                                                     src="../svg/screenSharing.svg"
                                                     alt="Screen Sharing"
@@ -419,27 +433,11 @@
                                         <div class="features-tiles-item-header">
                                             <div class="features-tiles-item-image mb-16">
                                                 <img
+                                                    loading="lazy"
                                                     class="wh-200-150"
-                                                    src="../svg/webcamStreaming.svg"
-                                                    alt="WebCam Streaming"
+                                                    src="../svg/webcamChat.svg"
+                                                    alt="Chat Room"
                                                 />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">WebCam Streaming</h4>
-                                            <p class="m-0 text-sm">
-                                                Having the webcam on, allows participants to make a deeper connection
-                                                with you. Up to 8k resolution and speed up to 60fps.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-left">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img class="wh-200-150" src="../svg/webcamChat.svg" alt="Chat Room" />
                                             </div>
                                         </div>
                                         <div class="features-tiles-item-content">
@@ -452,11 +450,12 @@
                                     </div>
                                 </div>
 
-                                <div class="tiles-item reveal-from-right">
+                                <div class="tiles-item reveal-from-left">
                                     <div class="tiles-item-inner">
                                         <div class="features-tiles-item-header">
                                             <div class="features-tiles-item-image mb-16">
                                                 <img
+                                                    loading="lazy"
                                                     class="wh-200-150"
                                                     src="../svg/recordingMeeting.svg"
                                                     alt="Meeting Recording"
@@ -473,11 +472,12 @@
                                     </div>
                                 </div>
 
-                                <div class="tiles-item reveal-from-left">
+                                <div class="tiles-item reveal-from-right">
                                     <div class="tiles-item-inner">
                                         <div class="features-tiles-item-header">
                                             <div class="features-tiles-item-image mb-16">
                                                 <img
+                                                    loading="lazy"
                                                     class="wh-200-150"
                                                     src="../svg/interactiveWhitboard.svg"
                                                     alt="Interactive Whiteboard"
@@ -494,32 +494,16 @@
                                     </div>
                                 </div>
 
-                                <div class="tiles-item reveal-from-right">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img
-                                                    class="wh-200-150"
-                                                    src="../svg/fileSharing.svg"
-                                                    alt="File Sharing"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">File Sharing</h4>
-                                            <p class="m-0 text-sm">
-                                                Share any types of files to all participants in the meeting, in total
-                                                security, thanks to Datagram Transport Layer Security (DTLS).
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
                                 <div class="tiles-item reveal-from-left">
                                     <div class="tiles-item-inner">
                                         <div class="features-tiles-item-header">
                                             <div class="features-tiles-item-image mb-16">
-                                                <img class="wh-200-150" src="../svg/livePolls.svg" alt="Live Polls" />
+                                                <img
+                                                    loading="lazy"
+                                                    class="wh-200-150"
+                                                    src="../svg/livePolls.svg"
+                                                    alt="Live Polls"
+                                                />
                                             </div>
                                         </div>
                                         <div class="features-tiles-item-content">
@@ -538,187 +522,7 @@
                                         <div class="features-tiles-item-header">
                                             <div class="features-tiles-item-image mb-16">
                                                 <img
-                                                    class="wh-200-150"
-                                                    src="../svg/sharedEditor.svg"
-                                                    alt="Shared Editor"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">Shared Editor</h4>
-                                            <p class="m-0 text-sm">
-                                                Write notes, agendas and documents together in a real-time collaborative
-                                                rich-text editor, synced peer-to-peer between participants.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-left">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img
-                                                    class="wh-200-150"
-                                                    src="../svg/breakoutRooms.svg"
-                                                    alt="Breakout Rooms"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">Breakout Rooms</h4>
-                                            <p class="m-0 text-sm">
-                                                Split participants into smaller groups for focused discussions, set a
-                                                time limit, broadcast messages and bring everyone back to the main room.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-right">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img
-                                                    class="wh-200-150"
-                                                    src="../svg/virtualBackground.svg"
-                                                    alt="Virtual Background"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">Virtual Background</h4>
-                                            <p class="m-0 text-sm">
-                                                Blur your surroundings or replace them with an image or a custom
-                                                background, to keep your focus and your privacy during the meeting.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-left">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img
-                                                    class="wh-200-150"
-                                                    src="../svg/liveCaptions.svg"
-                                                    alt="Live Captions"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">Live Captions</h4>
-                                            <p class="m-0 text-sm">
-                                                Real-time speech-to-text captions and transcriptions, powered by speech
-                                                recognition and Whisper, with translation support.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-right">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img
-                                                    class="wh-200-150"
-                                                    src="../svg/noiseSuppression.svg"
-                                                    alt="Noise Suppression"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">Noise Suppression</h4>
-                                            <p class="m-0 text-sm">
-                                                AI-powered noise suppression removes background noise from your
-                                                microphone, so you always sound crystal clear.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-left">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img class="wh-200-150" src="../svg/chatgpt.svg" alt="ChatGPT" />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">ChatGPT</h4>
-                                            <p class="m-0 text-sm">
-                                                ChatGPT for answering questions, providing information, and connecting
-                                                users to relevant resources.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-right">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img class="wh-200-150" src="../svg/api.svg" alt="Rest API" />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">Rest API</h4>
-                                            <p class="m-0 text-sm">
-                                                Seamlessly integrate and power your applications with ease. Quick setup
-                                                and top-tier support.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-left">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img
-                                                    class="wh-200-150"
-                                                    src="../svg/integrations.svg"
-                                                    alt="Integrations"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">Integrations</h4>
-                                            <p class="m-0 text-sm">
-                                                Slack and Mattermost integrations, webhooks, and embeddable iframe and
-                                                widget to bring meetings into any website or app.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-right">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img
-                                                    class="wh-200-150"
-                                                    src="../svg/totalPrivacy.svg"
-                                                    alt="Total Privacy"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">Total Privacy</h4>
-                                            <p class="m-0 text-sm">
-                                                Data stays between you and your participants. MiroTalk doesn't collect
-                                                or share personal information. It's built for privacy first.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="tiles-item reveal-from-left">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img
+                                                    loading="lazy"
                                                     class="wh-200-150"
                                                     src="../svg/maximumSecurity.svg"
                                                     alt="Maximum Security"
@@ -734,28 +538,149 @@
                                         </div>
                                     </div>
                                 </div>
-
-                                <div class="tiles-item reveal-from-right">
-                                    <div class="tiles-item-inner">
-                                        <div class="features-tiles-item-header">
-                                            <div class="features-tiles-item-image mb-16">
-                                                <img
-                                                    class="wh-200-150"
-                                                    src="../svg/accessControl.svg"
-                                                    alt="Access Control"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="features-tiles-item-content">
-                                            <h4 class="mt-0 mb-8">Access Control</h4>
-                                            <p class="m-0 text-sm">
-                                                Host protection, OIDC login, JWT credentials and room passwords to
-                                                decide exactly who can join and manage your meetings.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
+
+                            <h3 class="features-more-title">Also included</h3>
+                            <ul class="features-more">
+                                <li>
+                                    <img
+                                        loading="lazy"
+                                        src="../svg/webcamStreaming.svg"
+                                        alt=""
+                                        width="40"
+                                        height="40"
+                                    />
+                                    <div>
+                                        <h4>WebCam Streaming</h4>
+                                        <p>
+                                            Having the webcam on, allows participants to make a deeper connection with
+                                            you. Up to 8k resolution and speed up to 60fps.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img loading="lazy" src="../svg/fileSharing.svg" alt="" width="40" height="40" />
+                                    <div>
+                                        <h4>File Sharing</h4>
+                                        <p>
+                                            Share any types of files to all participants in the meeting, in total
+                                            security, thanks to Datagram Transport Layer Security (DTLS).
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img loading="lazy" src="../svg/sharedEditor.svg" alt="" width="40" height="40" />
+                                    <div>
+                                        <h4>Shared Editor</h4>
+                                        <p>
+                                            Write notes, agendas and documents together in a real-time collaborative
+                                            rich-text editor, synced peer-to-peer between participants.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img loading="lazy" src="../svg/breakoutRooms.svg" alt="" width="40" height="40" />
+                                    <div>
+                                        <h4>Breakout Rooms</h4>
+                                        <p>
+                                            Split participants into smaller groups for focused discussions, set a time
+                                            limit, broadcast messages and bring everyone back to the main room.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img
+                                        loading="lazy"
+                                        src="../svg/virtualBackground.svg"
+                                        alt=""
+                                        width="40"
+                                        height="40"
+                                    />
+                                    <div>
+                                        <h4>Virtual Background</h4>
+                                        <p>
+                                            Blur your surroundings or replace them with an image or a custom background,
+                                            to keep your focus and your privacy during the meeting.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img loading="lazy" src="../svg/liveCaptions.svg" alt="" width="40" height="40" />
+                                    <div>
+                                        <h4>Live Captions</h4>
+                                        <p>
+                                            Real-time speech-to-text captions and transcriptions, powered by speech
+                                            recognition and Whisper, with translation support.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img
+                                        loading="lazy"
+                                        src="../svg/noiseSuppression.svg"
+                                        alt=""
+                                        width="40"
+                                        height="40"
+                                    />
+                                    <div>
+                                        <h4>Noise Suppression</h4>
+                                        <p>
+                                            AI-powered noise suppression removes background noise from your microphone,
+                                            so you always sound crystal clear.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img loading="lazy" src="../svg/chatgpt.svg" alt="" width="40" height="40" />
+                                    <div>
+                                        <h4>ChatGPT</h4>
+                                        <p>
+                                            ChatGPT for answering questions, providing information, and connecting users
+                                            to relevant resources.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img loading="lazy" src="../svg/api.svg" alt="" width="40" height="40" />
+                                    <div>
+                                        <h4>Rest API</h4>
+                                        <p>
+                                            Seamlessly integrate and power your applications with ease. Quick setup and
+                                            top-tier support.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img loading="lazy" src="../svg/integrations.svg" alt="" width="40" height="40" />
+                                    <div>
+                                        <h4>Integrations</h4>
+                                        <p>
+                                            Slack and Mattermost integrations, webhooks, and embeddable iframe and
+                                            widget to bring meetings into any website or app.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img loading="lazy" src="../svg/totalPrivacy.svg" alt="" width="40" height="40" />
+                                    <div>
+                                        <h4>Total Privacy</h4>
+                                        <p>
+                                            Data stays between you and your participants. MiroTalk doesn't collect or
+                                            share personal information. It's built for privacy first.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <img loading="lazy" src="../svg/accessControl.svg" alt="" width="40" height="40" />
+                                    <div>
+                                        <h4>Access Control</h4>
+                                        <p>
+                                            Host protection, OIDC login, JWT credentials and room passwords to decide
+                                            exactly who can join and manage your meetings.
+                                        </p>
+                                    </div>
+                                </li>
+                            </ul>
                         </div>
                     </div>
                 </section>
@@ -872,6 +797,7 @@
                                         <div class="team-item-header">
                                             <div class="team-item-image mb-24">
                                                 <img
+                                                    loading="lazy"
                                                     src="../images/miroslav-pejic.png"
                                                     alt="Team member author"
                                                     width="180"
@@ -1020,6 +946,7 @@
                                             target="_blank"
                                             data-umami-event="PoweredByHetzner"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/Hetzner.png"
                                                 alt="Powered by Hetzner"
@@ -1033,6 +960,7 @@
                                             target="_blank"
                                             data-umami-event="PoweredByNetcup"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/Netcup.png"
                                                 alt="Powered by Netcup"
@@ -1052,7 +980,11 @@
                                 <li class="reveal-from-top" data-reveal-delay="150">
                                     <div class="clients-logo">
                                         <a href="https://evoplat.com" target="_blank" data-umami-event="EvoPlatSponsor"
-                                            ><img class="clients-size-logo" src="../sponsors/EvoPlat.png" alt="EvoPlat"
+                                            ><img
+                                                loading="lazy"
+                                                class="clients-size-logo"
+                                                src="../sponsors/EvoPlat.png"
+                                                alt="EvoPlat"
                                         /></a>
                                     </div>
                                 </li>
@@ -1060,6 +992,7 @@
                                     <div class="clients-logo">
                                         <a href="https://cloudron.io" target="_blank" data-umami-event="CloudronSponsor"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/Cloudron.png"
                                                 alt="Cloudron"
@@ -1073,6 +1006,7 @@
                                             target="_blank"
                                             data-umami-event="EffectsSDKSponsor"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/EffectsSDK-logo.png"
                                                 alt="EffectsSDK"
@@ -1086,6 +1020,7 @@
                                             target="_blank"
                                             data-umami-event="LiveAvatarByHeyGenSponsor"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/LiveAvatarByHeyGen.png"
                                                 alt="LiveAvatar by HeyGen"
@@ -1099,6 +1034,7 @@
                                             target="_blank"
                                             data-umami-event="QuestionProSponsor"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/QuestionPro.png"
                                                 alt="QuestionPro"
@@ -1112,6 +1048,7 @@
                                             target="_blank"
                                             data-umami-event="TestMuAISponsor"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/TestMuAIWhite.svg"
                                                 alt="TestMuAI"
@@ -1125,6 +1062,7 @@
                                             target="_blank"
                                             data-umami-event="BrowserStackSponsor"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/BrowserStack.png"
                                                 alt="BrowserStack"
@@ -1138,6 +1076,7 @@
                                             target="_blank"
                                             data-umami-event="CrystalSoundSponsor"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/CrystalSound.png"
                                                 alt="CrystalSound"
@@ -1150,7 +1089,11 @@
                                             href="https://www.netcup.com/en/?ref=309627"
                                             target="_blank"
                                             data-umami-event="NetcupSponsor"
-                                            ><img class="clients-size-logo" src="../sponsors/Netcup.png" alt="Netcup"
+                                            ><img
+                                                loading="lazy"
+                                                class="clients-size-logo"
+                                                src="../sponsors/Netcup.png"
+                                                alt="Netcup"
                                         /></a>
                                     </div>
                                 </li>
@@ -1161,6 +1104,7 @@
                                             target="_blank"
                                             data-umami-event="ApiSmartSponsor"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/ApiSmart.png"
                                                 alt="ApiSmart"
@@ -1198,7 +1142,11 @@
                                             href="https://www.hetzner.com/cloud"
                                             target="_blank"
                                             data-umami-event="PastSponsorHetzner"
-                                            ><img class="clients-size-logo" src="../sponsors/Hetzner.png" alt="Hetzner"
+                                            ><img
+                                                loading="lazy"
+                                                class="clients-size-logo"
+                                                src="../sponsors/Hetzner.png"
+                                                alt="Hetzner"
                                         /></a>
                                     </div>
                                 </li>
@@ -1208,7 +1156,11 @@
                                             href="https://kiquix.com"
                                             target="_blank"
                                             data-umami-event="PastSponsorKiquix"
-                                            ><img class="clients-size-logo" src="../sponsors/Kiquix.png" alt="Kiquix"
+                                            ><img
+                                                loading="lazy"
+                                                class="clients-size-logo"
+                                                src="../sponsors/Kiquix.png"
+                                                alt="Kiquix"
                                         /></a>
                                     </div>
                                 </li>
@@ -1219,6 +1171,7 @@
                                             target="_blank"
                                             data-umami-event="PastSponsorBroadcastX"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/BroadcastX.png"
                                                 alt="BroadcastX"
@@ -1229,6 +1182,7 @@
                                     <div class="clients-logo">
                                         <a id="adultCnt" class="cp" data-umami-event="PastSponsorLuvLounge"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../sponsors/LuvLounge.png"
                                                 alt="LuvLounge"
@@ -1252,6 +1206,7 @@
                                             target="_blank"
                                             data-umami-event="AdvertiserHostinger"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../advertisers/Hostinger.png"
                                                 alt="Hostinger"
@@ -1265,6 +1220,7 @@
                                             target="_blank"
                                             data-umami-event="AdvertiserRambox"
                                             ><img
+                                                loading="lazy"
                                                 class="clients-size-logo"
                                                 src="../advertisers/Rambox.png"
                                                 alt="Rambox"
@@ -1400,7 +1356,9 @@
                     <div class="site-footer-inner">
                         <div class="footer-top space-between text-xxs">
                             <div class="brand">
-                                <a href="/"><img src="../images/logo.svg" alt="Neon" width="32" height="32" /></a>
+                                <a href="/"
+                                    ><img loading="lazy" src="../images/logo.svg" alt="Neon" width="32" height="32"
+                                /></a>
                             </div>
                             <div class="footer-social">
                                 <ul class="list-reset">

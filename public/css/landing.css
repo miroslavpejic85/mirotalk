@@ -3373,7 +3373,7 @@ ul.pricing-item-features-list li {
     height: 1024px;
     /* background-image: url(../images/illustration-section-01.svg); */
     /* background-image: url(../images/bg.svg); */
-    background-image: url(../images/header.png);
+    background-image: url(../images/header.webp);
     background-repeat: no-repeat;
     background-size: cover; /*auto*/
     left: 50%;
@@ -5033,6 +5033,46 @@ body {
     margin-top: -72px;
 }
 
+/* Meeting picture: beside the title on wide screens, below the join box on small ones */
+.site-content {
+    position: relative;
+}
+
+.hero-preview {
+    max-width: 620px;
+    margin: 0 auto 16px;
+    padding: 0 16px;
+}
+
+.hero-preview img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.45));
+}
+
+@media (min-width: 1024px) {
+    .hero-preview {
+        position: absolute;
+        top: 178px;
+        left: calc(50% - 20px);
+        z-index: 1;
+        width: min(50vw, 660px);
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .hero:has(~ .hero-preview:not([style*='none'])) .split-item-content {
+        width: min(100%, 480px) !important;
+    }
+
+    /* The narrower text takes one more line: keep the join box where it was */
+    .hero:has(~ .hero-preview:not([style*='none'])) #appDescription {
+        margin-bottom: 0;
+    }
+}
+
 .cta:not(#supportUs) .cta-inner {
     gap: 40px;
     padding: 38px 40px;
@@ -5243,6 +5283,53 @@ a:focus-visible {
     line-height: 1.65;
 }
 
+.features-more-title {
+    margin: 72px 0 24px;
+    color: var(--landing-text);
+    font-size: 24px;
+}
+
+.features-more {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 28px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: start;
+}
+
+.features-more li {
+    display: flex;
+    gap: 16px;
+    margin: 0;
+}
+
+.features-more img {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    padding: 8px;
+    object-fit: contain;
+    border: 1px solid var(--landing-border);
+    border-radius: 8px;
+    background: var(--landing-surface);
+}
+
+.features-more h4 {
+    margin: 0 0 4px;
+    color: var(--landing-text);
+    font-size: 17px;
+    line-height: 1.4;
+}
+
+.features-more p {
+    margin: 0;
+    color: var(--landing-text-muted);
+    font-size: 15px;
+    line-height: 1.55;
+}
+
 @media (min-width: 1024px) {
     .features-tiles .tiles-item {
         flex: 1 1 calc((100% - 40px) / 3);
@@ -5335,6 +5422,14 @@ a:focus-visible {
     }
 }
 
+@media (min-width: 1024px) and (max-height: 820px) {
+    .hero-preview {
+        top: 96px;
+        left: 50%;
+        width: min(48vw, 580px);
+    }
+}
+
 @media (max-width: 640px) {
     .site-header-inner {
         height: 64px;
@@ -5389,6 +5484,15 @@ a:focus-visible {
     .features-tiles .tiles-item {
         width: 100%;
         max-width: 100%;
+    }
+
+    .features-tiles-item-image {
+        height: 120px;
+        padding: 12px;
+    }
+
+    .features-tiles-item-image img {
+        height: 100%;
     }
 
     .clients-inner ul {
