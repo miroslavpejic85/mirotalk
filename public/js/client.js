@@ -2069,10 +2069,12 @@ async function handleConnect() {
     if (localVideoMediaStream && localAudioMediaStream) {
         await joinToChannel();
     } else {
+        const hidePermissionHint = showPermissionHintIfNeeded();
         await initEnumerateDevices();
         await restoreCameraBackground().catch((error) => console.warn('Unable to restore camera background', error));
         await setupLocalVideoMedia();
         await setupLocalAudioMedia();
+        hidePermissionHint();
         // Create camera tile (even if no camera, to show avatar)
         if (!useVideo || (!useVideo && !useAudio)) {
             await loadLocalMedia(new MediaStream(), 'video');
@@ -2664,7 +2666,7 @@ async function whoAreYou() {
     if (oidcIdentity.name && myPeerName) myPeerName = oidcIdentity.name;
 
     if (myPeerName) {
-        elemDisplay(loadingDiv, false);
+        hideLoadingCard();
 
         myPeerName = filterXSS(myPeerName);
 
@@ -2777,7 +2779,7 @@ async function whoAreYou() {
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         willOpen: (popup) => {
-            elemDisplay(loadingDiv, false);
+            hideLoadingCard();
             // SweetAlert2 replaces the input id when inputLabel is set; restore it for existing lookups.
             const usernameInput = Swal.getInput();
             if (usernameInput) {
@@ -5913,6 +5915,39 @@ function syncButtonsBarReserve() {
 function updateButtonsBarPinnedOffset() {
     if (isMobileDevice || mainButtonsBarPosition !== 'horizontal') return;
     setSP('--bottom-btns-left', isSidePanelPinned() ? '37.5%' : buttonsBarPositionMap.horizontal['--bottom-btns-left']);
+}
+
+/**
+ * Show the camera/microphone hint on the loading card, unless access was already granted or denied.
+ * Does not delay the media request.
+ * @returns {function} call it when the media requests are done
+ */
+function showPermissionHintIfNeeded() {
+    const message = getId('loadingMessage');
+    let done = false;
+    const query = async (name) => {
+        try {
+            return (await navigator.permissions.query({ name })).state;
+        } catch (err) {
+            return 'prompt'; // Not supported by this browser: the prompt may appear
+        }
+    };
+    Promise.all([query('camera'), query('microphone')]).then((states) => {
+        if (!done && states.includes('prompt')) message.hidden = false;
+    });
+    return () => {
+        done = true;
+        message.hidden = true;
+    };
+}
+
+/**
+ * Fade out the loading card, then remove it from the layout
+ */
+function hideLoadingCard() {
+    loadingDiv.setAttribute('aria-busy', 'false');
+    loadingDiv.classList.add('loading-done');
+    setTimeout(() => elemDisplay(loadingDiv, false), 200); // same as the CSS transition
 }
 
 /**

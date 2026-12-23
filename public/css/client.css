@@ -352,31 +352,44 @@ body {
 # Loading...
 --------------------------------------------------------------*/
 
+/* Same surface, radius and type scale as the pre-join popup that replaces it */
 #loadingDiv {
     z-index: 9999;
-    color: #fff;
-    padding: 30px;
-    width: max-content;
-    max-width: min(520px, calc(100vw - 64px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ds-space-2, 8px);
     box-sizing: border-box;
+    width: min(320px, calc(100vw - 32px));
+    padding: var(--ds-space-7, 32px) var(--ds-space-6, 24px);
+    color: #fff;
     text-align: center;
-    border-radius: 10px;
-    background: var(--btns-bg-color, rgba(0, 0, 0, 0.7));
-    box-shadow: var(--box-shadow);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    background: var(--surface-bg);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+    transition: opacity 200ms ease;
 }
+
+#loadingDiv.loading-done {
+    opacity: 0;
+    pointer-events: none;
+}
+
 #loadingDiv h1 {
-    font-size: clamp(2.25rem, 1.5rem + 3vw, 3.75rem);
+    margin: 0;
+    color: inherit;
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.625rem);
     font-weight: 600;
+    line-height: 1.25;
     letter-spacing: -0.01em;
 }
-#loadingDiv pre,
-#loadingDiv p {
-    padding: 5px;
+
+#loadingDiv .loading-message {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.8125rem;
     line-height: 1.5;
-}
-#loadingDiv p {
-    max-width: 35ch;
-    margin-inline: auto;
     text-wrap: balance;
 }
 
@@ -479,6 +492,32 @@ body {
 /* Camera off: collapse the preview so the device controls use the full width. */
 .init-video-container.is-off {
     display: none;
+}
+
+/* Loading card and pre-join camera preview: calmer, smaller spinner */
+:is(#loadingDiv, .init-video-loader) .loading-spinner {
+    flex-shrink: 0;
+    width: 72px;
+    height: 72px;
+    margin: 0;
+}
+
+#loadingDiv .loading-spinner {
+    margin-bottom: var(--ds-space-3, 12px);
+}
+
+:is(#loadingDiv, .init-video-loader) .spinner-ring {
+    border-width: 3px;
+}
+
+:is(#loadingDiv, .init-video-loader) .spinner-ring::before {
+    content: none;
+}
+
+:is(#loadingDiv, .init-video-loader) .spinner-logo {
+    width: 32px;
+    height: 32px;
+    animation: none;
 }
 
 .init-video-loader {

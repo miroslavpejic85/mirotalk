@@ -111,13 +111,13 @@
 
         <!-- show this before to join -->
 
-        <div id="loadingDiv" class="center">
-            <div class="loading-spinner">
+        <div id="loadingDiv" class="center" role="status" aria-live="polite" aria-busy="true">
+            <div class="loading-spinner" aria-hidden="true">
                 <div class="spinner-ring"></div>
-                <img class="spinner-logo" src="../images/logo.svg" alt="logo" />
+                <img class="spinner-logo" src="../images/logo.svg" alt="" />
             </div>
             <h1>Loading</h1>
-            <p>Please allow the camera or microphone access to use this app.</p>
+            <p id="loadingMessage" class="loading-message" hidden>Please allow access to your camera and microphone</p>
         </div>
 
         <!-- Scan to Join -->
