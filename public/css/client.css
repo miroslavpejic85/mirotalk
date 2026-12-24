@@ -5445,12 +5445,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 
 #captionEveryoneStopBtn {
     display: none;
-    padding: 10px;
-    font-size: 0.9rem;
-    border: var(--border);
-    border-radius: 8px;
-    color: #fff;
-    background-color: transparent;
 }
 
 #captionEveryoneStopBtnDesktop {
@@ -8757,7 +8751,7 @@ hr {
     background: transparent;
     border: none;
     border-radius: 8px;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     font-weight: 500;
     line-height: 1.3;
     text-align: start;
@@ -8789,7 +8783,7 @@ hr {
     flex: 0 0 18px;
     width: 18px;
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     text-align: center;
 }
 
@@ -8846,7 +8840,7 @@ hr {
     border-radius: 8px;
     color: #fff;
     background: transparent;
-    font-size: 0.82rem;
+    font-size: 0.77rem;
     font-weight: 500;
     line-height: 1.2;
     text-align: center;
@@ -8870,6 +8864,10 @@ hr {
     user-select: none;
 }
 
+.app-dropdown-menu .output-volume-value {
+    font-size: 0.85rem;
+}
+
 .app-dropdown-menu :is(.device-menu-header, .participant-view-section) {
     display: flex;
     align-items: center;
@@ -8877,7 +8875,7 @@ hr {
     margin: 0;
     padding: 8px 10px 6px;
     color: rgba(255, 255, 255, 0.55);
-    font-size: 0.68rem;
+    font-size: 0.64rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     line-height: 1.2;
