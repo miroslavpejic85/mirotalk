@@ -995,6 +995,8 @@ let isBanEnabled = false;
 let isWaitingInLobby = false;
 let roomLobby = null;
 // rules set by the presenters (kept by the signaling server)
+let roomFollowMe = null;
+let followMeView = null; // What follow me pinned or focused in my view { type, mediaId }
 let roomModeration = null;
 let isModerationJoinApplied = false;
 let isCameraOffOnJoin = false;
@@ -1999,6 +2001,7 @@ async function initClientPeer() {
     signalingSocket.on('lobby', handleLobby);
     signalingSocket.on('moderation', handleModeration);
     signalingSocket.on('presenterRole', handlePresenterRole);
+    signalingSocket.on('followMe', (data) => roomFollowMe?.update(data));
     signalingSocket.on('roomTimeLimitReached', handleRoomTimeLimitReached);
     signalingSocket.on('roomTimeLimit', handleRoomTimeLimit);
     signalingSocket.on('roomAction', handleRoomAction);
@@ -2175,6 +2178,7 @@ function handleServerInfo(config) {
     applyModerationOnJoin();
 
     applyPresenterStatus();
+    roomFollowMe?.join(config.follow_me);
 
     if (notify && peers_count == 1) showShareCardWhenReady();
     checkShareScreen();
@@ -9170,8 +9174,10 @@ function handleVideoPinUnpin(elemId, pnId, camId, peerId, isScreen = false) {
                 if (!isApplyingParticipantViewMode) setParticipantViewMode('grid', true, false);
             }
             adaptAspectRatio();
+            roomFollowMe?.layoutChanged();
         });
         scheduleParticipantViewRestore();
+        roomFollowMe?.tileAdded();
     }
 }
 
@@ -9199,6 +9205,7 @@ function pinPanelInVideoLayout(panel, pinButtonId, restore) {
     pinnedVideoPlayerId = panel.id;
     pinnedVideoPinButtonId = pinButtonId;
     restorePinnedVideoToGrid = restore;
+    roomFollowMe?.layoutChanged();
     return home;
 }
 
@@ -9627,6 +9634,8 @@ function handleSpeakerFocus(peerId) {
     // Talking for a second and no switch in the last seconds: short sounds don't flip the speaker
     if (now - speakerFocus.since < 1000 || now - speakerFocus.lastSwitch < 3000) return;
     if (pinnedVideoPlayerId === peerId + '___video') return;
+    // The presenter chose what I see
+    if (followMeView && pinnedVideoPlayerId === followMeView.mediaId) return;
     // A pinned screen share, whiteboard or editor stays the shared focus
     if (['whiteboard', 'editorRoom'].includes(pinnedVideoPlayerId) || String(pinnedVideoPlayerId).endsWith('___screen'))
         return;
@@ -9642,6 +9651,116 @@ function handleSpeakerFocus(peerId) {
         toggleVideoPin(participantViewMode.value);
     } finally {
         isApplyingParticipantViewMode = false;
+        isPinSoundMuted = wasPinSoundMuted;
+    }
+}
+
+// ####################################################
+// FOLLOW ME (see followMe.js)
+// The participants see the video or the screen the leading presenter pinned or focused
+// ####################################################
+
+function setupRoomFollowMe() {
+    roomFollowMe = new RoomFollowMe({
+        input: getId('switchFollowMe'),
+        send: (action, target) => {
+            if (action !== 'target') playSound('switch');
+            sendToServer('followMe', {
+                room_id: roomId,
+                peer_name: myPeerName,
+                peer_uuid: myPeerUUID,
+                action,
+                target,
+            });
+        },
+        getMyPeerId: () => myPeerId,
+        isPresenter: () => isPresenter,
+        getTarget: getFollowMeTarget,
+        applyTarget: applyFollowMeTarget,
+        notify: (text) => {
+            userLog('toast', `${icons.user} ${text}`, 'top', 5000);
+            screenReaderAccessibility.announceMessage(text);
+        },
+    });
+}
+
+/**
+ * What I pinned or focused. Only cameras and screens: whiteboard, editor and shared media open for everyone already
+ * @returns {object|null} { type, kind, peer_id }
+ */
+function getFollowMeTarget() {
+    const isFocus = isHideALLVideosActive && !!focusedVideo;
+    const mediaId = isFocus ? focusedVideo.media.id : isVideoPinned ? pinnedVideoPlayerId : null;
+    const type = isFocus ? 'focus' : 'pin';
+    if (mediaId === 'myVideo') return { type, kind: 'video', peer_id: myPeerId };
+    if (mediaId === 'myScreen') return { type, kind: 'screen', peer_id: myPeerId };
+    const [, peer_id, kind] = String(mediaId).match(/^(.+)___(video|screen)$/) || [];
+    return peer_id ? { type, kind, peer_id } : null;
+}
+
+/**
+ * @param {object} target { kind, peer_id }
+ * @returns {object|null} elements of the camera or screen tile, null when it is not in the room yet (or I hid myself)
+ */
+function getFollowMeTile({ kind, peer_id }) {
+    const isScreen = kind === 'screen';
+    const isMe = peer_id === myPeerId;
+    if (isMe && !isScreen && isHideMeActive) return null;
+    const media = getId(isMe ? (isScreen ? 'myScreen' : 'myVideo') : `${peer_id}___${kind}`);
+    const prefix = isMe ? (isScreen ? 'myScreen' : 'myVideo') : `${peer_id}_${isScreen ? 'screen_' : ''}`;
+    const pinBtn = getId(prefix + (isMe ? 'PinBtn' : 'pinUnpin'));
+    const focusBtn = getId(prefix + (isMe ? 'FocusMode' : 'focusMode'));
+    const wrap = media?.closest('.Camera, .Screen, #videoPinMediaContainer > div');
+    return media && wrap && pinBtn ? { media, wrap, pinBtn, focusBtn } : null;
+}
+
+/**
+ * Pin or focus what the leading presenter shows, or undo it. What I pinned or focused myself is left as it is
+ * @param {object|null} target
+ * @returns {boolean} false when the tile is not in the room yet
+ */
+function applyFollowMeTarget(target) {
+    const tile = target ? getFollowMeTile(target) : null;
+    // Focus mode is not available while my own video is hidden: pin instead
+    const isFocus = target?.type === 'focus' && !!tile?.focusBtn && !isHideMeActive;
+    const mediaId = tile?.media.id;
+
+    runFollowMeChange(() => {
+        const isPinnedByFollowMe = followMeView?.type === 'pin' && pinnedVideoPlayerId === followMeView.mediaId;
+        const isFocusedByFollowMe = followMeView?.type === 'focus' && focusedVideo?.media.id === followMeView.mediaId;
+        const isShown = isFocus ? focusedVideo?.media.id === mediaId : isVideoPinned && pinnedVideoPlayerId === mediaId;
+
+        if (!tile || !isShown) {
+            if (isFocusedByFollowMe) clearVideoFocusMode(!tile);
+            // From a pin to another one it is enough to switch
+            if (isPinnedByFollowMe && (!tile || isFocus)) getId(pinnedVideoPinButtonId)?.click();
+            if (!tile && (isPinnedByFollowMe || isFocusedByFollowMe)) scheduleParticipantViewRestore();
+            followMeView = null;
+        }
+        if (!tile || isShown) return;
+
+        if (isFocus) {
+            clearVideoFocusMode(false);
+            toggleVideoFocusMode(tile.wrap, tile.media, tile.focusBtn);
+        } else {
+            tile.pinBtn.click();
+            if (participantViewMode.value.startsWith('speaker-')) toggleVideoPin(participantViewMode.value);
+        }
+        followMeView = { type: isFocus ? 'focus' : 'pin', mediaId };
+    });
+    return !target || !!tile;
+}
+
+// Pin/unpin for follow me: no click sound and my chosen participant view is not changed
+function runFollowMeChange(change) {
+    const wasPinSoundMuted = isPinSoundMuted;
+    const wasApplyingView = isApplyingParticipantViewMode;
+    isPinSoundMuted = true;
+    isApplyingParticipantViewMode = true;
+    try {
+        change();
+    } finally {
+        isApplyingParticipantViewMode = wasApplyingView;
         isPinSoundMuted = wasPinSoundMuted;
     }
 }
@@ -9716,6 +9835,7 @@ function toggleVideoFocusMode(videoWrap, videoMedia, focusBtn) {
     // Resize after the hidden tiles are shown again, so the screen stage layout sees them
     resizeVideoMedia();
     if (!focus) restorePinnedViewAfterFocus();
+    roomFollowMe?.layoutChanged();
 }
 
 /**
@@ -9735,6 +9855,7 @@ function clearVideoFocusMode(restoreView = true) {
     for (const child of videoMediaContainer.children) child.style.display = 'block';
     resizeVideoMedia();
     restorePinnedViewAfterFocus();
+    roomFollowMe?.layoutChanged();
 }
 
 // Pin/unpin for focus mode: no click sound and no saved 'grid' view
@@ -9982,6 +10103,7 @@ function removeVideoPinMediaContainer(peer_id, force_remove = false) {
             videoMediaContainerPin();
         }
         resizeVideoMedia();
+        roomFollowMe?.layoutChanged();
     }
 }
 
@@ -13761,6 +13883,7 @@ function setupMySettings() {
     });
     setupRoomLobby();
     setupRoomModeration();
+    setupRoomFollowMe();
 }
 
 /**
@@ -22186,6 +22309,7 @@ function handlePresenterRole(data) {
         wbIsLock = whiteboard_locked;
         applyPresenterStatus();
         if (wbIsLock || wasWhiteboardLocked) wbDrawing(isPresenter || !wbIsLock);
+        roomFollowMe?.sync(); // presenters don't follow
     } else {
         updatePeerPresenterActions(peer_id);
     }

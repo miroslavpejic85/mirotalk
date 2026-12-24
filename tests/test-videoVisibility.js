@@ -192,6 +192,7 @@ describe('P2P dominant speaker focus', () => {
             var conferenceProfile = { dominantSpeakerFocus: true };
             var participantViewMode = { value: 'speaker-top' };
             var pinnedVideoPlayerId = 'alice___video';
+            var followMeView = null;
             var isPinSoundMuted = false;
             var isApplyingParticipantViewMode = false;
             var clicks = [];
@@ -222,6 +223,13 @@ describe('P2P dominant speaker focus', () => {
         clock.now += 1200;
         window.handleSpeakerFocus('bob');
         assert.equal(window.eval('clicks.length'), 0, 'a pinned screen share stays the focus');
+
+        window.eval("pinnedVideoPlayerId = 'alice___video'; followMeView = { type: 'pin', mediaId: 'alice___video' };");
+        clock.now += 5000;
+        window.handleSpeakerFocus('bob');
+        clock.now += 1200;
+        window.handleSpeakerFocus('bob');
+        assert.equal(window.eval('clicks.length'), 0, 'what the presenter shows with follow me stays too');
     });
 });
 

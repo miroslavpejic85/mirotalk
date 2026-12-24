@@ -291,6 +291,7 @@ describe('Participant view on mobile (P2P)', () => {
             window.eval(`
                 var isMobileDevice = false;
                 var isHideMeActive = false;
+                var roomFollowMe = null;
                 var isHideALLVideosActive = false;
                 var isScreenStreaming = false;
                 var isChatPinned = false;

@@ -75,6 +75,7 @@ const RoomQuizzes = require('./roomQuizzes');
 const RoomBreakouts = require('./roomBreakouts');
 const RoomLobby = require('./roomLobby');
 const RoomModeration = require('./roomModeration');
+const RoomFollowMe = require('./roomFollowMe');
 const RoomBans = require('./roomBans');
 const HtmlInjector = require('./htmlInjector');
 const { buildRobotsTxt, buildSitemapXml } = require('./seo');
@@ -2216,6 +2217,7 @@ io.sockets.on('connect', async (socket) => {
             join_locked: peers[channel]['joinLock'] === true,
             lobby: RoomLobby.isEnabled(channel),
             moderation: RoomModeration.get(channel),
+            follow_me: RoomFollowMe.get(channel),
             ban: banEnabled,
             survey: {
                 active: surveyEnabled,
@@ -2389,6 +2391,48 @@ io.sockets.on('connect', async (socket) => {
 
         // Sender included
         await sendToRoom(room_id, null, 'moderation', { rules: RoomModeration.get(room_id), rule, status });
+    });
+
+    /**
+     * A presenter leads the view of the participants
+     * @param {Object} cfg
+     * @param {string} cfg.room_id
+     * @param {string} cfg.action - 'start' (replaces the current leader), 'target' or 'stop' (leader only).
+     * @param {Object} [cfg.target] - What the leader pinned or focused { type, kind, peer_id }, or null.
+     * @param {string} cfg.peer_name - Used with peer_uuid for the presenter check.
+     * @param {string} cfg.peer_uuid - Used with peer_name for the presenter check.
+     */
+    socket.on('followMe', async (cfg) => {
+        const config = checkXSS(cfg);
+        if (!Validate.isValidData(config)) return;
+
+        const { room_id, peer_name, peer_uuid, action } = config;
+        if (!isPeerInRoom(room_id, socket.id)) return;
+
+        const target = RoomFollowMe.parseTarget(config.target, (peer_id) => isPeerInRoom(room_id, peer_id));
+        let changed = false;
+        if (isPeerPresenter(room_id, socket.id, peer_name, peer_uuid)) {
+            switch (action) {
+                case 'start':
+                    RoomFollowMe.start(room_id, socket.id, peers[room_id][socket.id].peer_name, target);
+                    changed = true;
+                    break;
+                case 'target':
+                    changed = RoomFollowMe.setTarget(room_id, socket.id, target);
+                    break;
+                case 'stop':
+                    changed = RoomFollowMe.stop(room_id, socket.id);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        // Not applied: the sender goes back to the current state
+        if (!changed) return socket.emit('followMe', RoomFollowMe.get(room_id));
+
+        log.debug('[' + socket.id + '] Follow me', { room_id, action, target });
+        await sendToRoom(room_id, null, 'followMe', RoomFollowMe.get(room_id));
     });
 
     /**
@@ -4303,6 +4347,7 @@ io.sockets.on('connect', async (socket) => {
         settleBreakoutHelp(channel);
         notifyBreakoutManagers(channel);
         scheduleBreakoutIdleCheck(channel);
+        stopFollowMe(channel, socket.id);
         schedulePresenterHandover(channel);
 
         if (!OIDC.enabled && hostCfg.protected) {
@@ -4493,10 +4538,23 @@ function setPresenterRole(room_id, peer_id, grant, by = '') {
     }
     if (breakoutRoomsEnabled && !grant) peerSocket.emit('breakout', buildBreakoutState(room_id, false));
     notifyBreakoutManagers(room_id);
+    if (!grant) stopFollowMe(room_id, peer_id);
     if (grant && RoomLobby.count(room_id) > 0) {
         peerSocket.emit('lobby', { action: 'list', peers: RoomLobby.list(room_id) });
     }
     return true;
+}
+
+/**
+ * The peer left the room or is no longer presenter: the participants stop following it
+ * @param {string} room_id
+ * @param {string} peer_id
+ */
+function stopFollowMe(room_id, peer_id) {
+    if (!RoomFollowMe.stop(room_id, peer_id)) return;
+    for (const roomSocket of Object.values(channels[room_id] || {})) {
+        roomSocket.emit('followMe', RoomFollowMe.get(room_id));
+    }
 }
 
 /**
