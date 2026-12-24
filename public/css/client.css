@@ -8874,8 +8874,8 @@ hr {
     gap: 7px;
     margin: 0;
     padding: 8px 10px 6px;
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 0.64rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.69rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     line-height: 1.2;
@@ -8897,6 +8897,7 @@ hr {
     #bottomButtons .app-dropdown-menu button:not(.camera-bg-card, .menu-segment),
     .navbar-dropdown-item {
         min-height: var(--ds-touch-min, 44px);
+        font-size: 0.875rem;
     }
 
     #bottomButtons .app-dropdown-menu .menu-segment {
