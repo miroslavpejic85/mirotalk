@@ -6780,6 +6780,31 @@ input:checked + .slider:before {
     backdrop-filter: blur(12px);
 }
 
+/* Heights end half way through a row (52px avatar + 8px gap), so the cut avatars hint at more below:
+   mobile browsers hide idle scrollbars */
+.avatar-picker-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    max-height: 210px;
+    margin: 0 12px 4px;
+    padding: 4px 2px;
+    overflow-y: scroll;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #4678f9 transparent;
+}
+
+@media (max-height: 640px) {
+    .avatar-picker-grid {
+        max-height: 150px;
+    }
+}
+
 .swal2-popup.swal2-toast {
     grid-template-columns: auto minmax(0, 1fr) var(--ds-touch-min, 44px);
     border-radius: 12px !important;

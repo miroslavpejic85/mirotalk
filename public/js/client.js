@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.10
+ * @version 2.6.11
  *
  */
 
@@ -20564,8 +20564,7 @@ async function updateMyPeerAvatarByUrl() {
             localLabel.style.cssText = 'color:#aaa;font-size:12px;margin:10px 0 6px;text-align:center;';
 
             const localGrid = document.createElement('div');
-            localGrid.style.cssText =
-                'display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-height:120px;overflow-y:scroll;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 2px;margin-bottom:4px;';
+            localGrid.className = 'avatar-picker-grid';
             localGrid.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
 
             for (let i = 1; i <= 25; i++) {
