@@ -427,6 +427,7 @@ const tabRecordingBtn = getId('tabRecordingBtn');
 const recordingTypeSelect = getId('recordingTypeSelect');
 const recordingScreenOption = getId('recordingScreenOption');
 const tabProfileBtn = getId('tabProfileBtn');
+const tabSoundsBtn = getId('tabSoundsBtn');
 const tabShortcutsBtn = getId('tabShortcutsBtn');
 const tabConnectivityBtn = getId('tabConnectivityBtn');
 const tabNetworkBtn = getId('tabNetworkBtn');
@@ -448,6 +449,9 @@ const myPeerNameSetBtn = getId('myPeerNameSetBtn');
 const myProfileAvatarUploadBtn = getId('myProfileAvatarUploadBtn');
 const myProfileAvatarResetBtn = getId('myProfileAvatarResetBtn');
 const switchSounds = getId('switchSounds');
+const soundEventSwitches = document.querySelectorAll('#tabSounds [data-sound-event]');
+const soundEventsLockedHint = getId('soundEventsLockedHint');
+const soundEventsResetBtn = getId('soundEventsResetBtn');
 const switchShare = getId('switchShare');
 const switchKeepButtonsVisible = getId('switchKeepButtonsVisible');
 const keepButtonsVisibleBtn = getId('keepButtonsVisibleBtn');
@@ -12244,7 +12248,7 @@ function setPollTab(tab) {
  */
 function showPollPanel(tab) {
     // togglePoll plays the open sound
-    pollIsOpen ? playSound('newMessage') : togglePoll({ isAutomatic: true });
+    pollIsOpen ? playSound('newMessage', { event: 'notice' }) : togglePoll({ isAutomatic: true });
     setPollTab(tab);
 }
 
@@ -12282,7 +12286,7 @@ function handleQuizEvent(quiz, event, isMine) {
             showPollPanel('quiz');
             break;
         case 'reveal':
-            playSound('newMessage');
+            playSound('newMessage', { event: 'notice' });
             break;
         default:
             break;
@@ -12331,7 +12335,7 @@ function handlePollCreated(poll, isMine) {
     if (isMine) return;
     // togglePoll plays the open sound; an open panel keeps its tab (e.g. a running quiz)
     if (pollIsOpen) {
-        playSound('newMessage');
+        playSound('newMessage', { event: 'notice' });
     } else {
         togglePoll({ isAutomatic: true });
         setPollTab('polls');
@@ -12356,7 +12360,7 @@ function handlePollCreated(poll, isMine) {
 function togglePoll({ isAutomatic = false, silent = false } = {}) {
     pollIsOpen = !pollIsOpen;
     if (pollIsOpen) {
-        if (!silent) playSound('newMessage');
+        if (!silent) playSound('newMessage', { event: isAutomatic ? 'notice' : 'interface' });
         if (isMobileDevice && settingsExtraMenu) {
             settingsExtraMenu.classList.remove('show');
             settingsExtraMenu.classList.add('hidden');
@@ -12563,7 +12567,7 @@ async function handleBreakoutMove(data) {
     const url = getBreakoutRoomURL(room_id);
 
     if (reason !== 'self') {
-        playSound('newMessage');
+        playSound('newMessage', { event: 'notice' });
         let text = translateDialogText('The breakout rooms have been closed.');
         if (!is_main) {
             text = translateDialogText('You are moving to {room}').replace('{room}', room_name);
@@ -13126,7 +13130,16 @@ function setMySettingsBtn() {
             undefined,
             notifyBySound
         );
+        refreshSoundEventSwitches();
         playSound('switch');
+    });
+    soundEventSwitches.forEach((input) => {
+        input.addEventListener('change', () => {
+            setSoundEventChoices({ ...lsSettings.sound_events, [input.dataset.soundEvent]: input.checked });
+        });
+    });
+    soundEventsResetBtn.addEventListener('click', () => {
+        setSoundEventChoices({});
     });
     switchShare.addEventListener('change', (e) => {
         notify = e.currentTarget.checked;
@@ -13595,6 +13608,9 @@ function setupMySettings() {
     tabProfileBtn.addEventListener('click', (e) => {
         openTab(e, 'tabProfile');
     });
+    tabSoundsBtn.addEventListener('click', (e) => {
+        openTab(e, 'tabSounds');
+    });
     tabShortcutsBtn.addEventListener('click', (e) => {
         openTab(e, 'tabShortcuts');
     });
@@ -14057,6 +14073,37 @@ function setKeyboardShortcuts(enabled) {
 }
 
 /**
+ * @returns {object} state used by SoundEvents
+ */
+function getSoundEventsState() {
+    return { config: buttons.sounds, choices: lsSettings.sound_events };
+}
+
+/**
+ * Save the events explicitly turned on or off by the user, the others follow the server defaults
+ * @param {object} choices event -> boolean
+ */
+function setSoundEventChoices(choices) {
+    lsSettings.sound_events = choices;
+    lS.setSettings(lsSettings);
+    refreshSoundEventSwitches();
+}
+
+/**
+ * Settings > Sounds: show what plays now
+ */
+function refreshSoundEventSwitches() {
+    const state = getSoundEventsState();
+    const isLocked = state.config?.locked === true;
+    soundEventSwitches.forEach((input) => {
+        input.checked = SoundEvents.isEnabled(input.dataset.soundEvent, state);
+        input.disabled = isLocked || !notifyBySound;
+    });
+    soundEventsLockedHint.classList.toggle('hidden', !isLocked);
+    soundEventsResetBtn.classList.toggle('hidden', isLocked || !Object.keys(state.choices || {}).length);
+}
+
+/**
  * Load settings from local storage
  */
 function loadSettingsFromLocalStorage() {
@@ -14099,6 +14146,7 @@ function loadSettingsFromLocalStorage() {
     isSpeakingHighlight = lsSettings.speaking_highlight !== false;
     isShortcutsEnabled = lsSettings.keyboard_shortcuts;
     switchSounds.checked = notifyBySound;
+    refreshSoundEventSwitches();
     switchShare.checked = notify;
     switchKeepButtonsVisible.checked = isKeepButtonsVisible;
     switchKeepVideoButtonsVisible.checked = lsSettings.keep_video_buttons_visible === true;
@@ -18054,7 +18102,7 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
 
     // chat message for me also
     if (!isChatRoomVisible && !isChatKeptClosed()) {
-        showChatRoomDraggable();
+        showChatRoomDraggable(true); // the message plays its own sound
         chatRoomBtn.className = className.chatOff;
     }
     // show message from
@@ -18077,7 +18125,9 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
 
     setPeerChatAvatarImgName('left', msgFrom, msgFromAvatar);
     appendMessage(msgFrom, leftChatAvatar, 'left', msg, msgPrivate, msgId, msgFrom, peer_id || msgFromId);
-    speechInMessages ? speechMessage(true, msgFrom, msg) : playSound('chatMessage');
+    speechInMessages
+        ? speechMessage(true, msgFrom, msg)
+        : playSound('chatMessage', { event: msgPrivate ? 'chatPrivate' : 'chatPublic' });
 
     // Screen reader announcement for incoming chat message
     if (!speechInMessages) {
@@ -20080,7 +20130,9 @@ async function getChatGPTmessage(msg) {
                 ensureChatGPTConversationEntry();
                 setPeerChatAvatarImgName('left', CHAT_GPT_NAME);
                 appendMessage(CHAT_GPT_NAME, images.chatgpt, 'left', message, true, null, myPeerName);
-                speechInMessages ? speechMessage(true, CHAT_GPT_NAME, message) : playSound('message');
+                speechInMessages
+                    ? speechMessage(true, CHAT_GPT_NAME, message)
+                    : playSound('chatMessage', { event: 'chatPrivate' });
             }.bind(this)
         )
         .catch((err) => {
@@ -20861,7 +20913,7 @@ function setPeerAudioStatus(peer_id, status) {
     if (peerAudioStatus) {
         setMediaButtonsClass([{ element: peerAudioStatus, status, mediaType: 'audio' }]);
         setTippy(peerAudioStatus, status ? 'Participant audio is on' : 'Participant audio is off', 'bottom');
-        status ? playSound('on') : playSound('off');
+        playSound(status ? 'on' : 'off', { event: 'participants' });
     }
     if (peerAudioVolume) {
         elemDisplay(peerAudioVolume, status);
@@ -21154,7 +21206,7 @@ function setPeerVideoStatus(peer_id, status) {
         if (peerVideoStatus) {
             setMediaButtonsClass([{ element: peerVideoStatus, status: true, mediaType: 'video' }]);
             setTippy(peerVideoStatus, 'Participant video is on', 'bottom');
-            playSound('on');
+            playSound('on', { event: 'participants' });
         }
     } else {
         displayElements([
@@ -21166,7 +21218,7 @@ function setPeerVideoStatus(peer_id, status) {
         if (peerVideoStatus) {
             setMediaButtonsClass([{ element: peerVideoStatus, status: false, mediaType: 'video' }]);
             setTippy(peerVideoStatus, 'Participant video is off', 'bottom');
-            playSound('off');
+            playSound('off', { event: 'participants' });
         }
     }
 }
@@ -21512,50 +21564,49 @@ function handleRoomGif(message, duration = 5000) {
  * @param {object} message
  */
 function handleEmojiSound(message) {
-    const path = '../sounds/emoji/';
-    const force = true; // play even if sound effects are off
+    const options = { event: 'reactions', path: '../sounds/emoji/' };
     switch (message.shortcodes) {
         case ':+1:':
         case ':ok_hand:':
-            playSound('ok', force, path);
+            playSound('ok', options);
             break;
         case ':-1:':
-            playSound('boo', force, path);
+            playSound('boo', options);
             break;
         case ':clap:':
-            playSound('applause', force, path);
+            playSound('applause', options);
             break;
         case ':smiley:':
         case ':grinning:':
-            playSound('smile', force, path);
+            playSound('smile', options);
             break;
         case ':joy:':
-            playSound('laughs', force, path);
+            playSound('laughs', options);
             break;
         case ':tada:':
-            playSound('congrats', force, path);
+            playSound('congrats', options);
             break;
         case ':open_mouth:':
-            playSound('woah', force, path);
+            playSound('woah', options);
             break;
         case ':trumpet:':
-            playSound('trombone', force, path);
+            playSound('trombone', options);
             break;
         case ':kissing_heart:':
-            playSound('kiss', force, path);
+            playSound('kiss', options);
             break;
         case ':heart:':
         case ':hearts:':
-            playSound('heart', force, path);
+            playSound('heart', options);
             break;
         case ':rocket:':
-            playSound('rocket', force, path);
+            playSound('rocket', options);
             break;
         case ':sparkles:':
         case ':star:':
         case ':star2:':
         case ':dizzy:':
-            playSound('tinkerbell', force, path);
+            playSound('tinkerbell', options);
             break;
         // ...
         default:
@@ -21680,7 +21731,7 @@ function setMyAudioOff(peer_name) {
     audioBtn.className = className.audioOff;
     setMyAudioStatus(myAudioStatus);
     userLog('toast', `${icons.user} ${peer_name} \n has disabled your audio`, 'top', 6000);
-    playSound('off');
+    playSound('off', { event: 'notice' });
 }
 
 /**
@@ -21694,7 +21745,7 @@ function setMyAudioOn(peer_name) {
     audioBtn.className = className.audioOn;
     setMyAudioStatus(myAudioStatus);
     userLog('toast', `${icons.user} ${peer_name} \n has enabled your audio`, 'top', 6000);
-    playSound('on');
+    playSound('on', { event: 'notice' });
 }
 
 /**
@@ -21714,7 +21765,7 @@ function setMyVideoOff(peer_name) {
     videoBtn.className = className.videoOff;
     setMyVideoStatus(myVideoStatus);
     userLog('toast', `${icons.user} ${peer_name} \n has disabled your video`, 'top', 6000);
-    playSound('off');
+    playSound('off', { event: 'notice' });
 }
 
 /**
@@ -21725,7 +21776,7 @@ function setMyScreenOff(peer_name) {
     if (isScreenStreaming) {
         toggleScreenSharing();
         userLog('toast', `${icons.user} ${peer_name} \n has stopped your screen sharing`, 'top', 6000);
-        playSound('off');
+        playSound('off', { event: 'notice' });
     }
 }
 
@@ -22169,7 +22220,7 @@ function setupRoomLobby() {
             return isValidEmail(name) ? genGravatar(name) : genAvatarSvg(name, 32);
         },
         onNewPeers: (peers) => {
-            playSound('notify');
+            playSound('notify', { event: 'lobby' });
             const message =
                 peers.length === 1
                     ? roomLobby.t('{name} is waiting in the lobby').replace('{name}', peers[0].peer_name || 'Guest')
@@ -22284,7 +22335,7 @@ function updatePeerPresenterActions(peer_id) {
 function setupRemoteControl() {
     remoteControl = new RemoteControl({
         fire: (options) => {
-            playSound('newMessage');
+            playSound('newMessage', { event: 'notice' });
             return Swal.fire({
                 background: swBg,
                 position: 'center',
@@ -22437,7 +22488,7 @@ async function applyModerationOnJoin() {
  */
 function showLobbyWaiting() {
     isWaitingInLobby = true;
-    playSound('notify');
+    playSound('notify', { event: 'lobby' });
     Swal.fire({
         allowOutsideClick: false,
         allowEscapeKey: false,
@@ -25425,7 +25476,7 @@ function handleFileInfo(config) {
  * https://developer.mozilla.org/en-US/docs/Web/API/Blob
  */
 function endDownload() {
-    playSound('download');
+    playSound('download', { event: 'fileReceived' });
 
     // save received file into Blob
     const blob = new Blob(incomingFileData);
@@ -27306,13 +27357,16 @@ function msgPopup(icon, message, position = 'top-end', timer) {
 }
 
 /**
+ * Play a meeting sound, if the user wants to hear it
  * https://notificationsounds.com/notification-sounds
- * @param {string} name audio to play
- * @param {boolean} force audio
- * @param {string} path of sound files
+ * @param {string} name sound file name
+ * @param {object} options
+ * @param {string} options.event SoundEvents event, when the file is not used for its usual one
+ * @param {boolean} options.force play it whatever the sound settings are
+ * @param {string} options.path sound path
  */
-async function playSound(name, force = false, path = '../sounds/') {
-    if (!notifyBySound && !force) return;
+async function playSound(name, { event, force = false, path = '../sounds/' } = {}) {
+    if (!force && (!notifyBySound || !SoundEvents.shouldPlay(name, event, getSoundEventsState()))) return;
     const sound = path + name + '.mp3';
     if (playSoundBuffer(sound)) return;
     const audioToPlay = new Audio(sound);
@@ -27454,7 +27508,7 @@ async function playSpeaker(deviceId = null, name, path = '../sounds/') {
             console.error('Cannot play test sound:', err);
         }
     } else {
-        playSound(name, true);
+        playSound(name, { force: true });
     }
 }
 

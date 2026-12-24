@@ -5457,6 +5457,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 #shareMediaFileBtn,
 #myProfileAvatarUploadBtn,
 #myProfileAvatarResetBtn,
+#soundEventsResetBtn,
 #roomSendEmailBtn,
 #lockRoomBtn,
 #unlockRoomBtn,
@@ -5494,6 +5495,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 #shareMediaFileBtn:hover,
 #myProfileAvatarUploadBtn:hover,
 #myProfileAvatarResetBtn:hover,
+#soundEventsResetBtn:hover,
 #roomSendEmailBtn:hover,
 #lockRoomBtn:hover,
 #unlockRoomBtn:hover,
@@ -5843,6 +5845,25 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 }
 
 /* Room tab: tables and buttons sit directly inside the cards */
+#mySettings .sound-events-hint {
+    display: block;
+    margin: 6px 0;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.64);
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+#mySettings .sound-events-hint.hidden,
+#soundEventsResetBtn.hidden {
+    display: none;
+}
+
+#tabSounds .toggle:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .settings-subsection > table {
     margin: 0;
 }

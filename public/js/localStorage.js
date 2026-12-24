@@ -30,6 +30,7 @@ class LocalStorage {
             pitch_bar: true, // volume indicator: shows the speaker whether they are loud enough
             speaking_highlight: true, // border around the active speaker's tile
             sounds: true,
+            sound_events: {}, // events explicitly turned on or off by the user, the others follow the server defaults
             keep_buttons_visible: true, // Keep buttons always visible
             keep_video_buttons_visible: false, // Keep the video header buttons always visible (default: only on tile hover)
             keyboard_shortcuts: false,

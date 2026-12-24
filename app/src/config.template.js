@@ -908,5 +908,19 @@ module.exports = {
         whiteboard: {
             whiteboardLockBtn: getEnvBoolean(process.env.SHOW_WB_LOCK),
         },
+        // Meeting sounds, on or off for each event. Priority: locked -> user's choice -> these defaults
+        sounds: {
+            chatPublic: getEnvBoolean(process.env.SOUND_CHAT_PUBLIC, true), // Public chat messages
+            chatPrivate: getEnvBoolean(process.env.SOUND_CHAT_PRIVATE, true), // Private messages and ChatGPT replies
+            fileReceived: getEnvBoolean(process.env.SOUND_FILE_RECEIVED, true), // Files received
+            participants: getEnvBoolean(process.env.SOUND_PARTICIPANTS, true), // People joining or leaving, turning their microphone or camera on or off
+            raiseHand: getEnvBoolean(process.env.SOUND_RAISE_HAND, true), // Raised hands
+            reactions: getEnvBoolean(process.env.SOUND_REACTIONS, true), // Emoji reactions
+            lobby: getEnvBoolean(process.env.SOUND_LOBBY, true), // Lobby requests
+            recording: getEnvBoolean(process.env.SOUND_RECORDING, true), // Recording start and stop
+            interface: getEnvBoolean(process.env.SOUND_INTERFACE, true), // Clicks, panels, downloads and own devices
+            chatInterval: Math.max(Number(process.env.SOUND_CHAT_INTERVAL || 5) || 0, 0), // Seconds between two chat sounds, 0 = no limit
+            locked: getEnvBoolean(process.env.SOUND_LOCKED), // Users can't change the events, only turn all sounds off
+        },
     },
 };

@@ -1233,6 +1233,9 @@
                     <button id="tabProfileBtn" class="fa-solid fa-user tablinks">
                         <p class="tabButtonText">Profile</p>
                     </button>
+                    <button id="tabSoundsBtn" class="fas fa-music tablinks">
+                        <p class="tabButtonText">Sounds</p>
+                    </button>
                     <button id="tabShortcutsBtn" class="fas fa-keyboard tablinks">
                         <p class="tabButtonText">Shortcuts</p>
                     </button>
@@ -1347,18 +1350,6 @@
                                     <td>
                                         <input id="switchSpeakingHighlight" class="toggle" type="checkbox" checked />
                                     </td>
-                                </tr>
-                                <tr>
-                                    <td class="w-80">
-                                        <div class="title">
-                                            <i class="fas fa-music"></i>
-                                            <span class="settings-option-copy">
-                                                <strong>Meeting sounds</strong>
-                                                <small>Play audio alerts for room events</small>
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td><input id="switchSounds" class="toggle" type="checkbox" checked /></td>
                                 </tr>
                                 <tr id="shareOnJoinButton">
                                     <td class="w-80">
@@ -2035,6 +2026,231 @@
                         </div>
                     </div>
 
+                    <div id="tabSounds" class="tabcontent">
+                        <div class="settings-section-intro">
+                            <h3>Meeting sounds</h3>
+                            <p>Choose which events play a sound for you.</p>
+                        </div>
+                        <div class="settings-subsection">
+                            <table class="mySettingsTable">
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-music"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Meeting sounds</strong>
+                                                <small>Play audio alerts for room events</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td><input id="switchSounds" class="toggle" type="checkbox" checked /></td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="settings-subsection">
+                            <h4 class="settings-subsection-title"><i class="fas fa-bell"></i> Events</h4>
+                            <p id="soundEventsLockedHint" class="sound-events-hint hidden">
+                                These sounds are managed by the administrator.
+                            </p>
+                            <table class="mySettingsTable">
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-comments"></i
+                                            ><span class="settings-option-copy"
+                                                ><strong>Public chat</strong
+                                                ><small>Messages sent to everyone</small></span
+                                            >
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            id="switchSoundChatPublic"
+                                            data-sound-event="chatPublic"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Public chat"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-envelope"></i
+                                            ><span class="settings-option-copy"
+                                                ><strong>Private messages</strong
+                                                ><small>Messages sent only to you</small></span
+                                            >
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            id="switchSoundChatPrivate"
+                                            data-sound-event="chatPrivate"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Private messages"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-file-arrow-down"></i
+                                            ><span class="settings-option-copy"
+                                                ><strong>Files received</strong
+                                                ><small>Someone shared a file with you</small></span
+                                            >
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            id="switchSoundFileReceived"
+                                            data-sound-event="fileReceived"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Files received"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-users"></i
+                                            ><span class="settings-option-copy"
+                                                ><strong>People joining or leaving</strong
+                                                ><small
+                                                    >Also when they turn their microphone or camera on or off</small
+                                                ></span
+                                            >
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            id="switchSoundParticipants"
+                                            data-sound-event="participants"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="People joining or leaving"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-hand"></i
+                                            ><span class="settings-option-copy"
+                                                ><strong>Raised hands</strong
+                                                ><small>Someone would like to speak</small></span
+                                            >
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            id="switchSoundRaiseHand"
+                                            data-sound-event="raiseHand"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Raised hands"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-face-smile"></i
+                                            ><span class="settings-option-copy"
+                                                ><strong>Room Reactions</strong
+                                                ><small>Emojis sent by anyone in the room</small></span
+                                            >
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            id="switchSoundReactions"
+                                            data-sound-event="reactions"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Room Reactions"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-shield-halved"></i
+                                            ><span class="settings-option-copy"
+                                                ><strong>Lobby</strong
+                                                ><small>Someone is waiting to be admitted</small></span
+                                            >
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            id="switchSoundLobby"
+                                            data-sound-event="lobby"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Lobby"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-record-vinyl"></i
+                                            ><span class="settings-option-copy"
+                                                ><strong>Recording</strong
+                                                ><small>A recording starts or stops</small></span
+                                            >
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            id="switchSoundRecording"
+                                            data-sound-event="recording"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Recording"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-hand-pointer"></i
+                                            ><span class="settings-option-copy"
+                                                ><strong>Interface sounds</strong
+                                                ><small>Clicks, panels, downloads and your own devices</small></span
+                                            >
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            id="switchSoundInterface"
+                                            data-sound-event="interface"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Interface sounds"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                            </table>
+                            <p class="sound-events-hint">Important alerts always play while meeting sounds are on.</p>
+                            <button id="soundEventsResetBtn" class="hidden">
+                                <i class="fas fa-rotate-left"></i> Reset to default
+                            </button>
+                        </div>
+                    </div>
                     <div id="tabShortcuts" class="tabcontent">
                         <div class="settings-section-intro">
                             <h3>Keyboard shortcuts</h3>
@@ -3888,6 +4104,7 @@ Note</textarea>
         <script defer src="../js/geoLocation.js"></script>
         <script defer src="../js/detectSpeaking.js"></script>
         <script defer src="../js/buttons.js"></script>
+        <script defer src="../js/soundEvents.js"></script>
         <script defer src="../js/videoDrawing.js"></script>
         <script defer src="../js/editor.js"></script>
         <script defer src="../js/poll.js"></script>
