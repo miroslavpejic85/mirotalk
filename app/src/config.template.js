@@ -204,6 +204,17 @@ module.exports = {
     // effect (the first participant to join is the presenter). Empty by default.
     presenters: parseJsonEnv(process.env.PRESENTERS, []),
 
+    // ==========================================
+    // Presenter Handover
+    // ==========================================
+    // When no presenter is left in a room, the participant who joined first becomes presenter after delaySeconds,
+    // unless a presenter comes back in time. With OIDC, host protection or user auth only authenticated participants
+    // can take over. Presenters can always give the role to other participants from the participants list.
+    presenterHandover: {
+        enabled: getEnvBoolean(process.env.PRESENTER_HANDOVER_ENABLED, true),
+        delaySeconds: Number(process.env.PRESENTER_HANDOVER_DELAY) || 30,
+    },
+
     // ##########################################################
     // 4. WEBRTC (STUN/TURN)
     // ##########################################################
@@ -855,6 +866,7 @@ module.exports = {
             videoBtnClickAllowed: getEnvBoolean(process.env.REMOTE_VIDEO_BUTTON_CLICK_ALLOWED, true),
             showVideoPipBtn: getEnvBoolean(process.env.ENABLE_PIP, true),
             showKickOutBtn: getEnvBoolean(process.env.SHOW_EJECT_BUTTON, true),
+            showPresenterRoleBtn: getEnvBoolean(process.env.SHOW_PRESENTER_ROLE_BUTTON, true), // Presenters only
             showSnapShotBtn: getEnvBoolean(process.env.SHOW_SNAPSHOT_BUTTON, true),
             showFileShareBtn: getEnvBoolean(process.env.SHOW_SEND_FILE, true),
             showShareVideoAudioBtn: getEnvBoolean(process.env.SHOW_SEND_VIDEO, true),

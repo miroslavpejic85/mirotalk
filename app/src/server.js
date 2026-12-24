@@ -307,6 +307,16 @@ const banEnabled = (config.ban?.enabled ?? process.env.ROOM_BAN_ENABLED !== 'fal
 // Config files created before this option fall back to the env variable.
 const lobbyEnabled = (config.lobby?.enabled ?? process.env.LOBBY_ENABLED === 'true') === true;
 
+// Presenter handover (enabled by default): when no presenter is left in a room, a participant takes over.
+// The delay lets a presenter who reloads the page or loses the connection come back first.
+// Config files created before this option fall back to the env variables.
+const presenterHandoverEnabled =
+    (config.presenterHandover?.enabled ?? process.env.PRESENTER_HANDOVER_ENABLED !== 'false') === true;
+const presenterHandoverDelay = Number(
+    config.presenterHandover?.delaySeconds ?? (process.env.PRESENTER_HANDOVER_DELAY || 30)
+);
+const PRESENTER_HANDOVER_DELAY_MS = (presenterHandoverDelay > 0 ? presenterHandoverDelay : 30) * 1000;
+
 // Moderation: same text as public/js/roomModeration.js, translated by the client
 const POLLS_NOT_ALLOWED = 'The presenter does not allow participants to create polls or quizzes';
 
@@ -320,7 +330,7 @@ const BREAKOUT_RETURN_WINDOW_MS = RoomBreakouts.ORPHAN_STATE_TTL_MS;
 // Close a session when all its rooms stayed empty for this long (moves reload the page, so rooms are briefly empty)
 const BREAKOUT_IDLE_MS = 60 * 1000;
 
-function createBreakoutToken({ room, main, sid, uuid, presenter }) {
+function createBreakoutToken({ room, main, sid, uuid, presenter, granted }) {
     const jti = uuidV4();
     const token = jwt.sign(
         {
@@ -330,6 +340,7 @@ function createBreakoutToken({ room, main, sid, uuid, presenter }) {
             sid: String(sid),
             uuid: String(uuid || ''),
             presenter: presenter === true,
+            granted: granted === true,
         },
         jwtKeys.breakout,
         { expiresIn: BREAKOUT_TICKET_EXP, jwtid: jti }
@@ -341,7 +352,7 @@ function createBreakoutToken({ room, main, sid, uuid, presenter }) {
  * @param {string} token
  * @param {string} roomId room being joined
  * @param {string} peerUuid peer_uuid sent with the join
- * @returns {{ main: string, presenter: boolean, jti: string }|null} valid ticket for this room and peer
+ * @returns {{ main: string, presenter: boolean, granted: boolean, jti: string }|null} valid ticket for this room and peer
  */
 function getBreakoutTicket(token, roomId, peerUuid) {
     if (!breakoutRoomsEnabled || !token || typeof token !== 'string') return null;
@@ -350,7 +361,12 @@ function getBreakoutTicket(token, roomId, peerUuid) {
         if (decoded?.scope !== 'breakout' || decoded.room !== String(roomId)) return null;
         if (decoded.uuid !== String(peerUuid || '')) return null;
         if (!RoomBreakouts.isTicketValid(decoded)) return null;
-        return { main: decoded.main, presenter: decoded.presenter === true, jti: decoded.jti };
+        return {
+            main: decoded.main,
+            presenter: decoded.presenter === true,
+            granted: decoded.granted === true,
+            jti: decoded.jti,
+        };
     } catch {
         return null;
     }
@@ -654,6 +670,7 @@ const channels = {}; // collect channels
 const sockets = {}; // collect sockets
 const peers = {}; // collect peers info grp by channels
 const presenters = {}; // collect presenters grp by channels
+const presenterHandoverTimers = {}; // pending presenter handover by channel
 const callIds = {}; // unique id of the running call grp by channels, a new one once everybody left
 const wbLocks = {}; // server-authoritative whiteboard lock state grp by channels
 const wbParticipantNames = {}; // presenter-controlled whiteboard participant attribution state grp by channels
@@ -1913,6 +1930,7 @@ io.sockets.on('connect', async (socket) => {
         }
 
         let is_presenter = true;
+        let tokenPresenter = false;
         let authenticatedUsername = null;
         let authenticatedHostUser = null;
 
@@ -1973,7 +1991,8 @@ io.sockets.on('connect', async (socket) => {
                     // Presenter if token 'presenter' is '1'/'true' or first to join room
                     authenticatedUsername = username;
                     authenticatedHostUser = hostUser;
-                    is_presenter = presenter === '1' || presenter === 'true' || (isRoomNew && grantsFirstJoinPresenter);
+                    tokenPresenter = presenter === '1' || presenter === 'true';
+                    is_presenter = tokenPresenter || (isRoomNew && grantsFirstJoinPresenter);
 
                     log.debug('[' + socket.id + '] JOIN ROOM - USER AUTH check peer', {
                         ip: peer_ip,
@@ -2058,6 +2077,8 @@ io.sockets.on('connect', async (socket) => {
             peer_name: peer_name,
             peer_uuid: peer_uuid,
             is_presenter: is_presenter,
+            // Role given during the meeting: the other presenters can take it back
+            granted: breakoutTicket?.presenter === true && breakoutTicket.granted,
         };
 
         // Recover presenter status only from a disconnected socket. A live
@@ -2072,6 +2093,9 @@ io.sockets.on('connect', async (socket) => {
                 existingPresenter.peer_uuid === peer_uuid
             ) {
                 delete presenters[channel][existingPeerID];
+                is_presenter = true;
+                presenter.is_presenter = true;
+                presenter.granted = existingPresenter.granted === true;
                 presenters[channel][socket.id] = presenter;
                 log.debug('[' + socket.id + '] Presenter recovered on reconnect', {
                     previous_peer_id: existingPeerID,
@@ -2083,11 +2107,13 @@ io.sockets.on('connect', async (socket) => {
 
         // Match configured presenters against authenticated account names or the OIDC
         // verified email/sub, never client-selected display names.
-        if (
+        const configuredPresenter =
             oidcPresenter ||
-            breakoutTicket?.presenter ||
-            (authenticatedUsername && roomPresenters && roomPresenters.includes(authenticatedUsername))
-        ) {
+            tokenPresenter ||
+            !!(authenticatedUsername && roomPresenters && roomPresenters.includes(authenticatedUsername));
+        if (configuredPresenter) presenter.granted = false;
+
+        if (configuredPresenter || breakoutTicket?.presenter) {
             presenters[channel][socket.id] = presenter;
         } else {
             // if not match the presenters username, the first one join room is the presenter
@@ -2139,6 +2165,7 @@ io.sockets.on('connect', async (socket) => {
             peer_name: peer_name,
             peer_avatar: peer_avatar,
             peer_presenter: isPresenter,
+            peer_presenter_granted: isGrantedPresenter(channel, socket.id),
             peer_video: peer_video,
             peer_audio: peer_audio,
             peer_video_status: peer_video_status,
@@ -2246,6 +2273,8 @@ io.sockets.on('connect', async (socket) => {
                 await sendToPeer(socket.id, sockets, 'lobby', { action: 'list', peers: RoomLobby.list(channel) });
             }
         }
+
+        schedulePresenterHandover(channel);
 
         // SCENARIO: Notify when the first user join room and is awaiting assistance...
         if (peerCounts === 1) {
@@ -2360,6 +2389,33 @@ io.sockets.on('connect', async (socket) => {
 
         // Sender included
         await sendToRoom(room_id, null, 'moderation', { rules: RoomModeration.get(room_id), rule, status });
+    });
+
+    /**
+     * Presenters give the presenter role to a participant, or take back a role given during the meeting
+     * @param {Object} cfg
+     * @param {string} cfg.room_id
+     * @param {string} cfg.peer_id - Target participant.
+     * @param {boolean} cfg.grant - true to give the role, false to take it back.
+     * @param {string} cfg.peer_name - Used with peer_uuid for the presenter check.
+     * @param {string} cfg.peer_uuid - Used with peer_name for the presenter check.
+     */
+    socket.on('presenterRole', async (cfg) => {
+        const config = checkXSS(cfg);
+        if (!Validate.isValidData(config)) return;
+
+        const { room_id, peer_id, peer_name, peer_uuid, grant } = config;
+
+        if (
+            typeof grant !== 'boolean' ||
+            peer_id === socket.id ||
+            !isPeerInRoom(room_id, socket.id) ||
+            !isPeerInRoom(room_id, peer_id) ||
+            !isPeerPresenter(room_id, socket.id, peer_name, peer_uuid) ||
+            !setPresenterRole(room_id, peer_id, grant, peers[room_id][socket.id].peer_name)
+        ) {
+            log.warn('[' + socket.id + '] Presenter role change not allowed', { room_id, peer_id, grant });
+        }
     });
 
     /**
@@ -3400,6 +3456,9 @@ io.sockets.on('connect', async (socket) => {
                 banned,
             });
 
+            // An ejected participant can't come back with the role it was given during the meeting
+            if (isGrantedPresenter(room_id, peer_id)) delete presenters[room_id][peer_id];
+
             scheduleForcedDisconnect(room_id, [peer_id], socket.id);
         }
     });
@@ -4244,6 +4303,7 @@ io.sockets.on('connect', async (socket) => {
         settleBreakoutHelp(channel);
         notifyBreakoutManagers(channel);
         scheduleBreakoutIdleCheck(channel);
+        schedulePresenterHandover(channel);
 
         if (!OIDC.enabled && hostCfg.protected) {
             removeIP(socket);
@@ -4368,6 +4428,117 @@ function isBreakoutManager(room_id, peer_id) {
  */
 function isRoomPresenter(room_id, peer_id) {
     return presenters[room_id]?.[peer_id]?.is_presenter === true;
+}
+
+/**
+ * @param {string} room_id
+ * @param {string} peer_id server-controlled socket.id
+ * @returns {boolean} the peer got the presenter role during the meeting, so it can be taken back
+ */
+function isGrantedPresenter(room_id, peer_id) {
+    return isRoomPresenter(room_id, peer_id) && presenters[room_id][peer_id].granted === true;
+}
+
+/**
+ * Give the presenter role to a joined peer, or take back a role given during the meeting
+ * @param {string} room_id
+ * @param {string} peer_id
+ * @param {boolean} grant
+ * @param {string} [by] name of the presenter who did it, empty for the automatic handover
+ * @returns {boolean} changed
+ */
+function setPresenterRole(room_id, peer_id, grant, by = '') {
+    const peer = peers[room_id]?.[peer_id];
+    const peerSocket = channels[room_id]?.[peer_id];
+    if (!peer || !peerSocket) return false;
+    if (grant ? isRoomPresenter(room_id, peer_id) : !isGrantedPresenter(room_id, peer_id)) return false;
+
+    if (grant) {
+        presenters[room_id] ??= {};
+        presenters[room_id][peer_id] = {
+            peer_ip: getSocketIP(peerSocket),
+            peer_name: peer.peer_name,
+            peer_uuid: peerSocket.peerUuid,
+            is_presenter: true,
+            granted: true,
+        };
+    } else {
+        delete presenters[room_id][peer_id];
+    }
+    peer.peer_presenter = grant;
+    peer.peer_presenter_granted = grant;
+
+    log.info('Presenter role changed', { room_id, peer_id, peer_name: peer.peer_name, grant, by });
+
+    for (const roomSocket of Object.values(channels[room_id])) {
+        roomSocket.emit('presenterRole', {
+            peer_id,
+            peer_name: peer.peer_name,
+            is_presenter: grant,
+            by,
+            whiteboard_locked: wbLocks[room_id] === true,
+        });
+    }
+
+    // What only the presenters receive: quiz answers, breakout rooms and lobby waiting list
+    peerSocket.emit('quiz', {
+        action: 'list',
+        quizzes: RoomQuizzes.list(room_id).map((quiz) => RoomQuizzes.toPublic(quiz, peerSocket.pollVoterKey, grant)),
+    });
+    const session = RoomBreakouts.getByRoom(room_id);
+    if (session) {
+        // The ticket used to come back after a reload carries the role
+        sendBreakoutTicket(peerSocket, RoomBreakouts.getRoom(session, room_id), session, room_id);
+        if (grant) settleBreakoutHelp(room_id, peer_id);
+    }
+    if (breakoutRoomsEnabled && !grant) peerSocket.emit('breakout', buildBreakoutState(room_id, false));
+    notifyBreakoutManagers(room_id);
+    if (grant && RoomLobby.count(room_id) > 0) {
+        peerSocket.emit('lobby', { action: 'list', peers: RoomLobby.list(room_id) });
+    }
+    return true;
+}
+
+/**
+ * No presenter left in the room (or in any room of its breakout session): give the role to the participant who
+ * joined first, unless a presenter comes back in time. Called every time a peer joins or leaves.
+ * The entry of the presenter who left is kept, so it gets its role back when it returns.
+ * @param {string} room_id
+ */
+function schedulePresenterHandover(room_id) {
+    if (!presenterHandoverEnabled) return;
+    const mainRoom = RoomBreakouts.getByRoom(room_id)?.mainRoom || room_id;
+    if (!isRoomWithoutPresenter(mainRoom)) {
+        clearTimeout(presenterHandoverTimers[mainRoom]);
+        delete presenterHandoverTimers[mainRoom];
+        return;
+    }
+    if (presenterHandoverTimers[mainRoom]) return;
+    presenterHandoverTimers[mainRoom] = setTimeout(() => {
+        delete presenterHandoverTimers[mainRoom];
+        if (!isRoomWithoutPresenter(mainRoom)) return;
+        // Guests can't open a protected room, so they can't take it over either
+        const authRequired = OIDC.enabled || hostCfg.protected || hostCfg.user_auth;
+        for (const roomId of getRoomFamily(mainRoom)) {
+            for (const [peer_id, peerSocket] of Object.entries(channels[roomId] || {})) {
+                if (authRequired && !peerSocket.authIdentity) continue;
+                setPresenterRole(roomId, peer_id, true);
+                return;
+            }
+        }
+    }, PRESENTER_HANDOVER_DELAY_MS);
+    presenterHandoverTimers[mainRoom].unref?.();
+}
+
+/**
+ * @param {string} room_id
+ * @returns {boolean} peers are in the room, or in its breakout rooms, without any presenter
+ */
+function isRoomWithoutPresenter(room_id) {
+    const members = getRoomFamily(room_id).flatMap((roomId) =>
+        Object.keys(channels[roomId] || {}).map((peer_id) => isRoomPresenter(roomId, peer_id))
+    );
+    return members.length > 0 && !members.includes(true);
 }
 
 /**
@@ -4604,6 +4775,7 @@ function issueBreakoutTicket(peerSocket, target, session, fromRoom) {
         sid: session.id,
         uuid: peerSocket.peerUuid,
         presenter: isBreakoutManager(fromRoom, peerSocket.id),
+        granted: isGrantedPresenter(fromRoom, peerSocket.id),
     });
     revokeBreakoutTickets(peerSocket);
     RoomBreakouts.addTicket(session, jti);
@@ -4641,6 +4813,7 @@ function closeBreakoutSession(mainRoom, reason) {
     for (const [peer_id, peerSocket] of Object.entries(channels[mainRoom] || {})) {
         peerSocket.emit('breakout', { ...buildBreakoutState(mainRoom, isBreakoutManager(mainRoom, peer_id)), reason });
     }
+    schedulePresenterHandover(mainRoom);
     // Main room still empty after the return window: drop the state it kept for the returning peers
     if (!(mainRoom in peers)) {
         setTimeout(() => {

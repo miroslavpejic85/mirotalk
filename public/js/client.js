@@ -82,6 +82,8 @@ const className = {
     shareVideoAudio: 'fab fa-youtube',
     kickOut: 'fas fa-sign-out-alt',
     ban: 'fas fa-ban',
+    makePresenter: 'fas fa-user-shield',
+    removePresenter: 'fas fa-user-minus',
     chatOn: 'fas fa-comment',
     chatOff: 'fas fa-comment',
     ghost: 'fas fa-ghost',
@@ -783,7 +785,8 @@ let myPeerUUID = getUUID(); // Unique peer id
 let myPeerName = getPeerName();
 let myPeerAvatar = getPeerAvatar();
 let myToken = getPeerToken(); // peer JWT
-let isPresenter = false; // True Who init the room (aka first peer joined)
+let isPresenter = false; // True Who init the room (aka first peer joined), or who got the role from a presenter
+let configuredButtons = null; // Buttons before the rules of the role are applied
 let myHandStatus = false;
 let myVideoStatus = false;
 let myAudioStatus = false;
@@ -1995,6 +1998,7 @@ async function initClientPeer() {
     signalingSocket.on('roomBanned', handleRoomBanned);
     signalingSocket.on('lobby', handleLobby);
     signalingSocket.on('moderation', handleModeration);
+    signalingSocket.on('presenterRole', handlePresenterRole);
     signalingSocket.on('roomTimeLimitReached', handleRoomTimeLimitReached);
     signalingSocket.on('roomTimeLimit', handleRoomTimeLimit);
     signalingSocket.on('roomAction', handleRoomAction);
@@ -2162,13 +2166,7 @@ function handleServerInfo(config) {
     isLobbyEnabled = lobby === true;
     isBanEnabled = ban === true;
     closeLobbyWaiting();
-    if (!isPresenter) roomLobby?.clear();
     console.log('New connection - presenter status from server:', isPresenter);
-    isPeerPresenter.innerText = isPresenter;
-    setPresenterBadge(myVideoPeerName, isPresenter);
-    setPresenterBadge(getId('myScreenPeerName'), isPresenter);
-    updateEditorLockUI();
-    roomPolls?.render(); // presenter can manage every poll
 
     // Peer identified if presenter or not then....
     handleShortcuts();
@@ -2176,9 +2174,7 @@ function handleServerInfo(config) {
     roomModeration?.update({ rules: config.moderation });
     applyModerationOnJoin();
 
-    if (isRulesActive) {
-        handleRules(isPresenter);
-    }
+    applyPresenterStatus();
 
     if (notify && peers_count == 1) showShareCardWhenReady();
     checkShareScreen();
@@ -2259,6 +2255,28 @@ function roomIsBusy() {
 }
 
 /**
+ * Update everything that depends on my presenter role, which can change during the meeting
+ */
+function applyPresenterStatus() {
+    if (!isPresenter) roomLobby?.clear();
+    isPeerPresenter.innerText = isPresenter;
+    setPresenterBadge(myVideoPeerName, isPresenter);
+    setPresenterBadge(getId('myScreenPeerName'), isPresenter);
+    updateEditorLockUI();
+    roomPolls?.render(); // presenter can manage every poll
+
+    if (isRulesActive) {
+        handleRules(isPresenter);
+    }
+
+    // Moderation menus of the participants panel
+    elemDisplay(msgerCPDropDownMenuBtn, isPresenter, '');
+    elemDisplay(msgerSidebarDropDownMenuBtn, isPresenter, '');
+    Object.keys(allPeers).forEach(updatePeerPresenterActions);
+    updateLeaveRoomTooltip(countPeerConnections() + 1);
+}
+
+/**
  * Presenter can do anything, for others you can limit
  * some functions by hidden the buttons etc.
  *
@@ -2266,6 +2284,10 @@ function roomIsBusy() {
  */
 function handleRules(isPresenter) {
     console.log('14. Peer isPresenter: ' + isPresenter + ' Reconnected to signaling server: ' + isPeerReconnected);
+    // The role can change during the meeting: start again from the configured buttons
+    if (configuredButtons) buttons = structuredClone(configuredButtons);
+    else configuredButtons = structuredClone(buttons);
+
     if (!isPresenter) {
         buttons.settings.showTabRoomParticipants = false;
         buttons.settings.showTabRoomSecurity = false;
@@ -2445,11 +2467,7 @@ function handleButtonsRule() {
     updateModeratorTab();
 
     // Whiteboard
-    elemDisplay(
-        whiteboardLockBtn,
-        buttons.whiteboard.whiteboardLockBtn,
-        buttons.whiteboard.whiteboardLockBtn ? 'flex' : undefined
-    );
+    updateWhiteboardLockUI();
     elemDisplay(whiteboardParticipantNamesControl, isPresenter, isPresenter ? 'flex' : undefined);
 
     // Shared editor
@@ -2467,7 +2485,8 @@ async function getButtons() {
         const serverButtons = response.data.message;
         if (serverButtons) {
             // Merge serverButtons into BUTTONS, keeping nested keys intact by performing a deep merge
-            buttons = mergeConfig(buttons || {}, serverButtons);
+            buttons = mergeConfig(configuredButtons || buttons || {}, serverButtons);
+            configuredButtons = null;
             console.log('AXIOS ROOM BUTTONS SETTINGS', {
                 serverButtons: serverButtons,
                 clientButtons: buttons,
@@ -7338,7 +7357,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
     const peer_hand_status = peers[peer_id]['peer_hand_status'];
     const peer_rec_status = peers[peer_id]['peer_rec_status'];
     const peer_privacy_status = peers[peer_id]['peer_privacy_status'];
-    const peer_presenter = peers[peer_id]['peer_presenter'];
+    const peer_presenter = (allPeers[peer_id] || peers[peer_id])['peer_presenter']; // may have changed since the join
 
     if (stream) console.log('LOAD REMOTE MEDIA STREAM TRACKS - PeerName:[' + peer_name + ']', stream.getTracks());
 
@@ -7363,6 +7382,8 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             const remoteGeoLocationBtn = document.createElement('button');
             const remotePeerKickOut = document.createElement('button');
             const remotePeerBan = document.createElement('button');
+            const remoteMakePresenterBtn = document.createElement('button');
+            const remoteRemovePresenterBtn = document.createElement('button');
             const remoteVideoToImgBtn = document.createElement('button');
             const remoteVideoFullScreenBtn = document.createElement('button');
             const remoteVideoPinBtn = document.createElement('button');
@@ -7438,6 +7459,14 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             remotePeerBan.setAttribute('id', peer_id + '_ban');
             remotePeerBan.className = className.ban;
             remotePeerBan.setAttribute('aria-label', 'Ban participant');
+
+            // give or take back the presenter role
+            remoteMakePresenterBtn.setAttribute('id', peer_id + '_makePresenter');
+            remoteMakePresenterBtn.className = className.makePresenter;
+            remoteMakePresenterBtn.setAttribute('aria-label', 'Make presenter');
+            remoteRemovePresenterBtn.setAttribute('id', peer_id + '_removePresenter');
+            remoteRemovePresenterBtn.className = className.removePresenter;
+            remoteRemovePresenterBtn.setAttribute('aria-label', 'Remove presenter role');
 
             // remote video zoomIn/Out
             remoteVideoZoomInBtn.setAttribute('id', peer_id + 'videoZoomIn');
@@ -7545,10 +7574,10 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
                 remoteDropdownContent.appendChild(
                     createDropdownItem(remotePrivateMsgBtn, 'Private Message', remoteDropdownContent)
                 );
-            buttons.remote.showGeoLocationBtn &&
-                remoteDropdownContent.appendChild(
-                    createDropdownItem(remoteGeoLocationBtn, 'Geo Location', remoteDropdownContent)
-                );
+            // Presenter actions, see updatePeerPresenterActions
+            remoteDropdownContent.appendChild(
+                createDropdownItem(remoteGeoLocationBtn, 'Geo Location', remoteDropdownContent)
+            );
             buttons.remote.showFileShareBtn &&
                 remoteDropdownContent.appendChild(
                     createDropdownItem(remoteFileShareBtn, 'Send File', remoteDropdownContent)
@@ -7557,15 +7586,13 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
                 remoteDropdownContent.appendChild(
                     createDropdownItem(remoteVideoAudioUrlBtn, 'Send Video/Audio', remoteDropdownContent)
                 );
-            buttons.remote.showKickOutBtn &&
-                remoteDropdownContent.appendChild(
-                    createDropdownItem(remotePeerKickOut, 'Eject participant', remoteDropdownContent, true)
-                );
-            buttons.remote.showKickOutBtn &&
-                isBanEnabled &&
-                remoteDropdownContent.appendChild(
-                    createDropdownItem(remotePeerBan, 'Ban participant', remoteDropdownContent, true)
-                );
+            // Presenter actions, see updatePeerPresenterActions
+            remoteDropdownContent.append(
+                createDropdownItem(remoteMakePresenterBtn, 'Make presenter', remoteDropdownContent),
+                createDropdownItem(remoteRemovePresenterBtn, 'Remove presenter role', remoteDropdownContent),
+                createDropdownItem(remotePeerKickOut, 'Eject participant', remoteDropdownContent, true),
+                createDropdownItem(remotePeerBan, 'Ban participant', remoteDropdownContent, true)
+            );
 
             remoteDropdownDiv.appendChild(remoteDropdownBtn);
             // Append dropdown content to body so it escapes overflow:hidden on .Camera
@@ -7664,8 +7691,10 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             handleFileDragAndDrop(remoteMedia.id, peer_id);
 
             // handle kick out button event
-            buttons.remote.showKickOutBtn && handlePeerKickOutBtn(peer_id);
-            buttons.remote.showKickOutBtn && isBanEnabled && handlePeerBanBtn(peer_id);
+            handlePeerKickOutBtn(peer_id);
+            handlePeerBanBtn(peer_id);
+            remoteMakePresenterBtn.addEventListener('click', () => confirmPresenterRole(peer_id, true));
+            remoteRemovePresenterBtn.addEventListener('click', () => confirmPresenterRole(peer_id, false));
 
             // set video privacy true
             peer_privacy_status && setVideoPrivacyStatus(remoteMedia.id, peer_privacy_status);
@@ -7684,7 +7713,8 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             handlePeerVideoBtn(peer_id);
 
             // handle remote geo location
-            buttons.remote.showGeoLocationBtn && handlePeerGeoLocation(peer_id, peer_name);
+            handlePeerGeoLocation(peer_id, peer_name);
+            updatePeerPresenterActions(peer_id);
             // handle remote private messages
             buttons.remote.showPrivateMessageBtn && handlePeerPrivateMsg(peer_id, peer_name, remotePrivateMsgBtn.id);
             // handle remote send file
@@ -19264,9 +19294,6 @@ function renderMsgerRoomActionsDropdown(dropdownContent, idSuffix = '') {
 async function msgerAddPeers(peers) {
     // console.log("peers", peers);
 
-    // Check if I am a presenter
-    const peer_presenter = peers[myPeerId] && peers[myPeerId]['peer_presenter'];
-
     // add all current Participants
     for (const peer_id in peers) {
         const peer_name = peers[peer_id]['peer_name'];
@@ -19283,28 +19310,19 @@ async function msgerAddPeers(peers) {
                           ? genGravatar(peer_name)
                           : genAvatarSvg(peer_name, 24);
 
-                // Dropdown menu options based on isPresenter
-                let dropdownOptions = '';
-
-                if (peer_presenter) {
-                    dropdownOptions = `
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pKickOut`, 'fas fa-user-slash', 'Eject participant', 'danger')}
-                        ${isBanEnabled ? getMsgerParticipantDropdownActionMarkup(`${peer_id}_pBan`, 'fas fa-ban', 'Ban participant', 'danger') : ''}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleAudio`, 'fas fa-microphone', 'Mute microphone')}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleVideo`, 'fas fa-video', 'Stop video')}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleScreen`, 'fas fa-desktop', 'Stop screen')}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSelectFile`, 'fas fa-upload', 'Send file')}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSendVideoUrl`, 'fab fa-youtube', 'Share video or audio')}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pRequestGeo`, 'fas fa-location-dot', 'Request geolocation')}
-                    `;
-                } else {
-                    elemDisplay(msgerCPDropDownMenuBtn, false);
-                    elemDisplay(msgerSidebarDropDownMenuBtn, false);
-                    dropdownOptions = `
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSelectFile`, 'fas fa-upload', 'Send file')}
-                        ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSendVideoUrl`, 'fab fa-youtube', 'Share video or audio')}
-                    `;
-                }
+                // The presenter actions are shown or hidden by updatePeerPresenterActions
+                const dropdownOptions = `
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pMakePresenter`, className.makePresenter, 'Make presenter')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pRemovePresenter`, className.removePresenter, 'Remove presenter role')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pKickOut`, 'fas fa-user-slash', 'Eject participant', 'danger')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pBan`, 'fas fa-ban', 'Ban participant', 'danger')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleAudio`, 'fas fa-microphone', 'Mute microphone')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleVideo`, 'fas fa-video', 'Stop video')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleScreen`, 'fas fa-desktop', 'Stop screen')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSelectFile`, 'fas fa-upload', 'Send file')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSendVideoUrl`, 'fab fa-youtube', 'Share video or audio')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pRequestGeo`, 'fas fa-location-dot', 'Request geolocation')}
+                `;
 
                 const msgerPrivateDiv = renderRoomTemplate('tpl-msger-private-entry', {
                     text: {
@@ -19336,11 +19354,19 @@ async function msgerAddPeers(peers) {
                 msgerCPList.scrollTop += 500;
 
                 const msgerPrivateBtn = getId(peer_id + '_pMsgBtn');
-                setPresenterBadge(msgerPrivateBtn, peers[peer_id]['peer_presenter']);
+                updatePeerPresenterActions(peer_id);
                 const msgerPrivateKickOutBtn = getId(peer_id + '_pKickOut');
-                getId(peer_id + '_pBan')?.addEventListener('click', (e) => {
+                getId(peer_id + '_pBan').addEventListener('click', (e) => {
                     e.preventDefault();
                     kickOut(peer_id, true);
+                });
+                getId(peer_id + '_pMakePresenter').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    confirmPresenterRole(peer_id, true);
+                });
+                getId(peer_id + '_pRemovePresenter').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    confirmPresenterRole(peer_id, false);
                 });
                 const msgerPrivateToggleAudioBtn = getId(peer_id + '_pToggleAudio');
                 const msgerPrivateToggleVideoBtn = getId(peer_id + '_pToggleVideo');
@@ -20856,9 +20882,9 @@ function getOutputGainNode(elem, volume) {
  * @param {string} peer_id socket.id
  */
 function handlePeerAudioBtn(peer_id) {
-    if (!buttons.remote.audioBtnClickAllowed) return;
     const peerAudioBtn = getId(peer_id + '_audioStatus');
     peerAudioBtn.onclick = () => {
+        if (!buttons.remote.audioBtnClickAllowed) return;
         if (peerAudioBtn.className === className.audioOn) {
             isPresenter
                 ? disablePeer(peer_id, 'audio')
@@ -20872,9 +20898,10 @@ function handlePeerAudioBtn(peer_id) {
  * @param {string} peer_id socket.id
  */
 function handlePeerVideoBtn(peer_id) {
-    if (!useVideo || !buttons.remote.videoBtnClickAllowed) return;
+    if (!useVideo) return;
     const peerVideoBtn = getId(peer_id + '_videoStatus');
     peerVideoBtn.onclick = () => {
+        if (!buttons.remote.videoBtnClickAllowed) return;
         if (peerVideoBtn.className === className.videoOn) {
             isPresenter
                 ? disablePeer(peer_id, 'video')
@@ -22066,6 +22093,123 @@ function handleModeration(data) {
 }
 
 /**
+ * Show on a participant (video menu and participants list) the actions my role allows, and its presenter badge
+ * @param {string} peer_id socket.id
+ */
+function updatePeerPresenterActions(peer_id) {
+    const { peer_presenter, peer_presenter_granted } = allPeers[peer_id] || {};
+    const { showKickOutBtn, showGeoLocationBtn, showPresenterRoleBtn } = buttons.remote;
+    const canMakePresenter = isPresenter && showPresenterRoleBtn && !peer_presenter;
+    const canRemovePresenter = isPresenter && showPresenterRoleBtn && !!peer_presenter_granted;
+
+    const actions = {
+        _geoLocation: showGeoLocationBtn,
+        _kickOut: showKickOutBtn,
+        _ban: showKickOutBtn && isBanEnabled,
+        _makePresenter: canMakePresenter,
+        _removePresenter: canRemovePresenter,
+        _pMakePresenter: canMakePresenter,
+        _pRemovePresenter: canRemovePresenter,
+        _pKickOut: isPresenter,
+        _pBan: isPresenter && isBanEnabled,
+        _pToggleAudio: isPresenter,
+        _pToggleVideo: isPresenter,
+        _pToggleScreen: isPresenter,
+        _pRequestGeo: isPresenter,
+    };
+    for (const [suffix, allowed] of Object.entries(actions)) {
+        const item = getId(peer_id + suffix)?.closest('.navbar-dropdown-item, li');
+        if (!item) continue;
+        // Priority: the items of the video menu are displayed with !important
+        if (allowed) item.style.removeProperty('display');
+        else item.style.setProperty('display', 'none', 'important');
+    }
+
+    ['_name', '_screen_name', '_pMsgBtn'].forEach((suffix) => {
+        setPresenterBadge(getId(peer_id + suffix), peer_presenter);
+    });
+}
+
+/**
+ * Presenters: confirm before giving the presenter role to a participant, or taking it back
+ * @param {string} peer_id socket.id
+ * @param {boolean} grant
+ */
+function confirmPresenterRole(peer_id, grant) {
+    if (!isPresenter || !allPeers[peer_id]) return;
+
+    const text = grant
+        ? translateDialogText('{name} will be able to moderate the room: mute or eject participants, lock the room...')
+        : translateDialogText('{name} will no longer be able to moderate the room.');
+
+    playSound('newMessage');
+    Swal.fire({
+        background: swBg,
+        position: 'center',
+        icon: 'question',
+        title: grant ? 'Make presenter' : 'Remove presenter role',
+        text: text.replace('{name}', () => allPeers[peer_id].peer_name),
+        showCancelButton: true,
+        confirmButtonText: grant ? 'Make presenter' : 'Remove presenter role',
+        cancelButtonText: 'Cancel',
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+        sendToServer('presenterRole', {
+            room_id: roomId,
+            peer_name: myPeerName,
+            peer_uuid: myPeerUUID,
+            peer_id,
+            grant,
+        });
+    });
+}
+
+/**
+ * The presenter role of a peer changed: given or taken back by a presenter,
+ * or given by the server because no presenter was left in the room
+ * @param {object} data { peer_id, peer_name, is_presenter, by, whiteboard_locked }
+ */
+function handlePresenterRole(data) {
+    const { peer_id, peer_name, is_presenter, by, whiteboard_locked } = data;
+    const isMe = peer_id === myPeerId;
+
+    if (allPeers[peer_id]) {
+        allPeers[peer_id].peer_presenter = is_presenter;
+        allPeers[peer_id].peer_presenter_granted = is_presenter;
+    }
+
+    if (isMe) {
+        isPresenter = is_presenter;
+        const wasWhiteboardLocked = wbIsLock;
+        wbIsLock = whiteboard_locked;
+        applyPresenterStatus();
+        if (wbIsLock || wasWhiteboardLocked) wbDrawing(isPresenter || !wbIsLock);
+    } else {
+        updatePeerPresenterActions(peer_id);
+    }
+
+    let message;
+    if (isMe && is_presenter) {
+        message = by
+            ? translateDialogText('{by} made you a presenter')
+            : translateDialogText('The presenter left: you are now the presenter');
+    } else if (isMe) {
+        message = translateDialogText('{by} removed your presenter role');
+    } else {
+        message = is_presenter
+            ? translateDialogText('{name} is now a presenter')
+            : translateDialogText('{name} is no longer a presenter');
+    }
+    message = message.replace('{by}', () => by).replace('{name}', () => peer_name);
+
+    if (isMe) playSound('notify');
+    userLog('toast', `${icons.user} ${message}`, 'top', 5000);
+    screenReaderAccessibility.announceMessage(message);
+}
+
+/**
  * Show the moderation settings to the presenters only
  */
 function updateModeratorTab() {
@@ -22310,16 +22454,8 @@ function handleWhiteboardToggle() {
 function toggleLockUnlockWhiteboard() {
     wbIsLock = !wbIsLock;
 
-    const btnToShow = wbIsLock ? whiteboardUnlockBtn : whiteboardLockBtn;
-    const btnToHide = wbIsLock ? whiteboardLockBtn : whiteboardUnlockBtn;
-    const btnColor = wbIsLock ? 'red' : 'white';
-    const action = wbIsLock ? 'lock' : 'unlock';
-
-    elemDisplay(btnToShow, true, 'flex');
-    elemDisplay(btnToHide, false);
-    setColor(whiteboardUnlockBtn, btnColor);
-
-    whiteboardAction(getWhiteboardAction(action));
+    updateWhiteboardLockUI();
+    whiteboardAction(getWhiteboardAction(wbIsLock ? 'lock' : 'unlock'));
 
     userLog(
         'switch',
@@ -24539,27 +24675,29 @@ function handleWhiteboardAction(config, logMe = true) {
             if (wbIsOpen) toggleWhiteboard();
             break;
         case 'lock':
-            if (!isPresenter) {
-                elemDisplay(whiteboardTitle, false);
-                elemDisplay(whiteboardOptions, false);
-                elemDisplay(whiteboardBtn, false);
-                wbDrawing(false);
-                wbIsLock = true;
-            }
-            break;
         case 'unlock':
-            if (!isPresenter) {
-                elemDisplay(whiteboardTitle, true, 'flex');
-                elemDisplay(whiteboardOptions, true, 'flex');
-                elemDisplay(whiteboardBtn, true);
-                wbDrawing(true);
-                wbIsLock = false;
-            }
+            wbIsLock = action === 'lock';
+            updateWhiteboardLockUI();
+            if (!isPresenter) wbDrawing(!wbIsLock);
             break;
         //...
         default:
             break;
     }
+}
+
+/**
+ * Update the whiteboard buttons according to presenter role and lock state
+ */
+function updateWhiteboardLockUI() {
+    const canEdit = isPresenter || !wbIsLock;
+    const canLock = buttons.whiteboard.whiteboardLockBtn;
+    elemDisplay(whiteboardTitle, canEdit, 'flex');
+    elemDisplay(whiteboardOptions, canEdit, 'flex');
+    elemDisplay(whiteboardBtn, canEdit && buttons.main.showWhiteboardBtn);
+    elemDisplay(whiteboardLockBtn, canLock && !wbIsLock, 'flex');
+    elemDisplay(whiteboardUnlockBtn, canLock && wbIsLock, 'flex');
+    setColor(whiteboardUnlockBtn, wbIsLock ? 'red' : 'white');
 }
 
 /**
@@ -26135,7 +26273,6 @@ function handleVideoPlayer(config) {
  * @param {string} peer_id socket.id
  */
 function handlePeerKickOutBtn(peer_id) {
-    if (!buttons.remote.showKickOutBtn) return;
     const peerKickOutBtn = getId(peer_id + '_kickOut');
     peerKickOutBtn.addEventListener('click', (e) => {
         isPresenter

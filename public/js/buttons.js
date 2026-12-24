@@ -78,6 +78,7 @@ let buttons = {
         videoBtnClickAllowed: true,
         showVideoPipBtn: true,
         showKickOutBtn: true,
+        showPresenterRoleBtn: true,
         showSnapShotBtn: true,
         showFileShareBtn: true,
         showShareVideoAudioBtn: true,
