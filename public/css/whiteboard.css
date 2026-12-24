@@ -398,7 +398,6 @@
     overflow-x: hidden;
     max-height: var(--whiteboard-dropdown-max-height, calc(100dvh - 80px)) !important;
     overscroll-behavior-y: contain;
-    scrollbar-width: thin;
 }
 
 .app-dropdown-menu .whiteboard-menu-switch.hidden {

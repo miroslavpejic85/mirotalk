@@ -8730,6 +8730,40 @@ hr {
     border-radius: 12px;
     background: var(--menu-bg);
     box-shadow: var(--box-shadow);
+    /* Safari's scrollbar takes width from the menu: never let that turn into a horizontal scrollbar */
+    overflow-x: hidden;
+    /* Drop the inherited page colors, they would disable the ::-webkit-scrollbar styles below */
+    scrollbar-color: auto;
+}
+
+/* Slim scrollbar, same look as SFU */
+:is(.app-dropdown-menu, .navbar-dropdown-content)::-webkit-scrollbar {
+    width: 8px;
+}
+
+:is(.app-dropdown-menu, .navbar-dropdown-content)::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+:is(.app-dropdown-menu, .navbar-dropdown-content)::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    background-clip: padding-box;
+}
+
+:is(.app-dropdown-menu, .navbar-dropdown-content)::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.32);
+    background-clip: padding-box;
+}
+
+/* Firefox */
+@supports not selector(::-webkit-scrollbar) {
+    .app-dropdown-menu,
+    .navbar-dropdown-content {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
 }
 
 /* Rows: icon column + label */
