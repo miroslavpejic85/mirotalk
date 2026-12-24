@@ -47,6 +47,7 @@
         <link rel="stylesheet" href="../css/poll.css" />
         <link rel="stylesheet" href="../css/quiz.css" />
         <link rel="stylesheet" href="../css/breakout.css" />
+        <link rel="stylesheet" href="../css/remoteControl.css" />
         <link rel="stylesheet" href="../css/translate.css" />
 
         <!-- https://cdnjs.com/libraries/font-awesome -->
@@ -3541,6 +3542,147 @@ Note</textarea>
             Last recording info: <span data-template-html="recordingInfo"></span>
         </template>
 
+        <!-- Same cards as tpl-share-media-modal -->
+        <template id="tpl-remote-control-ask">
+            <div class="share-media-popup remote-control">
+                <div class="share-media-popup__card remote-control__row">
+                    <span class="share-media-popup__file-icon"
+                        ><i class="fas fa-computer-mouse" aria-hidden="true"></i
+                    ></span>
+                    <span class="share-media-popup__file-meta">
+                        <strong class="notranslate" data-template-text="name"></strong>
+                        <span>Ask permission to control their mouse and keyboard with RustDesk.</span>
+                    </span>
+                </div>
+                <p class="share-media-popup__hint">
+                    <i class="fas fa-circle-info" aria-hidden="true"></i>
+                    <span>Both of you need the RustDesk app.</span>
+                </p>
+            </div>
+        </template>
+
+        <template id="tpl-remote-control-request">
+            <div class="share-media-popup remote-control">
+                <p class="share-media-popup__intro">
+                    <b class="notranslate" data-template-text="name"></b>
+                    <span>asks to control your mouse and keyboard with RustDesk.</span>
+                </p>
+                <a
+                    class="share-media-popup__card share-media-popup__file"
+                    data-template-attr-href="downloadUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <span class="share-media-popup__file-icon"
+                        ><i class="fas fa-computer-mouse" aria-hidden="true"></i
+                    ></span>
+                    <span class="share-media-popup__file-meta">
+                        <strong>RustDesk app</strong>
+                        <span>Open it on this device, or install it first.</span>
+                    </span>
+                    <span class="share-media-popup__file-cta">
+                        <i class="fas fa-download" aria-hidden="true"></i>
+                        <span>Get RustDesk</span>
+                    </span>
+                </a>
+                <div class="share-media-popup__card">
+                    <div class="share-media-popup__card-title">
+                        <i class="fas fa-id-badge" aria-hidden="true"></i>
+                        <span>Your RustDesk details</span>
+                    </div>
+                    <p class="share-media-popup__hint">Copy them from the RustDesk window.</p>
+                    <div class="remote-control__input">
+                        <label for="remoteControlId">RustDesk ID</label>
+                        <div class="share-media-popup__field">
+                            <i class="fas fa-hashtag" aria-hidden="true"></i>
+                            <input
+                                id="remoteControlId"
+                                type="text"
+                                inputmode="numeric"
+                                placeholder="123 456 789"
+                                autocomplete="off"
+                                spellcheck="false"
+                                aria-describedby="remoteControlIdError"
+                            />
+                        </div>
+                        <p
+                            id="remoteControlIdError"
+                            class="share-media-popup__status is-invalid"
+                            aria-live="polite"
+                            hidden
+                        >
+                            <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                            <span>Enter a valid RustDesk ID</span>
+                        </p>
+                    </div>
+                    <div class="remote-control__input">
+                        <label for="remoteControlPassword">One-time password</label>
+                        <div class="share-media-popup__field">
+                            <i class="fas fa-key" aria-hidden="true"></i>
+                            <input
+                                id="remoteControlPassword"
+                                type="password"
+                                autocomplete="off"
+                                spellcheck="false"
+                                aria-describedby="remoteControlPasswordError"
+                            />
+                            <button
+                                id="remoteControlPasswordToggle"
+                                class="remote-control__toggle"
+                                type="button"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <p
+                            id="remoteControlPasswordError"
+                            class="share-media-popup__status is-invalid"
+                            aria-live="polite"
+                            hidden
+                        >
+                            <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                            <span>Enter a valid RustDesk password</span>
+                        </p>
+                    </div>
+                </div>
+                <p class="share-media-popup__hint remote-control__warning">
+                    <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                    <span>Only allow people you trust. You can end the session anytime from RustDesk.</span>
+                </p>
+            </div>
+        </template>
+
+        <template id="tpl-remote-control-ready">
+            <div class="share-media-popup remote-control">
+                <p class="share-media-popup__intro">
+                    <b class="notranslate" data-template-text="name"></b>
+                    <span>accepted your remote control request.</span>
+                </p>
+                <div class="share-media-popup__card remote-control__credentials">
+                    <div class="remote-control__credential">
+                        <span>RustDesk ID</span>
+                        <code class="notranslate" data-template-text="id"></code>
+                        <button type="button" data-copy="id" aria-label="Copy ID">
+                            <i class="far fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="remote-control__credential">
+                        <span>One-time password</span>
+                        <code class="notranslate" data-template-text="password"></code>
+                        <button type="button" data-copy="password" aria-label="Copy password">
+                            <i class="far fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <p class="share-media-popup__hint">
+                    <i class="fas fa-circle-info" aria-hidden="true"></i>
+                    <span>On desktop, RustDesk asks for the password: paste it when prompted.</span>
+                </p>
+            </div>
+        </template>
+
         <template id="tpl-room-busy-message">
             The room is limited to <span data-template-text="maxUsers"></span> users. Please try again later
         </template>
@@ -3754,6 +3896,7 @@ Note</textarea>
         <script defer src="../js/lobby.js"></script>
         <script defer src="../js/roomModeration.js"></script>
         <script defer src="../js/followMe.js"></script>
+        <script defer src="../js/remoteControl.js"></script>
         <script defer src="../js/videoGrid.js"></script>
         <script defer src="../js/screenCameraLayout.js"></script>
         <script defer src="../js/screenTouchZoom.js"></script>

@@ -313,6 +313,29 @@ module.exports = {
     },
 
     // ==========================================
+    // Remote Control (RustDesk)
+    // ==========================================
+    // Browsers can't move the mouse or type in the system, so MiroTalk only handles the consent: a presenter asks,
+    // the participant accepts and shares its RustDesk ID + one-time password (peer-to-peer, never through this server),
+    // and the presenter opens RustDesk (https://rustdesk.com). Both need the RustDesk app. Disabled by default.
+    // - downloadUrl      : where to get RustDesk, http(s):// or /path. Empty: the setup page /remote-control/setup when
+    //                      server.idServer is set, else rustdesk.com
+    // - downloadUrlPublic: true = setup page open to anyone, false = only with the link sent with a request (15 min)
+    // - server           : your self-hosted RustDesk server, shown on the setup page
+    //                      (key = contents of id_ed25519.pub, never the private key)
+    remoteControl: {
+        enabled: getEnvBoolean(process.env.REMOTE_CONTROL_ENABLED),
+        downloadUrl: process.env.REMOTE_CONTROL_DOWNLOAD_URL || '',
+        downloadUrlPublic: getEnvBoolean(process.env.REMOTE_CONTROL_DOWNLOAD_URL_PUBLIC),
+        server: {
+            idServer: process.env.REMOTE_CONTROL_SERVER_HOST || '',
+            relayServer: process.env.REMOTE_CONTROL_SERVER_RELAY || '',
+            apiServer: process.env.REMOTE_CONTROL_SERVER_API || '',
+            key: process.env.REMOTE_CONTROL_SERVER_KEY || '',
+        },
+    },
+
+    // ==========================================
     // Survey
     // ==========================================
     survey: {

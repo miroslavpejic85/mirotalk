@@ -1,0 +1,114 @@
+/*--------------------------------------------------------------
+# Remote control (RustDesk) dialogs: cards of .share-media-popup (client.css)
+--------------------------------------------------------------*/
+
+.remote-control b,
+.remote-control strong {
+    overflow-wrap: anywhere;
+}
+
+.remote-control a.share-media-popup__card {
+    text-decoration: none;
+}
+
+.remote-control .share-media-popup__card-title i {
+    color: inherit;
+}
+
+.remote-control__row {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+}
+
+.remote-control__warning i {
+    color: #ffc107;
+}
+
+.remote-control__input {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.remote-control__input label {
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* Room for the show/hide button */
+.remote-control__input #remoteControlPassword {
+    padding-inline-end: 46px;
+}
+
+.remote-control__toggle,
+.remote-control__credential button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.75);
+    background: transparent;
+    cursor: pointer;
+}
+
+.remote-control__toggle {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 4px;
+    transform: translateY(-50%);
+}
+
+/* Not the leading icon of the field */
+.share-media-popup__field .remote-control__toggle i {
+    position: static;
+    color: inherit;
+    transform: none;
+}
+
+.remote-control__toggle:hover,
+.remote-control__toggle:focus-visible,
+.remote-control__credential button:hover,
+.remote-control__credential button:focus-visible {
+    color: #fff;
+    background: var(--control-hover-bg);
+}
+
+.remote-control__credentials {
+    gap: 0;
+    padding-block: 4px;
+}
+
+.remote-control__credential {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 10px 0;
+}
+
+.remote-control__credential + .remote-control__credential {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.remote-control__credential span {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.remote-control__credential code {
+    grid-row: 2;
+    overflow-wrap: anywhere;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.remote-control__credential button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}

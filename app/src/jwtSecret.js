@@ -17,6 +17,7 @@ const PURPOSES = {
     identity: 'oidc-identity',
     oidcPresenter: 'oidc-presenter',
     breakout: 'breakout-ticket',
+    remoteControl: 'remote-control-setup',
 };
 
 let cached = null;
@@ -55,6 +56,7 @@ function getJwtKeys(rawSecret = process.env.JWT_KEY) {
                 identity: deriveKey(secret, PURPOSES.identity),
                 oidcPresenter: deriveKey(secret, PURPOSES.oidcPresenter),
                 breakout: deriveKey(secret, PURPOSES.breakout),
+                remoteControl: deriveKey(secret, PURPOSES.remoteControl),
             }),
         };
     }

@@ -12,6 +12,7 @@ const ROBOTS_DISALLOW = [
     '/logout',
     '/activeRooms',
     '/customizeRoom',
+    '/remote-control/',
     '/stats',
     '/auth/',
     '/api/',

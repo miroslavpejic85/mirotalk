@@ -78,6 +78,7 @@ const className = {
     fsOff: 'fas fa-expand-alt',
     msgPrivate: 'fas fa-paper-plane',
     geoLocation: 'fas fa-location-dot',
+    remoteControl: 'fas fa-computer-mouse',
     shareFile: 'fas fa-upload',
     shareVideoAudio: 'fab fa-youtube',
     kickOut: 'fas fa-sign-out-alt',
@@ -996,6 +997,7 @@ let isWaitingInLobby = false;
 let roomLobby = null;
 // rules set by the presenters (kept by the signaling server)
 let roomFollowMe = null;
+let remoteControl = null;
 let followMeView = null; // What follow me pinned or focused in my view { type, mediaId }
 let roomModeration = null;
 let isModerationJoinApplied = false;
@@ -2001,6 +2003,7 @@ async function initClientPeer() {
     signalingSocket.on('lobby', handleLobby);
     signalingSocket.on('moderation', handleModeration);
     signalingSocket.on('presenterRole', handlePresenterRole);
+    signalingSocket.on('remoteControl', (data) => remoteControl?.handleRequest(data));
     signalingSocket.on('followMe', (data) => roomFollowMe?.update(data));
     signalingSocket.on('roomTimeLimitReached', handleRoomTimeLimitReached);
     signalingSocket.on('roomTimeLimit', handleRoomTimeLimit);
@@ -2176,6 +2179,8 @@ function handleServerInfo(config) {
 
     roomModeration?.update({ rules: config.moderation });
     applyModerationOnJoin();
+
+    remoteControl?.configure(config.remote_control);
 
     applyPresenterStatus();
     roomFollowMe?.join(config.follow_me);
@@ -5192,6 +5197,9 @@ async function handleRTCDataChannels(peer_id) {
                             case 'editor':
                                 roomEditor?.handleMessage(peer_id, dataMessage);
                                 break;
+                            case 'remoteControl':
+                                remoteControl?.handleAnswer(peer_id, dataMessage);
+                                break;
                             default:
                                 break;
                         }
@@ -7384,6 +7392,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             const remoteFileShareBtn = document.createElement('button');
             const remotePrivateMsgBtn = document.createElement('button');
             const remoteGeoLocationBtn = document.createElement('button');
+            const remoteControlBtn = document.createElement('button');
             const remotePeerKickOut = document.createElement('button');
             const remotePeerBan = document.createElement('button');
             const remoteMakePresenterBtn = document.createElement('button');
@@ -7441,6 +7450,11 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             // remote geo location
             remoteGeoLocationBtn.setAttribute('id', peer_id + '_geoLocation');
             remoteGeoLocationBtn.className = className.geoLocation;
+
+            // remote control
+            remoteControlBtn.setAttribute('id', peer_id + '_remoteControl');
+            remoteControlBtn.className = className.remoteControl;
+            remoteControlBtn.setAttribute('aria-label', 'Remote control');
 
             // remote share file
             remoteFileShareBtn.setAttribute('id', peer_id + '_shareFile');
@@ -7592,6 +7606,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
                 );
             // Presenter actions, see updatePeerPresenterActions
             remoteDropdownContent.append(
+                createDropdownItem(remoteControlBtn, 'Remote control', remoteDropdownContent),
                 createDropdownItem(remoteMakePresenterBtn, 'Make presenter', remoteDropdownContent),
                 createDropdownItem(remoteRemovePresenterBtn, 'Remove presenter role', remoteDropdownContent),
                 createDropdownItem(remotePeerKickOut, 'Eject participant', remoteDropdownContent, true),
@@ -7697,6 +7712,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             // handle kick out button event
             handlePeerKickOutBtn(peer_id);
             handlePeerBanBtn(peer_id);
+            remoteControlBtn.addEventListener('click', () => remoteControl?.ask(peer_id));
             remoteMakePresenterBtn.addEventListener('click', () => confirmPresenterRole(peer_id, true));
             remoteRemovePresenterBtn.addEventListener('click', () => confirmPresenterRole(peer_id, false));
 
@@ -13884,6 +13900,7 @@ function setupMySettings() {
     setupRoomLobby();
     setupRoomModeration();
     setupRoomFollowMe();
+    setupRemoteControl();
 }
 
 /**
@@ -19445,6 +19462,7 @@ async function msgerAddPeers(peers) {
                     ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSelectFile`, 'fas fa-upload', 'Send file')}
                     ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSendVideoUrl`, 'fab fa-youtube', 'Share video or audio')}
                     ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pRequestGeo`, 'fas fa-location-dot', 'Request geolocation')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pRemoteControl`, className.remoteControl, 'Remote control')}
                 `;
 
                 const msgerPrivateDiv = renderRoomTemplate('tpl-msger-private-entry', {
@@ -19482,6 +19500,10 @@ async function msgerAddPeers(peers) {
                 getId(peer_id + '_pBan').addEventListener('click', (e) => {
                     e.preventDefault();
                     kickOut(peer_id, true);
+                });
+                getId(peer_id + '_pRemoteControl').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    remoteControl?.ask(peer_id);
                 });
                 getId(peer_id + '_pMakePresenter').addEventListener('click', (e) => {
                     e.preventDefault();
@@ -22223,12 +22245,15 @@ function updatePeerPresenterActions(peer_id) {
     const { peer_presenter, peer_presenter_granted } = allPeers[peer_id] || {};
     const { showKickOutBtn, showGeoLocationBtn, showPresenterRoleBtn } = buttons.remote;
     const canMakePresenter = isPresenter && showPresenterRoleBtn && !peer_presenter;
+    const canRemoteControl = !!remoteControl?.canAsk();
     const canRemovePresenter = isPresenter && showPresenterRoleBtn && !!peer_presenter_granted;
 
     const actions = {
         _geoLocation: showGeoLocationBtn,
         _kickOut: showKickOutBtn,
         _ban: showKickOutBtn && isBanEnabled,
+        _remoteControl: canRemoteControl,
+        _pRemoteControl: canRemoteControl,
         _makePresenter: canMakePresenter,
         _removePresenter: canRemovePresenter,
         _pMakePresenter: canMakePresenter,
@@ -22250,6 +22275,43 @@ function updatePeerPresenterActions(peer_id) {
 
     ['_name', '_screen_name', '_pMsgBtn'].forEach((suffix) => {
         setPresenterBadge(getId(peer_id + suffix), peer_presenter);
+    });
+}
+
+/**
+ * Remote control with RustDesk (see remoteControl.js), when enabled by the server
+ */
+function setupRemoteControl() {
+    remoteControl = new RemoteControl({
+        fire: (options) => {
+            playSound('newMessage');
+            return Swal.fire({
+                background: swBg,
+                position: 'center',
+                showClass: { popup: 'animate__animated animate__fadeInDown' },
+                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+                ...options,
+            });
+        },
+        render: renderRoomTemplate,
+        sendRequest: (peer_id) =>
+            sendToServer('remoteControl', {
+                room_id: roomId,
+                peer_name: myPeerName,
+                peer_uuid: myPeerUUID,
+                peer_id,
+            }),
+        sendAnswer: (peer_id, answer) => {
+            const channel = chatDataChannels[peer_id];
+            if (channel?.readyState !== 'open') return false;
+            channel.send(JSON.stringify({ type: 'remoteControl', ...answer }));
+            return true;
+        },
+        isPresenter: () => isPresenter,
+        getPeerName: (peer_id) => (peerConnections[peer_id] && allPeers[peer_id]?.peer_name) || '',
+        notify: (type, text) => userLog(type, text, 'top-end', 6000),
+        copy: copyTextToClipboard,
+        open: (url) => (document.location = url),
     });
 }
 

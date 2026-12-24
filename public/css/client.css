@@ -7792,6 +7792,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 }
 
 .share-media-popup__file-cta {
+    box-sizing: border-box;
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;

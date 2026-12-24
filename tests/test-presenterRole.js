@@ -139,6 +139,7 @@ describe('presenter role', function () {
             const context = vm.createContext({
                 isPresenter,
                 isBanEnabled: true,
+                remoteControl: { canAsk: () => isPresenter },
                 allPeers: { peer },
                 buttons: {
                     remote: {
@@ -157,8 +158,8 @@ describe('presenter role', function () {
         }
 
         beforeEach(() => {
-            const videoMenu = ['kickOut', 'makePresenter', 'removePresenter'];
-            const list = ['pKickOut', 'pMakePresenter', 'pRemovePresenter', 'pSelectFile'];
+            const videoMenu = ['kickOut', 'remoteControl', 'makePresenter', 'removePresenter'];
+            const list = ['pKickOut', 'pRemoteControl', 'pMakePresenter', 'pRemovePresenter', 'pSelectFile'];
             dom = new JSDOM(
                 `<style>${css}</style><p id="peer_name"></p>` +
                     videoMenu
@@ -174,7 +175,7 @@ describe('presenter role', function () {
             const guest = { peer_presenter: false, peer_presenter_granted: false };
             const granted = { peer_presenter: true, peer_presenter_granted: true };
             const original = { peer_presenter: true, peer_presenter_granted: false };
-            const kick = ['kickOut', 'pKickOut', 'pSelectFile'];
+            const kick = ['kickOut', 'remoteControl', 'pKickOut', 'pRemoteControl', 'pSelectFile'];
 
             visibleActions({ isPresenter: false, peer: granted }).should.eql(['pSelectFile']);
             visibleActions({ isPresenter: true, peer: original }).should.eql(kick);

@@ -76,6 +76,7 @@ const RoomBreakouts = require('./roomBreakouts');
 const RoomLobby = require('./roomLobby');
 const RoomModeration = require('./roomModeration');
 const RoomFollowMe = require('./roomFollowMe');
+const RemoteControl = require('./remoteControl');
 const RoomBans = require('./roomBans');
 const HtmlInjector = require('./htmlInjector');
 const { buildRobotsTxt, buildSitemapXml } = require('./seo');
@@ -317,6 +318,10 @@ const presenterHandoverDelay = Number(
     config.presenterHandover?.delaySeconds ?? (process.env.PRESENTER_HANDOVER_DELAY || 30)
 );
 const PRESENTER_HANDOVER_DELAY_MS = (presenterHandoverDelay > 0 ? presenterHandoverDelay : 30) * 1000;
+
+// Remote control with RustDesk (disabled by default): presenters ask, participants accept or decline.
+// Config files created before this option fall back to the env variables.
+const remoteControl = RemoteControl.resolveSettings(config.remoteControl ?? RemoteControl.fromEnv());
 
 // Moderation: same text as public/js/roomModeration.js, translated by the client
 const POLLS_NOT_ALLOWED = 'The presenter does not allow participants to create polls or quizzes';
@@ -962,6 +967,16 @@ app.get(['/about'], (req, res) => {
 // privacy policy
 app.get(['/privacy'], (req, res) => {
     res.sendFile(views.privacy);
+});
+
+// RustDesk setup page: needs remote control + a self-hosted RustDesk server, and the token of a request unless public
+app.get(RemoteControl.SETUP_PATH, (req, res) => {
+    const { enabled, setup, isSetupPublic } = remoteControl;
+    if (!enabled || !setup || !(isSetupPublic || RemoteControl.isSetupTokenValid(jwtKeys.remoteControl, req.query.t))) {
+        return res.status(404).sendFile(views.notFound);
+    }
+    res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    res.type('html').send(RemoteControl.renderSetupPage(setup, { appName: config.brand?.app?.name || undefined }));
 });
 
 // test Stun and Turn connections
@@ -2218,6 +2233,7 @@ io.sockets.on('connect', async (socket) => {
             lobby: RoomLobby.isEnabled(channel),
             moderation: RoomModeration.get(channel),
             follow_me: RoomFollowMe.get(channel),
+            remote_control: { enabled: remoteControl.enabled, download_url: remoteControl.downloadUrl },
             ban: banEnabled,
             survey: {
                 active: surveyEnabled,
@@ -2391,6 +2407,47 @@ io.sockets.on('connect', async (socket) => {
 
         // Sender included
         await sendToRoom(room_id, null, 'moderation', { rules: RoomModeration.get(room_id), rule, status });
+    });
+
+    /**
+     * Presenters ask a participant to control its device with RustDesk.
+     * Only the request goes through the server: the participant answers over the data channel.
+     * @param {Object} cfg
+     * @param {string} cfg.room_id
+     * @param {string} cfg.peer_id - Target participant.
+     * @param {string} cfg.peer_name - Used with peer_uuid for the presenter check.
+     * @param {string} cfg.peer_uuid - Used with peer_name for the presenter check.
+     */
+    socket.on('remoteControl', async (cfg) => {
+        if (!remoteControl.enabled) return;
+
+        const config = checkXSS(cfg);
+        if (!Validate.isValidData(config)) return;
+
+        const { room_id, peer_id, peer_name, peer_uuid } = config;
+
+        if (
+            peer_id === socket.id ||
+            !isPeerInSameRoom(socket, peer_id, room_id) ||
+            !isPeerPresenter(room_id, socket.id, peer_name, peer_uuid)
+        ) {
+            log.warn('[' + socket.id + '] Remote control request not allowed', { room_id, peer_id });
+            return;
+        }
+
+        // Every request opens a dialog on the other side
+        const now = Date.now();
+        if (now - (socket.lastRemoteControlAt || 0) < 1000) return;
+        socket.lastRemoteControlAt = now;
+
+        log.debug('[' + socket.id + '] Remote control request', { room_id, peer_id });
+
+        await sendToPeer(peer_id, sockets, 'remoteControl', {
+            peer_id: socket.id,
+            peer_name: peers[room_id][socket.id].peer_name,
+            // Lets the participant open the setup page
+            setup_token: remoteControl.setup ? RemoteControl.createSetupToken(jwtKeys.remoteControl, room_id) : null,
+        });
     });
 
     /**
