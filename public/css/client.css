@@ -971,6 +971,28 @@ body {
     background-color: rgba(255, 69, 58, 0.14);
 }
 
+/* Auto framing: a person inside the fa-expand corners, so it does not read as full screen */
+.icon-auto-framing {
+    position: relative;
+}
+
+.icon-auto-framing::after {
+    content: '\f007';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    font-size: 0.5em;
+    line-height: 1;
+    transform: translate(-50%, -50%);
+}
+
+/* Settings icons are start-aligned in a wider box: follow the corners, also in RTL */
+#mySettings .icon-auto-framing::after {
+    left: auto;
+    margin-inline-start: 0.4375em;
+    transform: translateY(-50%);
+}
+
 /* Camera / microphone blocked or unavailable: still clickable, explains why and offers a retry. */
 .init-media-notice {
     display: flex;

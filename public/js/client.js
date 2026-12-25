@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.27
+ * @version 2.6.28
  *
  */
 
@@ -28232,7 +28232,7 @@ function setupQuickDeviceSwitchDropdowns() {
         row.disabled = backgroundEffectsBusy || !useVideo;
 
         const icon = document.createElement('i');
-        icon.className = 'fas fa-expand';
+        icon.className = 'fas fa-expand icon-auto-framing';
 
         const labelSpan = document.createElement('span');
         labelSpan.className = 'device-menu-label';
