@@ -51,6 +51,7 @@ function setup() {
         `const CHAT_GPT_NAME = 'ChatGPT';
         const myPeerId = 'me';
         const isSpeechSynthesisSupported = true;
+        const speechUtterances = new Map();
         const isMobileDevice = true;
         const msgerChat = document.getElementById('msgerChat');
         let chatMessagesId = 0;
@@ -111,6 +112,93 @@ describe('chat message actions', () => {
         appendMessage('ChatGPT', '', 'left', 'Hi, how can I help?', false, null, 'Me');
         assert.deepEqual(buttons(0), ['delete', 'copy', 'reaction']);
         assert.deepEqual(buttons(1), ['delete', 'copy', 'reaction', 'speech']);
+    });
+
+    describe('stop reading aloud', () => {
+        function setupSpeech() {
+            const { window } = new JSDOM(`<div id="msgerChat">
+                <button id="msg-speech-0" class="speech"></button><span id="message-0">A long answer</span>
+                <button id="msg-speech-1" class="speech"></button><span id="message-1">hello</span>
+            </div><button id="msgerStopSpeakingBtn" class="hidden"></button>`);
+            Object.defineProperty(window.HTMLElement.prototype, 'innerText', {
+                get() {
+                    return this.textContent;
+                },
+            });
+            const { document } = window;
+            const queue = [];
+            const track = { enabled: true };
+            const context = vm.createContext({
+                document,
+                msgerChat: document.getElementById('msgerChat'),
+                msgerStopSpeakingBtn: document.getElementById('msgerStopSpeakingBtn'),
+                getId: (id) => document.getElementById(id),
+                className: { speech: 'speech', speechStop: 'stop' },
+                setTippy() {},
+                setInterval: () => 0,
+                clearInterval() {},
+                localAudioMediaStream: null,
+                getAudioTrack: () => track,
+                myAudioStatus: true,
+                SpeechSynthesisUtterance: class {},
+                window: {
+                    speechSynthesis: {
+                        speak: (speech) => queue.push(speech),
+                        // Browsers report canceled speech later, through onerror
+                        cancel: () => queue.splice(0).forEach((speech) => setImmediate(() => speech.onerror())),
+                    },
+                },
+            });
+            const functions = [
+                'speechMessage',
+                'speak',
+                'stopSpeaking',
+                'updateSpeechControls',
+                'onSpeechDone',
+                'setMicSilenced',
+                'speechElementText',
+            ];
+            vm.runInContext(
+                `const speechUtterances = new Map(); let speechWatchdog = null;
+                ${functions.map(extractFunction).join('\n')}
+                this.api = { ${functions.join(', ')} };`,
+                context
+            );
+            const state = () => ({
+                stopShown: !document.getElementById('msgerStopSpeakingBtn').classList.contains('hidden'),
+                icons: [0, 1].map((n) => document.getElementById(`msg-speech-${n}`).className),
+                queued: queue.length,
+                micOn: track.enabled,
+            });
+            return { ...context.api, queue, state };
+        }
+        const idle = { stopShown: false, icons: ['speech', 'speech'], queued: 0, micOn: true };
+
+        it('stops the current and queued messages at once, then reads new ones normally', async () => {
+            const { speechMessage, stopSpeaking, queue, state } = setupSpeech();
+            speechMessage(true, 'ChatGPT', 'A long answer', 'message-0');
+            speechMessage(true, 'Bob', 'hello', 'message-1');
+            assert.deepEqual(state(), { stopShown: true, icons: ['stop', 'stop'], queued: 2, micOn: false });
+
+            stopSpeaking();
+            assert.deepEqual(state(), idle);
+
+            // The late events of the canceled speech must not end the new one (mic open while reading)
+            speechMessage(true, 'Bob', 'hello', 'message-1');
+            await new Promise((r) => setTimeout(r, 5));
+            assert.deepEqual(state(), { stopShown: true, icons: ['speech', 'stop'], queued: 1, micOn: false });
+
+            queue.shift().onend();
+            assert.deepEqual(state(), idle);
+        });
+
+        it('stops from the Speech button of the message being read', () => {
+            const { speechElementText, state } = setupSpeech();
+            speechElementText(false, 'Bob', 'message-0');
+            assert.deepEqual(state(), { stopShown: true, icons: ['stop', 'speech'], queued: 1, micOn: false });
+            speechElementText(false, 'Bob', 'message-0');
+            assert.deepEqual(state(), idle);
+        });
     });
 
     it('turns only real addresses into links, not text like "Agenda: intro"', () => {

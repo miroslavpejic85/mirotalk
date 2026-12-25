@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.25
+ * @version 2.6.26
  *
  */
 
@@ -94,6 +94,7 @@ const className = {
     edit: 'fas fa-pen',
     copy: 'fas fa-copy',
     speech: 'fas fa-volume-high',
+    speechStop: 'fas fa-circle-stop',
     heart: 'fas fa-heart',
     pip: 'fas fa-images',
     screenCamLayout: 'fas fa-clone',
@@ -310,6 +311,7 @@ const msgerShowChatOnMsg = getId('msgerShowChatOnMsg');
 const msgerSpeechMsgDiv = getId('msgerSpeechMsgDiv');
 const msgerSpeechMsg = getId('msgerSpeechMsg');
 const msgerTime12h = getId('msgerTime12h');
+const msgerStopSpeakingBtn = getId('msgerStopSpeakingBtn');
 const msgerSendBtn = getId('msgerSendBtn');
 
 const chatInputEmoji = {
@@ -956,7 +958,7 @@ let isChatMarkdownOn = false;
 let isChatPasteTxt = false;
 let pinChatByDefault = false;
 let speechInMessages = false;
-let speechUtterances = new Set(); // queued TTS, the mic stays silenced while not empty
+let speechUtterances = new Map(); // queued TTS => id of the chat text being read, the mic stays silenced while not empty
 let speechWatchdog = null;
 let chatTime12h = false; // chat time in 12-hour AM/PM format
 let isSpeechSynthesisSupported = 'speechSynthesis' in window;
@@ -10799,12 +10801,14 @@ function setChatRoomBtn() {
         msgerSpeechMsg.addEventListener('change', (e) => {
             playSound('switch');
             speechInMessages = e.currentTarget.checked;
+            if (!speechInMessages) stopSpeaking();
             speechInMessages
                 ? userLog('switch', 'Read incoming messages aloud ON', undefined, undefined, true)
                 : userLog('switch', 'Read incoming messages aloud OFF', undefined, undefined, false);
             lsSettings.speech_in_msg = speechInMessages;
             lS.setSettings(lsSettings);
         });
+        msgerStopSpeakingBtn.addEventListener('click', stopSpeaking);
     } else {
         elemDisplay(msgerSpeechMsgDiv, false);
     }
@@ -18170,9 +18174,18 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
     }
 
     setPeerChatAvatarImgName('left', msgFrom, msgFromAvatar);
-    appendMessage(msgFrom, leftChatAvatar, 'left', msg, msgPrivate, msgId, msgFrom, peer_id || msgFromId);
+    const textId = appendMessage(
+        msgFrom,
+        leftChatAvatar,
+        'left',
+        msg,
+        msgPrivate,
+        msgId,
+        msgFrom,
+        peer_id || msgFromId
+    );
     speechInMessages
-        ? speechMessage(true, msgFrom, msg)
+        ? speechMessage(true, msgFrom, msg, textId)
         : playSound('chatMessage', { event: msgPrivate ? 'chatPrivate' : 'chatPublic' });
 
     // Screen reader announcement for incoming chat message
@@ -18533,6 +18546,7 @@ function replaceEmojiShortcuts(text) {
  * @param {string} to peer name
  * @param {string} fromId author peer id (set only for messages shared with peers)
  * @param {number} createdAt set only for messages shown again after a page reload
+ * @returns {string} id of the message text element
  */
 function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', fromId = '', createdAt = 0) {
     const now = createdAt ? new Date(createdAt) : new Date();
@@ -18677,6 +18691,8 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
     }
     chatMessagesId++;
     toggleMsgerEmptyNotice();
+
+    return message?.id || '';
 }
 
 /**
@@ -19078,28 +19094,63 @@ function streamMessage(element, message, speed = 100) {
  * @param {boolean} newMsg true/false
  * @param {string} from peer_name
  * @param {string} msg message
+ * @param {string} elemId id of the chat text being read
  */
-function speechMessage(newMsg = true, from, msg) {
-    speak((newMsg ? 'New' : '') + ' message from:' + from + '. The message is:' + msg);
+function speechMessage(newMsg = true, from, msg, elemId = '') {
+    speak((newMsg ? 'New' : '') + ' message from:' + from + '. The message is:' + msg, elemId);
 }
 
 /**
  * Speak text locally with the outgoing mic silenced, so speakers never leak it (e.g. private messages) into the call
  * @param {string} text
+ * @param {string} elemId id of the chat text being read
  */
-function speak(text) {
+function speak(text, elemId = '') {
     const speech = new SpeechSynthesisUtterance(text);
     speech.rate = 0.9;
     speech.onend = speech.onerror = () => onSpeechDone(speech);
     // Strong reference: Chrome may garbage-collect queued utterances and never fire onend
-    speechUtterances.add(speech);
+    speechUtterances.set(speech, elemId);
     setMicSilenced(true);
+    updateSpeechControls();
     window.speechSynthesis.speak(speech);
 }
 
+/**
+ * Stop the text being read and drop what is queued; new messages are still read aloud if enabled
+ */
+function stopSpeaking() {
+    if (!speechUtterances.size) return;
+    speechUtterances.clear();
+    window.speechSynthesis.cancel();
+    setMicSilenced(false);
+    updateSpeechControls();
+}
+
+/**
+ * Show the stop button while reading, and turn the Speech button of the messages being read into stop
+ */
+function updateSpeechControls() {
+    // The button makes the composer taller: keep the last message in view
+    const isAtBottom = msgerChat.scrollHeight - msgerChat.scrollTop - msgerChat.clientHeight < 5;
+    msgerStopSpeakingBtn.classList.toggle('hidden', !speechUtterances.size);
+    if (isAtBottom) msgerChat.scrollTop = msgerChat.scrollHeight;
+
+    const reading = new Set(speechUtterances.values());
+    msgerChat.querySelectorAll('button[id^="msg-speech-"]').forEach((button) => {
+        const isReading = reading.has(button.id.replace('msg-speech-', 'message-'));
+        const icon = isReading ? className.speechStop : className.speech;
+        if (button.className === icon) return;
+        button.className = icon;
+        setTippy(button, isReading ? 'Stop speech' : 'Speech', 'top');
+    });
+}
+
 function onSpeechDone(speech) {
-    speechUtterances.delete(speech);
+    // Already dropped by stopSpeaking()
+    if (!speechUtterances.delete(speech)) return;
     if (!speechUtterances.size) setMicSilenced(false);
+    updateSpeechControls();
 }
 
 /**
@@ -19114,6 +19165,7 @@ function setMicSilenced(silenced) {
             if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
             speechUtterances.clear();
             setMicSilenced(false);
+            updateSpeechControls();
         }, 1000);
     }
     const audioTrack = getAudioTrack(localAudioMediaStream);
@@ -19121,16 +19173,17 @@ function setMicSilenced(silenced) {
 }
 
 /**
- * Speech element text
+ * Speech element text, or stop if it is already being read
  * @param {boolean} newMsg true/false
  * @param {string} from peer_name
  * @param {string} elemId
  */
 function speechElementText(newMsg = true, from, elemId) {
+    if ([...speechUtterances.values()].includes(elemId)) return stopSpeaking();
     const element = getId(elemId);
     const text = element ? element.innerText.trim() : '';
     if (!text) return;
-    speechMessage(newMsg, from, text);
+    speechMessage(newMsg, from, text, elemId);
 }
 
 /**
@@ -20201,9 +20254,9 @@ async function getChatGPTmessage(msg) {
                 chatGPTcontext = context ? context : [];
                 ensureChatGPTConversationEntry();
                 setPeerChatAvatarImgName('left', CHAT_GPT_NAME);
-                appendMessage(CHAT_GPT_NAME, images.chatgpt, 'left', message, true, null, myPeerName);
+                const textId = appendMessage(CHAT_GPT_NAME, images.chatgpt, 'left', message, true, null, myPeerName);
                 speechInMessages
-                    ? speechMessage(true, CHAT_GPT_NAME, message)
+                    ? speechMessage(true, CHAT_GPT_NAME, message, textId)
                     : playSound('chatMessage', { event: 'chatPrivate' });
             }.bind(this)
         )
