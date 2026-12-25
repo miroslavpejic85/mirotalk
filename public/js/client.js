@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.20
+ * @version 2.6.21
  *
  */
 
@@ -1198,6 +1198,9 @@ function setButtonsToolTip() {
     setTippy(msgerCleanTextBtn, 'Clear', 'top');
     setTippy(msgerPasteBtn, 'Paste', 'top');
     setTippy(msgerSendBtn, 'Send', 'top');
+    setTippy(msgerShowChatOnMsg, 'Open chat on new messages', 'bottom');
+    setTippy(msgerSpeechMsg, 'Read incoming messages aloud', 'bottom');
+    setTippy(msgerTime12h, 'Use 12-hour AM/PM time', 'bottom');
     // Chat participants buttons
     setTippy(msgerCPCloseBtn, 'Close', 'bottom');
     // Caption buttons
@@ -1205,7 +1208,8 @@ function setButtonsToolTip() {
     setTippy(captionMaxBtn, 'Maximize', 'bottom');
     setTippy(captionMinBtn, 'Minimize', 'bottom');
     setTippy(captionTogglePin, 'Toggle caption pin', 'bottom');
-    setTippy(captionTheme, 'Ghost theme', 'bottom');
+    setTippy(captionTheme, 'Toggle transparency', 'bottom');
+    setTippy(transcriptShowOnMsgEl, 'Open captions on new transcripts', 'bottom');
     setTippy(transcriptSendToAllEl, 'When enabled, your transcription will be sent to all participants', 'bottom');
     setTippy(
         transcriptWhisperModeEl,
@@ -10770,8 +10774,8 @@ function setChatRoomBtn() {
         playSound('switch');
         showChatOnMessage = e.currentTarget.checked;
         showChatOnMessage
-            ? userLog('switch', 'Chat will be shown, when you receive a new message', undefined, undefined, true)
-            : userLog('switch', 'Chat not will be shown, when you receive a new message', undefined, undefined, false);
+            ? userLog('switch', 'Auto-open chat ON', undefined, undefined, true)
+            : userLog('switch', 'Auto-open chat OFF', undefined, undefined, false);
         lsSettings.show_chat_on_msg = showChatOnMessage;
         lS.setSettings(lsSettings);
     });
@@ -10782,14 +10786,8 @@ function setChatRoomBtn() {
             playSound('switch');
             speechInMessages = e.currentTarget.checked;
             speechInMessages
-                ? userLog(
-                      'switch',
-                      'When You receive a new message, it will be converted into speech',
-                      undefined,
-                      undefined,
-                      true
-                  )
-                : userLog('switch', 'You have disabled speech messages', undefined, undefined, false);
+                ? userLog('switch', 'Read incoming messages aloud ON', undefined, undefined, true)
+                : userLog('switch', 'Read incoming messages aloud OFF', undefined, undefined, false);
             lsSettings.speech_in_msg = speechInMessages;
             lS.setSettings(lsSettings);
         });
@@ -11022,20 +11020,8 @@ function setCaptionRoomBtn() {
             playSound('switch');
             transcriptShowOnMsg = e.currentTarget.checked;
             transcriptShowOnMsg
-                ? userLog(
-                      'switch',
-                      'Caption will be shown, when you receive a new transcript',
-                      undefined,
-                      undefined,
-                      true
-                  )
-                : userLog(
-                      'switch',
-                      'Caption will not be shown, when you receive a new transcript',
-                      undefined,
-                      undefined,
-                      false
-                  );
+                ? userLog('switch', 'Auto-open captions ON', undefined, undefined, true)
+                : userLog('switch', 'Auto-open captions OFF', undefined, undefined, false);
             lsSettings.transcript_show_on_msg = transcriptShowOnMsg;
             lS.setSettings(lsSettings);
         });

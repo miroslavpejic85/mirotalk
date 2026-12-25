@@ -227,9 +227,9 @@ describe('SweetAlert notification UX', function () {
         'Audio pitch bar',
         'Custom theme keep',
         'Keyboard shortcuts',
-        'Chat will be shown, when you receive a new message',
-        'You have disabled speech messages',
-        'Caption will be shown, when you receive a new transcript',
+        'Auto-open chat ON',
+        'Read incoming messages aloud OFF',
+        'Auto-open captions ON',
         'Transcription will be sent to all participants',
         'Server-side Whisper transcription enabled',
     ]) {
