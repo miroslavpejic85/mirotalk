@@ -1186,6 +1186,7 @@ body {
 
 #myCurrentSessionTime {
     font-size: 14px;
+    font-variant-numeric: tabular-nums; /* same width every second */
     color: var(--ink);
     margin-inline: 10px 5px;
 }

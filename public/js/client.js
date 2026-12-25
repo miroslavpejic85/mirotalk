@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.24
+ * @version 2.6.25
  *
  */
 
@@ -10267,15 +10267,13 @@ function takeSnapshot(video) {
  */
 function startSessionTime() {
     let callStartTime = Date.now();
-    let callElapsedSecondsTime = 0;
     elemDisplay(mySessionTime, true);
     setInterval(function printTime() {
-        callElapsedSecondsTime++;
-        let callElapsedTime = Date.now() - callStartTime;
-        mySessionTime.innerText = getTimeToString(callElapsedTime);
+        const callElapsedTime = getTimeToString(Date.now() - callStartTime);
+        mySessionTime.innerText = callElapsedTime;
         const myCurrentSessionTime = getId('myCurrentSessionTime');
         if (myCurrentSessionTime) {
-            myCurrentSessionTime.innerText = secondsToHms(callElapsedSecondsTime);
+            myCurrentSessionTime.innerText = callElapsedTime;
         }
     }, 1000);
 }
