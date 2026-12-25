@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.26
+ * @version 2.6.27
  *
  */
 
@@ -205,6 +205,7 @@ const initMediaNoticeText = getId('initMediaNoticeText');
 const initMediaRetryBtn = getId('initMediaRetryBtn');
 const initVideoSelect = getId('initVideoSelect');
 const initMicrophoneSelect = getId('initMicrophoneSelect');
+const initBluetoothHint = getId('initBluetoothHint');
 const initSpeakerSelect = getId('initSpeakerSelect');
 const usernameEmoji = getId('usernameEmoji');
 
@@ -467,6 +468,7 @@ const switchPushToTalk = getId('switchPushToTalk');
 const switchAudioPitchBar = getId('switchAudioPitchBar');
 const switchSpeakingHighlight = getId('switchSpeakingHighlight');
 const audioInputSelect = getId('audioSource');
+const bluetoothHint = getId('bluetoothHint');
 const audioOutputSelect = getId('audioOutput');
 const audioOutputDiv = getId('audioOutputDiv');
 const speakerTestBtn = getId('speakerTestBtn');
@@ -2771,9 +2773,6 @@ async function whoAreYou() {
     setupBackgroundControls();
     await loadLocalStorage();
 
-    // detect low quality bluetooth headset
-    detectBluetoothHeadset(true);
-
     if (!useVideo || !buttons.main.showVideoBtn) {
         displayElements([
             { element: getId('initVideo'), display: false },
@@ -2877,6 +2876,9 @@ async function whoAreYou() {
 
     // Show initUser injected into Swal html
     initUser.classList.toggle('hidden');
+
+    // detect low quality bluetooth headset (once the dialog is visible, the hint is timed)
+    if (useAudio && buttons.main.showAudioBtn) detectBluetoothHeadset(true);
 
     // select video - audio
 
@@ -6400,7 +6402,9 @@ async function refreshMyAudioVideoDevices() {
     }
 }
 
+const BLUETOOTH_HINT_DURATION = 8000; // ms
 const bluetoothWarnedMics = new Set();
+let bluetoothHintTimer = null;
 
 /**
  * Check if a microphone label indicates a low quality Bluetooth hands-free (HFP/HSP/SCO) audio profile.
@@ -6417,7 +6421,27 @@ function isLowQualityBluetoothMic(micName) {
 }
 
 /**
- * Detect low quality bluetooth devices (warns once per device)
+ * Show the Bluetooth hint under a microphone select for a few seconds
+ * @param {HTMLElement} hintEl
+ */
+function showBluetoothHint(hintEl) {
+    hideBluetoothHint();
+    hintEl.hidden = false;
+    bluetoothHintTimer = setTimeout(hideBluetoothHint, BLUETOOTH_HINT_DURATION);
+}
+
+/**
+ * Hide the Bluetooth hint wherever it is shown (pre-join, settings, audio menu)
+ */
+function hideBluetoothHint() {
+    clearTimeout(bluetoothHintTimer);
+    initBluetoothHint.hidden = true;
+    bluetoothHint.hidden = true;
+    audioMenu?.querySelector('.bluetooth-hint')?.remove();
+}
+
+/**
+ * Detect low quality bluetooth devices (hints once per device)
  * @param {boolean} init indicates if it's during inizialization before join room
  */
 function detectBluetoothHeadset(init = false) {
@@ -6427,12 +6451,11 @@ function detectBluetoothHeadset(init = false) {
     const micName = getSelectedOptionText(selectEl);
     console.log('Selected microphone:', micName);
 
+    hideBluetoothHint();
+
     if (!isLowQualityBluetoothMic(micName) || bluetoothWarnedMics.has(micName)) return;
     bluetoothWarnedMics.add(micName);
-    // Native alert: a Swal popup would replace the pre-join dialog
-    alert(
-        "⚠️ You're using a Bluetooth headset with limited audio quality. For best results, use your device's built-in microphone or a wired headset."
-    );
+    showBluetoothHint(init ? initBluetoothHint : bluetoothHint);
 }
 
 /**
@@ -28467,6 +28490,11 @@ function setupQuickDeviceSwitchDropdowns() {
         const audioMeterEntries = [];
         appendSelectOptions(audioMenu, audioInputSelect, 'No microphones found', rebuildAudioMenu, audioMeterEntries);
         if (audioMeterManager.active) audioMeterManager.start(audioMeterEntries);
+        if (!bluetoothHint.hidden) {
+            const menuHint = bluetoothHint.cloneNode(true);
+            menuHint.removeAttribute('id');
+            audioMenu.appendChild(menuHint);
+        }
 
         const showNoiseSuppression = buttons.settings.customNoiseSuppression && isRNNoiseSupported;
         const showPushToTalk = !isMobileDevice;

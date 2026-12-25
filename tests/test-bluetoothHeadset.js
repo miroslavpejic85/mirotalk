@@ -15,19 +15,30 @@ function extractFunction(name) {
 }
 
 function createContext() {
-    const calls = [];
+    const timers = new Map();
     const context = {
         console: { log() {} },
-        alert: () => calls.push({ type: 'alert' }),
-        userLog: (type, message) => calls.push({ type, message }),
+        setTimeout: (fn) => {
+            const id = timers.size + 1;
+            timers.set(id, fn);
+            return id;
+        },
+        clearTimeout: (id) => timers.delete(id),
+        runTimers: () => [...timers.values()].forEach((fn) => fn()),
+        audioMenu: null,
+        initBluetoothHint: { hidden: true },
+        bluetoothHint: { hidden: true },
         initMicrophoneSelect: { options: [], selectedIndex: -1 },
         audioInputSelect: { options: [], selectedIndex: -1 },
-        calls,
     };
     vm.createContext(context);
     vm.runInContext(
         [
+            'const BLUETOOTH_HINT_DURATION = 8000;',
             'const bluetoothWarnedMics = new Set();',
+            'let bluetoothHintTimer = null;',
+            extractFunction('showBluetoothHint'),
+            extractFunction('hideBluetoothHint'),
             extractFunction('isLowQualityBluetoothMic'),
             extractFunction('getSelectedOptionText'),
             extractFunction('detectBluetoothHeadset'),
@@ -76,16 +87,33 @@ describe('Bluetooth headset detection', () => {
         }
     });
 
-    it('uses a native alert and warns once per device', () => {
+    it('shows a timed hint once per device', () => {
+        const ctx = createContext();
         select(ctx, 'initMicrophoneSelect', 'Headset Microphone (Jabra Evolve2 30)');
         ctx.detectBluetoothHeadset(true);
-        assert.equal(ctx.calls.length, 0);
+        assert.equal(ctx.initBluetoothHint.hidden, true);
 
         select(ctx, 'initMicrophoneSelect', 'AirPods Pro');
         ctx.detectBluetoothHeadset(true);
+        assert.equal(ctx.initBluetoothHint.hidden, false);
+        assert.equal(ctx.bluetoothHint.hidden, true);
+
+        ctx.runTimers();
+        assert.equal(ctx.initBluetoothHint.hidden, true);
+
         select(ctx, 'audioInputSelect', 'AirPods Pro');
         ctx.detectBluetoothHeadset();
-        assert.equal(ctx.calls.length, 1);
-        assert.equal(ctx.calls[0].type, 'alert');
+        assert.equal(ctx.bluetoothHint.hidden, true);
+    });
+
+    it('hides the hint as soon as another microphone is selected', () => {
+        const ctx = createContext();
+        select(ctx, 'audioInputSelect', 'AirPods Pro');
+        ctx.detectBluetoothHeadset();
+        assert.equal(ctx.bluetoothHint.hidden, false);
+
+        select(ctx, 'audioInputSelect', 'MacBook Pro Microphone');
+        ctx.detectBluetoothHeadset();
+        assert.equal(ctx.bluetoothHint.hidden, true);
     });
 });

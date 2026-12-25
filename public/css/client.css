@@ -988,6 +988,59 @@ body {
     background: color-mix(in srgb, var(--ds-warning, #ffc107) 14%, transparent);
 }
 
+/* Timed Bluetooth microphone hint, under the microphone select (pre-join, settings, audio menu) */
+.bluetooth-hint {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: rgba(var(--ink-rgb), 0.72);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    text-align: left;
+    transition:
+        opacity 0.3s ease,
+        display 0.3s allow-discrete;
+}
+
+.bluetooth-hint[hidden] {
+    display: none;
+    opacity: 0;
+}
+
+@starting-style {
+    .bluetooth-hint {
+        opacity: 0;
+    }
+}
+
+.bluetooth-hint > i {
+    flex: 0 0 auto;
+    color: var(--ds-warning, #ffc107);
+}
+
+.bluetooth-hint > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.initComands > .bluetooth-hint {
+    flex: 1 1 100%;
+}
+
+#audioSource + .bluetooth-hint {
+    margin-top: 8px;
+}
+
+.app-dropdown-menu > .bluetooth-hint {
+    padding: 6px 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bluetooth-hint {
+        transition: none;
+    }
+}
+
 .init-media-notice[hidden] {
     display: none;
 }
