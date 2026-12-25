@@ -6412,7 +6412,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     border-inline-end: var(--border);
     border-radius: 12px;
 }
@@ -6544,6 +6544,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
         width: 100%;
         min-width: 0;
         height: 46px;
+        min-height: 44px; /* touch target */
         margin: 1px 0;
         gap: 6px;
         display: flex;
@@ -6619,9 +6620,8 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 2px 3px;
-    min-height: 44px;
-    padding: 9px 12px;
+    margin: 1px 0;
+    padding: 11px 12px;
     float: left;
     text-align: start;
     color: var(--ink);
