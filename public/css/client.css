@@ -9096,7 +9096,7 @@ body {
 }
 
 .orange {
-    color: orange !important;
+    color: var(--icon-lit, orange) !important;
 }
 
 .state-on {

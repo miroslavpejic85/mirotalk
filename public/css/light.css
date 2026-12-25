@@ -13,7 +13,7 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
     --light-green: #11703a;
     --light-blue: #1d56c0;
     --light-amber: #8a5300;
-    --icon-lit: #b45309; /* open picker, raised hand: yellow in the dark themes */
+    --icon-lit: #b45309; /* open picker, raised hand, stop screen share: yellow or orange in the dark themes */
     --select-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23111111' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --select-icon-video: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='23 7 16 12 23 17 23 7'/%3e%3crect x='1' y='5' width='15' height='14' rx='2' ry='2'/%3e%3c/svg%3e");
     --select-icon-mic: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z'/%3e%3cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3e%3cline x1='12' y1='19' x2='12' y2='23'/%3e%3cline x1='8' y1='23' x2='16' y2='23'/%3e%3c/svg%3e");
@@ -263,8 +263,13 @@ html[data-scheme='light'] body .flatpickr-calendar {
     color: var(--light-red);
 }
 
+[data-scheme='light'] #bottomButtons .app-dropdown-menu .app-dropdown-danger.app-dropdown-danger {
+    color: var(--light-red);
+}
+
 [data-scheme='light']
     :is(
+        #receiveHideBtn:hover,
         .share-media-popup__status.is-valid,
         .network-quality--excellent,
         .lobby-accept-btn,

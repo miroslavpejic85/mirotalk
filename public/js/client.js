@@ -15970,7 +15970,7 @@ function updateScreenSharingUI(isScreenStreaming, init) {
     }
 
     isScreenStreaming
-        ? setColor(init ? initScreenShareBtn : screenShareBtn, 'orange')
+        ? setColor(init ? initScreenShareBtn : screenShareBtn, 'var(--icon-lit, orange)')
         : setColor(init ? initScreenShareBtn : screenShareBtn, 'var(--ink)');
 
     screenReaderAccessibility.announceMessage(isScreenStreaming ? 'Screen sharing started' : 'Screen sharing stopped');
