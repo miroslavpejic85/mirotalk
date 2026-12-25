@@ -42,7 +42,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.12
+ * @version 2.6.20
  *
  */
 
@@ -75,6 +75,7 @@ const RoomQuizzes = require('./roomQuizzes');
 const RoomBreakouts = require('./roomBreakouts');
 const RoomLobby = require('./roomLobby');
 const RoomModeration = require('./roomModeration');
+const Ai = require('./aiAccess');
 const RoomFollowMe = require('./roomFollowMe');
 const RemoteControl = require('./remoteControl');
 const RoomBans = require('./roomBans');
@@ -297,6 +298,24 @@ function isOidcPresenterTokenValid(token, roomId) {
     }
 }
 
+// Same for the logged-in OIDC user, whoever it is: lets features restricted to some users recognize it
+function createOidcUserToken(roomId, { sub, email, email_verified }) {
+    const user = { sub, email, email_verified };
+    return jwt.sign({ scope: 'oidc-user', roomId: String(roomId), user }, jwtKeys.oidcUser, {
+        expiresIn: OIDC_PRESENTER_TOKEN_EXP,
+    });
+}
+
+function getOidcTokenUser(token, roomId) {
+    if (!OIDC.enabled || !token || typeof token !== 'string') return null;
+    try {
+        const decoded = jwt.verify(token, jwtKeys.oidcUser, JWT_VERIFY_OPTIONS);
+        return decoded?.scope === 'oidc-user' && decoded.roomId === String(roomId) ? decoded.user : null;
+    } catch {
+        return null;
+    }
+}
+
 // Breakout rooms (disabled by default): when disabled every breakout request is ignored.
 // Config files created before this option fall back to the env variable.
 const breakoutRoomsEnabled = (config.breakoutRooms?.enabled ?? process.env.BREAKOUT_ROOMS_ENABLED === 'true') === true;
@@ -503,6 +522,11 @@ if (configChatGPT.enabled) {
         log.warning('ChatGPT seems enabled, but you missing the apiKey!');
     }
 }
+
+// Who can use the AI assistants, and how much
+const aiAccess = new Ai.AiAccess(Ai.resolveAllowedUsers(config));
+const aiLimits = Ai.resolveLimits(config.aiLimits);
+const aiUsageLimiter = Ai.createUsageLimiter(aiLimits);
 
 function getChatGPTParams(messages) {
     const reasoningEffort = configChatGPT.reasoning_effort ?? 'none';
@@ -1057,11 +1081,13 @@ app.get('/oidcPresenterToken', (req, res) => {
         return res.json({ token: null });
     }
 
+    const userToken = createOidcUserToken(room, req.oidc.user || {});
+
     if (!isOidcConfiguredPresenter(req.oidc.user, roomPresenters)) {
-        return res.json({ token: null });
+        return res.json({ token: null, userToken });
     }
 
-    return res.json({ token: createOidcPresenterToken(room) });
+    return res.json({ token: createOidcPresenterToken(room), userToken });
 });
 
 // Issue a short-lived token with the display name verified by the OIDC provider, so the client
@@ -1743,6 +1769,7 @@ io.sockets.on('connect', async (socket) => {
     socket.on('disconnect', async (reason) => {
         removeIP(socket);
         chatTranslationLimiter?.remove(socket.id);
+        aiUsageLimiter.removePeer(socket.id);
         const lobbyRoom = RoomLobby.removePeer(socket.id);
         if (lobbyRoom) notifyLobbyPresenters(lobbyRoom);
         for (let channel in socket.channels) {
@@ -1785,21 +1812,13 @@ io.sockets.on('connect', async (socket) => {
                 // Security: only a joined peer of the room may use the ChatGPT proxy.
                 if (!isPeerInRoom(room_id, socket.id)) return cb({ message: 'Room not found' });
                 if (!configChatGPT.enabled) return cb({ message: 'ChatGPT seems disabled, try later!' });
+                const denial = getAiDenial(room_id, socket.id, 'chatGPT');
+                if (denial) return cb({ message: denial });
                 // https://platform.openai.com/docs/api-reference/completions/create
                 try {
-                    const { time, prompt, context } = params;
-                    // Add the prompt to the context
-                    context.push({ role: 'user', content: prompt });
-
-                    // Prevent memory leak: Limit context size to last 20 messages (10 exchanges)
-                    const MAX_CONTEXT_MESSAGES = 20;
-                    if (context.length > MAX_CONTEXT_MESSAGES) {
-                        // Keep the system message (if exists) and the most recent messages
-                        const systemMessage = context[0]?.role === 'system' ? [context[0]] : [];
-                        const recentMessages = context.slice(-MAX_CONTEXT_MESSAGES);
-                        context.length = 0; // Clear array
-                        context.push(...systemMessage, ...recentMessages);
-                    }
+                    const { time, prompt, context: history } = params || {};
+                    const { error: refused, context } = prepareAiRequest(room_id, socket, prompt, history);
+                    if (refused) return cb({ message: refused });
 
                     // Call OpenAI's API to generate response (with retry on transient 5xx errors)
                     const MAX_RETRIES = 3;
@@ -1905,6 +1924,7 @@ io.sockets.on('connect', async (socket) => {
             create_room_token,
             identity_token,
             oidc_presenter_token,
+            oidc_user_token,
             peer_video,
             peer_audio,
             peer_video_status,
@@ -2073,6 +2093,10 @@ io.sockets.on('connect', async (socket) => {
         const oidcPresenter = isOidcPresenterTokenValid(oidc_presenter_token, channel);
         if (oidcPresenter) is_presenter = true;
 
+        // Logged-in OIDC user, bound to this room. A guest admitted from the lobby may have waited longer than its token lasts
+        const lobbyOidcUser = lobbyAdmitted && socket.lobbyOidcUser?.channel === channel && socket.lobbyOidcUser.user;
+        const oidcUser = getOidcTokenUser(oidc_user_token, channel) || lobbyOidcUser || null;
+
         // room locked by the participants can't join (peers moved by a breakout ticket were already in)
         if (peers[channel]['lock'] === true && !breakoutTicket) {
             if (RoomPassword.isBlocked(peer_ip, channel)) {
@@ -2158,6 +2182,7 @@ io.sockets.on('connect', async (socket) => {
             !verifiedPeerName
         ) {
             delete presenters[channel][socket.id];
+            socket.lobbyOidcUser = { channel, user: oidcUser };
             return holdInLobby(channel, cfg, peer_name, peer_avatar);
         }
 
@@ -2217,6 +2242,7 @@ io.sockets.on('connect', async (socket) => {
         // Breakout tickets are bound to it, and revoked with the socket (kick out)
         socket.peerUuid = typeof peer_uuid === 'string' ? peer_uuid : '';
         socket.authIdentity = authenticatedUsername || verifiedPeerName || '';
+        socket.aiIdentity = Ai.createIdentity({ username: authenticatedUsername, oidcUser });
         socket.breakoutTicketIds = new Set(breakoutTicket ? [breakoutTicket.jti] : []);
 
         const peerCounts = getPeerCount(channel);
@@ -2232,6 +2258,7 @@ io.sockets.on('connect', async (socket) => {
             join_locked: peers[channel]['joinLock'] === true,
             lobby: RoomLobby.isEnabled(channel),
             moderation: RoomModeration.get(channel),
+            ai_access: getAiAccessState(channel, socket.id),
             follow_me: RoomFollowMe.get(channel),
             remote_control: { enabled: remoteControl.enabled, download_url: remoteControl.downloadUrl },
             ban: banEnabled,
@@ -2290,6 +2317,14 @@ io.sockets.on('connect', async (socket) => {
             } else if (isRoomPresenter(channel, socket.id)) {
                 await sendToPeer(socket.id, sockets, 'lobby', { action: 'list', peers: RoomLobby.list(channel) });
             }
+        }
+
+        // AI assistants: a new person to choose from for the presenters picking who can use them
+        if (aiAccess.hasSelectedMode(getMainRoom(channel))) {
+            const managers = Object.keys(channels[channel]).filter(
+                (id) => id !== socket.id && isRoomPresenter(channel, id)
+            );
+            notifyAiAccess(channel, managers, true);
         }
 
         schedulePresenterHandover(channel);
@@ -2407,6 +2442,47 @@ io.sockets.on('connect', async (socket) => {
 
         // Sender included
         await sendToRoom(room_id, null, 'moderation', { rules: RoomModeration.get(room_id), rule, status });
+    });
+
+    /**
+     * Presenters choose who can use an AI assistant in the room (and in its breakout rooms)
+     * @param {Object} cfg
+     * @param {string} cfg.room_id
+     * @param {string} cfg.provider - One of Ai.PROVIDERS.
+     * @param {string} [cfg.mode] - 'everyone' | 'presenters' | 'selected' | 'nobody'
+     * @param {string} [cfg.peer_id] - Without mode: participant to allow, or not, in the 'selected' mode.
+     * @param {boolean} [cfg.allowed]
+     * @param {string} cfg.peer_name - Used with peer_uuid for the presenter check.
+     * @param {string} cfg.peer_uuid - Used with peer_name for the presenter check.
+     */
+    socket.on('aiAccess', async (cfg) => {
+        const config = checkXSS(cfg);
+        if (!Validate.isValidData(config)) return;
+
+        const { room_id, peer_name, peer_uuid, provider, mode, peer_id, allowed } = config;
+
+        if (!isPeerInRoom(room_id, socket.id)) return;
+
+        const mainRoom = getMainRoom(room_id);
+        const applied =
+            isPeerPresenter(room_id, socket.id, peer_name, peer_uuid) &&
+            Ai.isProvider(provider) &&
+            aiAccess.canManage(provider, getAiPeer(room_id, socket.id)) &&
+            (mode !== undefined
+                ? aiAccess.setMode(mainRoom, provider, mode)
+                : isPeerInRoom(room_id, peer_id) &&
+                  aiAccess.setSelected(mainRoom, provider, getAiPeer(room_id, peer_id), allowed === true));
+
+        if (!applied) {
+            log.warn('[' + socket.id + '] AI access change not allowed', { room_id, provider, mode, peer_id });
+            // Not applied: the sender goes back to the current access
+            return notifyAiAccess(room_id, [socket.id], true);
+        }
+
+        log.debug('[' + socket.id + '] AI access', { room_id, provider, mode, peer_id, allowed });
+
+        // Sender included
+        for (const roomId of getRoomFamily(mainRoom)) notifyAiAccess(roomId);
     });
 
     /**
@@ -4381,6 +4457,7 @@ io.sockets.on('connect', async (socket) => {
                     RoomLobby.setEnabled(channel, false); // Waiting guests keep waiting for a presenter
                     RoomBans.clear(channel);
                     RoomModeration.clear(channel);
+                    aiAccess.clear(channel);
                 }
             }
         } catch (err) {
@@ -4487,6 +4564,88 @@ function getRoomFamily(room_id) {
 }
 
 /**
+ * @param {string} room_id
+ * @returns {string} main room of its breakout session, or the room itself
+ */
+function getMainRoom(room_id) {
+    return RoomBreakouts.getByRoom(room_id)?.mainRoom || room_id;
+}
+
+/**
+ * @param {string} room_id
+ * @param {string} peer_id server-controlled socket.id
+ * @returns {object} what decides if a peer can use the AI assistants, all bound to its socket
+ */
+function getAiPeer(room_id, peer_id) {
+    const { aiIdentity = null, peerUuid = '' } = channels[room_id]?.[peer_id] || {};
+    return {
+        id: peer_id,
+        identity: aiIdentity,
+        browserId: peerUuid.length <= 100 ? peerUuid : '',
+        isPresenter: isRoomPresenter(room_id, peer_id),
+    };
+}
+
+/**
+ * @param {string} room_id
+ * @param {string} peer_id
+ * @param {string} provider one of Ai.PROVIDERS
+ * @returns {string|null} why the peer can't use the AI assistant, null when it can
+ */
+function getAiDenial(room_id, peer_id, provider) {
+    const denial = aiAccess.getDenial(getMainRoom(room_id), provider, getAiPeer(room_id, peer_id));
+    if (!denial) return null;
+    log.debug('[' + peer_id + '] AI request blocked', { room_id, provider, denied_by: denial });
+    const { name } = Ai.PROVIDERS[provider];
+    return denial === 'server'
+        ? `You are not allowed to use ${name} on this server`
+        : `The presenter does not allow you to use ${name}`;
+}
+
+/**
+ * Size and usage limits, the last check before a paid AI request
+ * @param {string} room_id
+ * @param {object} socket
+ * @param {string} prompt
+ * @param {object[]} history previous messages, from the client
+ * @returns {object} { context } to send to the provider, prompt included, or { error } for the user
+ */
+function prepareAiRequest(room_id, socket, prompt, history) {
+    const conversation = Ai.prepareConversation(prompt, history, aiLimits);
+    if (conversation.error) return conversation;
+    if (!aiUsageLimiter.allow({ ...getAiPeer(room_id, socket.id), ip: getSocketIP(socket) })) {
+        log.warn('[' + socket.id + '] AI usage limit reached', { room_id });
+        return { error: 'You have reached the AI usage limit, please try again later' };
+    }
+    return conversation;
+}
+
+/**
+ * @param {string} room_id
+ * @param {string} peer_id
+ * @returns {object} AI assistants access as seen by the peer
+ */
+function getAiAccessState(room_id, peer_id) {
+    const members = Object.keys(channels[room_id] || {}).map((id) => getAiPeer(room_id, id));
+    return aiAccess.getState(getMainRoom(room_id), getAiPeer(room_id, peer_id), members);
+}
+
+/**
+ * Tell the peers their own AI assistants access
+ * @param {string} room_id
+ * @param {string[]} [peer_ids] all the peers in the room by default
+ * @param {boolean} [silent] nothing changed for them, only refresh the UI
+ */
+function notifyAiAccess(room_id, peer_ids = Object.keys(channels[room_id] || {}), silent = false) {
+    for (const peer_id of peer_ids) {
+        channels[room_id]?.[peer_id]?.emit('aiAccess', {
+            access: getAiAccessState(room_id, peer_id),
+            silent,
+        });
+    }
+}
+
+/**
  * Room state kept by the server alongside the peers (lock, password, join lock)
  * @param {object} room peers[room_id]
  * @returns {object}
@@ -4581,6 +4740,8 @@ function setPresenterRole(room_id, peer_id, grant, by = '') {
             whiteboard_locked: wbLocks[room_id] === true,
         });
     }
+
+    notifyAiAccess(room_id, [peer_id]);
 
     // What only the presenters receive: quiz answers, breakout rooms and lobby waiting list
     peerSocket.emit('quiz', {
@@ -4923,6 +5084,8 @@ function closeBreakoutSession(mainRoom, reason) {
         for (const peerSocket of Object.values(channels[room.id] || {})) {
             sendBreakoutMove(peerSocket, main, session, room.id, reason);
         }
+        // No longer covered by the main room, until its last peer leaves
+        if (getPeerCount(room.id) > 0) aiAccess.copy(mainRoom, room.id);
     }
     RoomBreakouts.end(mainRoom);
     for (const [peer_id, peerSocket] of Object.entries(channels[mainRoom] || {})) {
@@ -4939,6 +5102,7 @@ function closeBreakoutSession(mainRoom, reason) {
             RoomPolls.clear(mainRoom);
             RoomQuizzes.clear(mainRoom);
             RoomModeration.clear(mainRoom);
+            aiAccess.clear(mainRoom);
         }, BREAKOUT_RETURN_WINDOW_MS).unref?.();
     }
     log.debug('Breakout session closed', { mainRoom, reason });

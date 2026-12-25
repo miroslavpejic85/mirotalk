@@ -4900,6 +4900,16 @@ button {
         box-shadow 0.2s ease;
 }
 
+#mySettings select.ai-access-select {
+    width: 170px;
+    margin: 0 0 0 auto;
+}
+
+#mySettings select.ai-access-select:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
 #mySettings select:hover {
     border-color: rgba(var(--ink-rgb), 0.25);
     background: rgba(var(--ink-rgb), 0.08) !important;

@@ -141,7 +141,9 @@ describe('presenter role', function () {
                 isBanEnabled: true,
                 remoteControl: { canAsk: () => isPresenter },
                 allPeers: { peer },
+                aiAccess: null,
                 buttons: {
+                    chat: { showChatGPTBtn: true },
                     remote: {
                         showKickOutBtn: isPresenter,
                         showGeoLocationBtn: isPresenter,

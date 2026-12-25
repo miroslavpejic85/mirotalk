@@ -1945,6 +1945,29 @@
                                         />
                                     </td>
                                 </tr>
+                                <tr id="chatGPTAccessRow">
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-robot"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Who can use ChatGPT</strong>
+                                                <small id="chatGPTAccessHint">Choose who can use it in this room</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <select
+                                            id="chatGPTAccessSelect"
+                                            class="ai-access-select"
+                                            aria-label="Who can use ChatGPT"
+                                        >
+                                            <option value="everyone">Everyone</option>
+                                            <option value="presenters">Presenters</option>
+                                            <option value="selected">Selected people</option>
+                                            <option value="nobody">Nobody</option>
+                                        </select>
+                                    </td>
+                                </tr>
                             </table>
                         </div>
                     </div>
@@ -4118,6 +4141,7 @@ Note</textarea>
         <script defer src="../js/breakout.js"></script>
         <script defer src="../js/lobby.js"></script>
         <script defer src="../js/roomModeration.js"></script>
+        <script defer src="../js/aiAccess.js"></script>
         <script defer src="../js/followMe.js"></script>
         <script defer src="../js/remoteControl.js"></script>
         <script defer src="../js/videoGrid.js"></script>

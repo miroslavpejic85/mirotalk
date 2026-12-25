@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.6.12 - Configuration File
+ * MiroTalk P2P v.2.6.20 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -32,6 +32,7 @@ require('dotenv').config();
 
 const packageJson = require('../../package.json');
 const { parseHostUsers } = require('./hostUsers');
+const { parseAllowedUsers } = require('./aiAccess');
 
 // Helper: parse env string to boolean
 function getEnvBoolean(key, force_true_if_undefined = false) {
@@ -418,6 +419,25 @@ module.exports = {
         reasoning_effort: process.env.CHATGPT_REASONING_EFFORT ?? 'none',
         // Max time to wait for a reply in ms. Raise it for slow local models (Ollama, LM Studio).
         timeout: parseInt(process.env.CHATGPT_TIMEOUT) || 120000,
+        // Who can use it: LOGIN usernames, OIDC verified emails or subs, '*' any logged-in user, empty = everyone.
+        // Comma-separated (or a JSON array). Presenters can only restrict it further in their room.
+        allowedUsers: parseAllowedUsers(process.env.CHATGPT_ALLOWED_USERS),
+    },
+
+    // ==========================================
+    // AI Usage Limits
+    // ==========================================
+    // Shared by all the AI assistants (ChatGPT), 0 = unlimited.
+    //
+    // - perMinute       : Max requests per user per minute, guests are counted per connection (default: 20)
+    // - perDay          : Max requests per user per day (UTC), guests are counted per IP (default: 0)
+    // - maxPromptChars  : Max characters of a message (default: 10000)
+    // - maxContextChars : Max characters of the previous messages sent with it (default: 60000)
+    aiLimits: {
+        perMinute: parseInt(process.env.AI_RATE_LIMIT ?? 20, 10),
+        perDay: parseInt(process.env.AI_DAILY_LIMIT ?? 0, 10),
+        maxPromptChars: parseInt(process.env.AI_MAX_PROMPT_CHARS ?? 10000, 10),
+        maxContextChars: parseInt(process.env.AI_MAX_CONTEXT_CHARS ?? 60000, 10),
     },
 
     // ==========================================
