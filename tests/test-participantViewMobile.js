@@ -370,7 +370,7 @@ describe('Participant view on mobile (P2P)', () => {
             assert.equal(api.layouts.at(-1), 'speaker-top');
             assert.equal($('b_videoWrap').style.display, 'block');
             assert.ok(!$('b___video').hasAttribute('focus-mode'));
-            assert.equal($('b_focusMode').style.color, 'white');
+            assert.equal($('b_focusMode').style.color, 'var(--ink)');
         });
 
         it('focuses the pinned speaker too, without leaving an empty strip or a stuck focus', () => {

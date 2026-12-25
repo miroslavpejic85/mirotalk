@@ -20,7 +20,7 @@
     max-height: 100vh;
     padding: 10px;
     box-sizing: border-box;
-    color: #fff;
+    color: var(--ink);
     background: var(--wb-bg);
     border: var(--border);
     border-radius: 10px;
@@ -40,7 +40,7 @@
     gap: 10px;
     min-height: 44px;
     padding: 4px 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.1);
     cursor: move;
 }
 
@@ -83,7 +83,7 @@
     height: 32px;
     padding: 0;
     font-size: 0.88rem;
-    color: #fff;
+    color: var(--ink);
     background: transparent;
     border: none !important;
     border-radius: 6px;
@@ -92,7 +92,7 @@
 }
 
 .editor-header-options button:hover {
-    background: rgba(255, 255, 255, 0.11);
+    background: rgba(var(--ink-rgb), 0.11);
 }
 
 .editor-header-options button:focus-visible {
@@ -122,7 +122,7 @@
 .editor-room .ql-toolbar.ql-snow {
     flex: 0 0 auto;
     border: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
 }
 
 .editor-room .ql-container.ql-snow {
@@ -133,12 +133,12 @@
 }
 
 .editor-room .ql-editor {
-    color: #fff;
+    color: var(--ink);
     line-height: 1.55;
 }
 
 .editor-room .ql-editor.ql-blank::before {
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(var(--ink-rgb), 0.45);
 }
 
 .editor-room .ql-snow .ql-stroke {
@@ -179,21 +179,21 @@
 
 .editor-room .ql-snow .ql-picker-options {
     background: var(--menu-bg);
-    border-color: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(var(--ink-rgb), 0.12) !important;
 }
 
 .editor-room .ql-snow .ql-tooltip {
     z-index: 2;
-    color: #fff;
+    color: var(--ink);
     background: var(--menu-bg);
-    border-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(var(--ink-rgb), 0.12);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .editor-room .ql-snow .ql-tooltip input[type='text'] {
-    color: #fff;
+    color: var(--ink);
     background: var(--control-bg);
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: rgba(var(--ink-rgb), 0.2);
 }
 
 .editor-room .ql-snow .ql-editor pre.ql-syntax,
@@ -204,7 +204,7 @@
 
 .editor-room .ql-snow .ql-editor code {
     color: #e6e6e6;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(var(--ink-rgb), 0.1);
 }
 
 .editor-room .ql-snow a {

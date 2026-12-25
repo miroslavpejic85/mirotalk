@@ -49,6 +49,7 @@
         <link rel="stylesheet" href="../css/breakout.css" />
         <link rel="stylesheet" href="../css/remoteControl.css" />
         <link rel="stylesheet" href="../css/translate.css" />
+        <link rel="stylesheet" href="../css/light.css" />
 
         <!-- https://cdnjs.com/libraries/font-awesome -->
 
@@ -2642,11 +2643,16 @@
                                 <option value="purple">Purple</option>
                                 <option value="orange">Orange</option>
                                 <option value="yellow">Yellow</option>
+                                <option value="light">Light</option>
                             </select>
                             <div id="themeCardsGrid" class="theme-cards-grid">
                                 <div class="theme-card" data-theme="dark" data-index="0">
                                     <i class="fa-solid fa-moon"></i>
                                     <span>Dark</span>
+                                </div>
+                                <div class="theme-card" data-theme="light" data-index="8">
+                                    <i class="fa-solid fa-circle-half-stroke"></i>
+                                    <span>Light</span>
                                 </div>
                                 <div class="theme-card" data-theme="grey" data-index="1">
                                     <i class="fa-solid fa-cloud"></i>
@@ -2995,7 +3001,7 @@
                                     width="1em"
                                     height="1em"
                                     viewBox="0 0 24 24"
-                                    fill="#FFFFFF"
+                                    fill="currentColor"
                                 >
                                     <path d="M12 5.887l8.468 14.113h-16.936l8.468-14.113zm0-3.887l-12 20h24l-12-20z" />
                                 </svg>

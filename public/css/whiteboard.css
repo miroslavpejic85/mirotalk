@@ -5,7 +5,7 @@
 #whiteboard {
     --wb-accent: var(--panel-accent);
     --wb-toolbar-surface: var(--menu-bg);
-    --wb-control-surface: rgba(255, 255, 255, 0.06);
+    --wb-control-surface: rgba(var(--ink-rgb), 0.06);
     z-index: 13;
     position: fixed;
     margin: auto;
@@ -106,7 +106,7 @@
     align-items: center;
     gap: 2px;
     padding: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(var(--ink-rgb), 0.08);
     border-radius: 8px;
     background: var(--wb-toolbar-surface);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
@@ -123,7 +123,7 @@
     border: none !important;
     border-radius: 6px;
     background: transparent;
-    color: #ffffff;
+    color: var(--ink);
     font-size: 0.8rem;
     cursor: pointer;
     transition: background 0.18s ease;
@@ -136,7 +136,7 @@
 }
 
 .whiteboard-zoom-controls button:hover {
-    background: rgba(255, 255, 255, 0.11);
+    background: rgba(var(--ink-rgb), 0.11);
 }
 
 .whiteboard-zoom-controls button:focus-visible {
@@ -179,8 +179,8 @@
     gap: 10px;
     min-height: 48px;
     padding: 5px 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    color: #ffffff;
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.1);
+    color: var(--ink);
     cursor: move;
 }
 
@@ -245,7 +245,7 @@
     padding: 0;
     font-size: 0.88rem;
     background: transparent;
-    color: #fff;
+    color: var(--ink);
     border: none !important;
     border-radius: 6px;
     cursor: pointer;
@@ -257,7 +257,7 @@
 
 .whiteboard-header-title button:hover,
 .whiteboard-header-options button:hover {
-    background: rgba(255, 255, 255, 0.11);
+    background: rgba(var(--ink-rgb), 0.11);
 }
 
 .whiteboard-header-title button:focus-visible,
@@ -280,15 +280,15 @@
     height: 32px;
     padding: 0 7px;
     border-radius: 6px;
-    color: rgba(255, 255, 255, 0.68);
+    color: rgba(var(--ink-rgb), 0.68);
     font-size: 0.65rem;
     font-weight: 600;
     cursor: pointer;
 }
 
 .whiteboard-color-control:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
+    background: rgba(var(--ink-rgb), 0.08);
+    color: var(--ink);
 }
 
 .whiteboard-close-button:hover {
@@ -482,7 +482,7 @@
 .wb-shortcuts-list li {
     margin: 0.3rem 0;
     padding: 0.3rem 0.5rem;
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(var(--ink-rgb), 0.03);
     border-radius: 4px;
     color: var(--text-color);
     font-weight: 500;
@@ -522,7 +522,7 @@
     border: 2px solid rgba(255, 215, 0, 0.3);
     border-radius: 10px;
     background: rgba(255, 235, 59, 0.07);
-    color: var(--text-color, #ffffff);
+    color: var(--text-color, var(--ink));
     font-size: 1rem;
     font-family: var(--ds-font-sans);
     resize: vertical;
@@ -542,7 +542,7 @@
 .sticky-note-color-label {
     font-weight: 600;
     font-size: 0.95rem;
-    color: var(--text-color, #ffffff);
+    color: var(--text-color, var(--ink));
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -743,7 +743,7 @@
     }
 
     #whiteboardResponsiveActionsMenu {
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
         margin-bottom: 4px;
         padding-bottom: 4px;
     }

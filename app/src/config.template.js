@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.6.11 - Configuration File
+ * MiroTalk P2P v.2.6.12 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -772,6 +772,8 @@ module.exports = {
      * Button text contrast is selected automatically; destructive actions stay red.
      * Join meeting uses a darker accent with white text. --swal-join-bg and
      * --swal-join-hover-bg overrides are darkened if needed for text contrast.
+     * Built-in themes: dark, grey, green, blue, red, purple, orange, yellow, light.
+     * Add 'color-scheme': 'light' to a custom theme with light panels to get black text and icons.
      */
     themes: {
         /* Example: override dark theme background

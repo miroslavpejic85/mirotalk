@@ -51,7 +51,7 @@
     padding: 0;
     border: 0;
     border-radius: 8px;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(var(--ink-rgb), 0.75);
     background: transparent;
     cursor: pointer;
 }
@@ -74,7 +74,7 @@
 .remote-control__toggle:focus-visible,
 .remote-control__credential button:hover,
 .remote-control__credential button:focus-visible {
-    color: #fff;
+    color: var(--ink);
     background: var(--control-hover-bg);
 }
 
@@ -92,12 +92,12 @@
 }
 
 .remote-control__credential + .remote-control__credential {
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 1px solid rgba(var(--ink-rgb), 0.12);
 }
 
 .remote-control__credential span {
     font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(var(--ink-rgb), 0.65);
 }
 
 .remote-control__credential code {
@@ -105,7 +105,7 @@
     overflow-wrap: anywhere;
     font-size: 1.1rem;
     font-weight: 600;
-    color: #fff;
+    color: var(--ink);
 }
 
 .remote-control__credential button {

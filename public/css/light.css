@@ -1,0 +1,304 @@
+/*--------------------------------------------------------------
+# Light scheme: black text and icons on white panels
+
+Used by the themes with 'color-scheme': 'light' (see themeMap and applyThemeVars in client.js).
+The other stylesheets follow --ink and --ink-rgb, so only the exceptions are here.
+--------------------------------------------------------------*/
+
+[data-scheme='light'] {
+    --ink: #111;
+    --ink-rgb: 17, 17, 17;
+    --audio-meter: #1f8f5f;
+    --light-red: #c62828;
+    --light-green: #11703a;
+    --light-blue: #1d56c0;
+    --light-amber: #8a5300;
+    --icon-lit: #b45309; /* open picker, raised hand: yellow in the dark themes */
+    --select-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23111111' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --select-icon-video: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='23 7 16 12 23 17 23 7'/%3e%3crect x='1' y='5' width='15' height='14' rx='2' ry='2'/%3e%3c/svg%3e");
+    --select-icon-mic: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z'/%3e%3cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3e%3cline x1='12' y1='19' x2='12' y2='23'/%3e%3cline x1='8' y1='23' x2='16' y2='23'/%3e%3c/svg%3e");
+    --select-icon-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='3' y='3' width='18' height='18' rx='2' ry='2'/%3e%3ccircle cx='8.5' cy='8.5' r='1.5'/%3e%3cpolyline points='21 15 16 10 5 21'/%3e%3c/svg%3e");
+    --select-icon-speaker: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/%3e%3cpath d='M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07'/%3e%3c/svg%3e");
+}
+
+/* Over a video or shared media: white on dark, like in the dark themes */
+[data-scheme='light']
+    :is(
+        .Camera,
+        .Screen,
+        .screen-cam-overlay,
+        .init-video-container,
+        #videoPinMediaContainer > [id$='Wrap'],
+        #__shareVideo
+    ):not([data-camera-off='true']) {
+    --ink: #fff;
+    --ink-rgb: 255, 255, 255;
+    --select-bg: #333338;
+    --surface-bg: #1f1f22;
+    --menu-bg: #29292d;
+    --navbar-bg: rgba(18, 18, 20, 0.65);
+    --control-bg: rgba(255, 255, 255, 0.06);
+    --control-hover-bg: rgba(255, 255, 255, 0.12);
+    --dd-color: #e8e8ec;
+    --state-on: #8aa9ff;
+    --light-red: #ff8a8a;
+    --light-green: #4caf50;
+    --icon-lit: initial;
+    color-scheme: dark;
+}
+
+[data-scheme='light'] [data-camera-off='true'] {
+    background: #ececf0;
+}
+
+[data-scheme='light'] [data-camera-off='true'] .videoPeerName {
+    text-shadow: none;
+}
+
+[data-scheme='light'] .init-user select:not(.select-with-icon) {
+    background-image: var(--select-icon-chevron);
+}
+
+/* They share --wb-bg with the whiteboard, which stays dark */
+[data-scheme='light'] :is(.editor-room, .poll-room) {
+    background: var(--surface-bg);
+}
+
+[data-scheme='light'] .whiteboard-header {
+    background: var(--wb-toolbar-surface);
+    border-radius: 8px;
+}
+
+[data-scheme='light'] .poll-btn-primary {
+    color: #fff;
+}
+
+/* The spotlight that follows the mouse only darkens a white page */
+[data-scheme='light'] #videoMediaContainer.mouse-light {
+    background: var(--body-bg);
+}
+
+[data-scheme='light'] .camera-bg-card.active::before {
+    color: #fff !important;
+}
+
+/* White images of the dialogs. The colored ones (recording, feedback, banned...) stay as they are */
+[data-scheme='light']
+    .swal2-image:is(
+        [src='../images/audio-off.png'],
+        [src='../images/cam-off.png'],
+        [src='../images/caption.png'],
+        [src='../images/delete.png'],
+        [src='../images/geolocation.png'],
+        [src='../images/leave-room.png'],
+        [src='../images/locked.png'],
+        [src='../images/message.png'],
+        [src='../images/screen-off.png'],
+        [src='../images/share.png']
+    ) {
+    filter: invert(1);
+}
+
+[data-scheme='light'] .whiteboardColorPicker:not(:hover) {
+    border-color: rgba(var(--ink-rgb), 0.3);
+}
+
+/* White drawings on a transparent background */
+[data-scheme='light'] .pv-icon {
+    filter: invert(1);
+}
+
+[data-scheme='light'] .text-light {
+    color: var(--ink) !important;
+}
+
+[data-scheme='light'],
+[data-scheme='light'] body {
+    scrollbar-color: #b9b9c2 transparent;
+}
+
+[data-scheme='light'] ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* Off-white texts of the dark themes */
+[data-scheme='light']
+    :is(
+        .msger-panel-heading h3,
+        .msger-chat-item,
+        .msger-chat-item-icon,
+        .msger-chat-avatar,
+        .msger-chat-item-copy strong,
+        .msger-participant-name,
+        .msg-info-name,
+        .empty-caption-title,
+        .empty-chat-title,
+        .empty-participants-title
+    ) {
+    color: var(--ink);
+}
+
+[data-scheme='light']
+    :is(
+        .msger-sidebar-label,
+        .msger-sidebar-empty,
+        .msger-chat-item-copy small,
+        .msger-search-icon,
+        .msger-search-copy strong,
+        .empty-caption-desc,
+        .empty-chat-desc,
+        .empty-participants-desc
+    ) {
+    color: rgba(var(--ink-rgb), 0.7);
+}
+
+[data-scheme='light'] .swal2-html-container {
+    color: rgba(var(--ink-rgb), 0.85) !important;
+}
+
+[data-scheme='light'] .swal2-popup.swal2-toast .swal2-close {
+    color: var(--ink);
+}
+
+[data-scheme='light'] .swal2-popup .swal2-icon.swal2-warning {
+    border-color: #b45309;
+    color: #b45309;
+}
+
+[data-scheme='light'] .swal2-popup .swal2-actions .swal2-styled:focus-visible {
+    outline-color: var(--state-on) !important;
+}
+
+[data-scheme='light'] .swal2-input:is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
+    -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+    -webkit-text-fill-color: var(--ink) !important;
+    caret-color: var(--ink);
+}
+
+/* Dark by design in the other themes */
+html[data-scheme='light'] body .flatpickr-calendar {
+    --fp-bg: #fff;
+    color-scheme: light;
+    box-shadow:
+        0 0 0 1px rgba(var(--ink-rgb), 0.12),
+        0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+[data-scheme='light'] .invite-people :is(input, select) {
+    color-scheme: light;
+}
+
+[data-scheme='light'] .invite-people select option {
+    background: #fff;
+}
+
+[data-scheme='light'] #about .about-primary-action {
+    color: #fff;
+}
+
+[data-scheme='light'] .left-msg .msg-caption-bubble {
+    background: var(--left-msg-bg);
+}
+
+[data-scheme='light']
+    :is(
+        .caption-inputarea,
+        .msger-peer-inputwrap .msger-input,
+        #myPeerNameSet,
+        #shareMediaUrlInput,
+        .share-media-popup__field input,
+        .file-transfer-kicker,
+        .file-transfer-meta
+    ) {
+    background-color: rgba(var(--ink-rgb), 0.05);
+}
+
+[data-scheme='light'] .reaction-picker {
+    background: #fff;
+}
+
+[data-scheme='light'] .roomEmoji {
+    --room-emoji-toolbar-surface: #fff;
+}
+
+[data-scheme='light'] .network-graph-canvas {
+    background: #1f1f2b;
+}
+
+[data-scheme='light'] .editor-room .ql-snow :is(.ql-stroke, .ql-stroke-miter):not(.ql-fill) {
+    stroke: var(--ink);
+}
+
+[data-scheme='light'] .editor-room .ql-snow :is(.ql-fill, .ql-stroke.ql-fill) {
+    fill: var(--ink);
+}
+
+[data-scheme='light'] .editor-room .ql-snow .ql-picker {
+    color: var(--ink);
+}
+
+/* The pastel reds, greens, blues and yellows are too pale on white */
+[data-scheme='light'] :is(.panel-close-button, .room-emoji-close-btn):hover,
+[data-scheme='light'] :is(.whiteboard-close-button, .editor-close-button, .poll-close-button):hover {
+    color: var(--light-red) !important;
+}
+
+[data-scheme='light']
+    :is(
+        #sendAbortBtn:hover,
+        #receiveAbortBtn:hover,
+        #recordingActionBtn.recording-active,
+        .recording-time,
+        .network-quality--poor,
+        .editor-lock-status,
+        #editorUnlockBtn,
+        .poll-btn-danger:hover,
+        .poll-form-option-remove:hover:not(:disabled),
+        .poll-badge-closed,
+        .lobby-reject-btn,
+        .room-time-limit.room-time-limit-warning,
+        .app-dropdown-menu .app-dropdown-danger.app-dropdown-danger,
+        .navbar-dropdown-item.app-dropdown-danger
+    ) {
+    color: var(--light-red);
+}
+
+[data-scheme='light']
+    :is(
+        .share-media-popup__status.is-valid,
+        .network-quality--excellent,
+        .lobby-accept-btn,
+        .msger-chat-item.isPresenter .msger-chat-item-copy strong::before,
+        .videoPeerName.isPresenter::before
+    ) {
+    color: var(--light-green);
+}
+
+[data-scheme='light'] .green {
+    color: var(--light-green) !important;
+}
+
+[data-scheme='light']
+    :is(
+        .network-quality--good,
+        .wb-shortcuts-text,
+        .room-time-limit:not(.room-time-limit-warning),
+        .lobby-header > i,
+        .breakout-banner > i
+    ) {
+    color: var(--light-blue);
+}
+
+[data-scheme='light']
+    :is(
+        .init-media-notice > i,
+        .share-media-popup__status.is-invalid,
+        .network-quality--fair,
+        .quiz-score i,
+        .breakout-member-presenter,
+        .breakout-card-help,
+        .breakout-banner-btn.is-requested,
+        .remote-control__warning i
+    ) {
+    color: var(--light-amber);
+}

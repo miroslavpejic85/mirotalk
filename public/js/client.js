@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.11
+ * @version 2.6.12
  *
  */
 
@@ -5774,7 +5774,43 @@ let themeMap = {
         '--btns-bg-color': 'rgba(30, 28, 14, 0.75)',
         '--dd-color': '#FACC15',
     },
+    // Text and icon colors come from light.css
+    light: {
+        'color-scheme': 'light',
+        '--body-bg': '#ffffff',
+        '--msger-bg': 'var(--surface-bg)',
+        '--msger-private-bg': 'var(--surface-bg)',
+        '--wb-bg': '#1f1f2b', // dark: the drawings are shared with the dark themes, the default pen is white
+        '--elem-border-color': '1px solid rgba(0, 0, 0, 0.08)',
+        '--navbar-bg': 'rgba(255, 255, 255, 0.8)',
+        '--select-bg': '#f4f4f6',
+        '--tab-btn-active': '#e6e6ea',
+        '--box-shadow': '0 1px 3px rgba(0, 0, 0, 0.16)',
+        '--left-msg-bg': '#f1f1f3',
+        '--right-msg-bg': '#dcdce2',
+        '--private-msg-bg': '#fbe3e8',
+        '--btn-bar-bg-color': '#1A1A1A',
+        '--btn-bar-color': '#FFFFFF',
+        '--btns-bg-color': 'rgba(255, 255, 255, 0.95)',
+        '--dd-color': '#1A1A1A',
+        '--surface-bg': '#ffffff',
+        '--menu-bg': '#ffffff',
+        '--state-on': '#2452cc',
+        '--panel-accent': '#2452cc',
+        '--panel-action-bg': '#1A1A1A',
+        '--toggle-off-bg': '#6e6e78',
+        '--toggle-on-bg': '#1A1A1A',
+        '--toggle-on-ink': '#FFFFFF',
+    },
 };
+
+/**
+ * Color scheme of the current theme
+ * @returns {string} light or dark
+ */
+function getColorScheme() {
+    return document.documentElement.dataset.scheme === 'light' ? 'light' : 'dark';
+}
 
 /**
  * Apply a set of CSS custom properties from a theme vars object
@@ -5792,6 +5828,9 @@ function applyThemeVars(vars) {
     setSP('--toggle-on-bg', vars['--toggle-on-bg'] || vars['--dd-color'] || 'green');
     setSP('--toggle-off-ink', vars['--toggle-off-ink'] || '#FFFFFF');
     setSP('--toggle-on-ink', vars['--toggle-on-ink'] || vars['--btn-bar-color'] || '#FFFFFF');
+    setSP('color-scheme', vars['color-scheme'] || '');
+    document.documentElement.dataset.scheme = vars['color-scheme'] === 'light' ? 'light' : 'dark';
+    document.querySelectorAll('em-emoji-picker').forEach((picker) => picker.setAttribute('theme', getColorScheme()));
     setSwalTheme(vars);
     document.body.style.background = vars['--body-bg'];
 }
@@ -6879,7 +6918,7 @@ async function loadLocalMedia(stream, kind) {
             // my hand status element
             myHandStatusIcon.setAttribute('id', 'myHandStatusIcon');
             myHandStatusIcon.className = className.handPulsate;
-            myHandStatusIcon.style.setProperty('color', '#FFD700');
+            myHandStatusIcon.style.setProperty('color', 'var(--icon-lit, #FFD700)');
 
             // my privacy button
             myPrivacyBtn.setAttribute('id', 'myPrivacyBtn');
@@ -7427,7 +7466,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
 
             // remote hand status element
             remoteHandStatusIcon.setAttribute('id', peer_id + '_handStatus');
-            remoteHandStatusIcon.style.setProperty('color', '#FFD700');
+            remoteHandStatusIcon.style.setProperty('color', 'var(--icon-lit, #FFD700)');
             remoteHandStatusIcon.className = className.handPulsate;
 
             // remote video status element
@@ -9117,7 +9156,7 @@ function handleVideoPrivacyBtn(videoId, privacyBtnId) {
 function setVideoPrivacyStatus(peerVideoId, peerPrivacyActive) {
     if (peerVideoId === 'myVideo') {
         const privacyBtn = getId('myPrivacyBtn');
-        if (privacyBtn) setColor(privacyBtn, peerPrivacyActive ? 'var(--state-on)' : 'white');
+        if (privacyBtn) setColor(privacyBtn, peerPrivacyActive ? 'var(--state-on)' : 'var(--ink)');
     }
     const video = getId(peerVideoId);
     if (!video) return;
@@ -9162,7 +9201,7 @@ function handleVideoPinUnpin(elemId, pnId, camId, peerId, isScreen = false) {
             if (cam.parentNode === videoPinMediaContainer) videoPinMediaContainer.removeChild(cam);
             cam.className = isScreen ? 'Screen' : 'Camera';
             videoMediaContainer.appendChild(cam);
-            setColor(btnPn, 'white');
+            setColor(btnPn, 'var(--ink)');
         };
         btnPn.addEventListener('click', () => {
             if (!isPinSoundMuted) playSound('click');
@@ -9837,7 +9876,7 @@ function toggleVideoFocusMode(videoWrap, videoMedia, focusBtn) {
     if (focus && isVideoPinned) leavePinnedViewForFocus();
 
     isHideALLVideosActive = focus;
-    if (focusedVideo?.btn) focusedVideo.btn.style.color = 'white';
+    if (focusedVideo?.btn) focusedVideo.btn.style.color = 'var(--ink)';
     document.querySelectorAll('[focus-mode]').forEach((el) => el.removeAttribute('focus-mode'));
     focusedVideo = focus ? { wrap: videoWrap, media: videoMedia, btn: focusBtn } : null;
     if (focus) {
@@ -10081,7 +10120,7 @@ function handlePictureInPicture(btnId, videoId, peerId) {
         });
         video.addEventListener('leavepictureinpicture', (event) => {
             console.log('Exited PiP mode');
-            if (btnPiP) setColor(btnPiP, 'white');
+            if (btnPiP) setColor(btnPiP, 'var(--ink)');
             // Check if the video is paused
             if (video.paused) {
                 // Play the video again
@@ -10675,7 +10714,7 @@ function setChatRoomBtn() {
     // Markdown on-off
     msgerMarkdownBtn.addEventListener('click', (e) => {
         isChatMarkdownOn = !isChatMarkdownOn;
-        setColor(msgerMarkdownBtn, isChatMarkdownOn ? 'var(--state-on)' : 'white');
+        setColor(msgerMarkdownBtn, isChatMarkdownOn ? 'var(--state-on)' : 'var(--ink)');
     });
 
     // share file from chat
@@ -11184,7 +11223,7 @@ function setRoomEmojiButton() {
     emojiMartDiv.className = 'room-emoji-mart';
     emojiMartDiv.setAttribute('role', 'tabpanel');
     const pickerRoomOptions = {
-        theme: 'dark',
+        theme: getColorScheme(),
         onEmojiSelect: sendEmojiToRoom,
     };
     const emojiRoomPicker = new EmojiMart.Picker(pickerRoomOptions);
@@ -11322,8 +11361,8 @@ function setRoomEmojiButton() {
         roomEmojiPickerBtn.setAttribute('aria-pressed', String(isOpen));
         myHandRoomReactionsBtn.classList.toggle('is-active', isOpen);
         myHandRoomReactionsBtn.setAttribute('aria-pressed', String(isOpen));
-        setColor(roomEmojiPickerIcon, isOpen ? '#ffd600' : 'var(--btn-bar-bg-color)');
-        setColor(myHandRoomReactionsBtn.querySelector('i'), isOpen ? '#ffd600' : '');
+        setColor(roomEmojiPickerIcon, isOpen ? 'var(--icon-lit, #ffd600)' : 'var(--btn-bar-bg-color)');
+        setColor(myHandRoomReactionsBtn.querySelector('i'), isOpen ? 'var(--icon-lit, #ffd600)' : '');
     }
 }
 
@@ -11401,7 +11440,7 @@ function setChatEmojiBtn() {
     }
     // Add emoji picker
     const pickerOptions = {
-        theme: 'dark',
+        theme: getColorScheme(),
         onEmojiSelect: addEmojiToMsg,
     };
     const emojiPicker = new EmojiMart.Picker(pickerOptions);
@@ -11623,7 +11662,10 @@ function setChatTranslateOpen(isOpen) {
 function syncChatTranslateBtn() {
     if (!msgerTranslateBtn) return;
     msgerTranslateBtn.classList.toggle('active', !!chatTranslateLang);
-    setColor(msgerTranslateBtn, isChatTranslateVisible ? '#FFFF00' : chatTranslateLang ? 'var(--state-on)' : '#FFFFFF');
+    setColor(
+        msgerTranslateBtn,
+        isChatTranslateVisible ? 'var(--icon-lit, #FFFF00)' : chatTranslateLang ? 'var(--state-on)' : 'var(--ink)'
+    );
 }
 
 /**
@@ -11692,7 +11734,7 @@ function setChatGifOpen(isOpen) {
     if (isOpen && isChatTranslateVisible) setChatTranslateOpen(false);
     isChatGifVisible = isOpen;
     msgerGifPicker.classList.toggle('show', isOpen);
-    setColor(msgerGifBtn, isOpen ? '#FFFF00' : '#FFFFFF');
+    setColor(msgerGifBtn, isOpen ? 'var(--icon-lit, #FFFF00)' : 'var(--ink)');
     msgerGifBtn.setAttribute('aria-expanded', String(isOpen));
     if (isOpen) {
         chatGifSearch.open();
@@ -14227,7 +14269,7 @@ function toggleUsernameEmoji() {
  */
 function handleUsernameEmojiPicker() {
     const pickerOptions = {
-        theme: 'dark',
+        theme: getColorScheme(),
         onEmojiSelect: addEmojiToUsername,
     };
     const emojiUsernamePicker = new EmojiMart.Picker(pickerOptions);
@@ -15942,7 +15984,7 @@ function updateScreenSharingUI(isScreenStreaming, init) {
 
     isScreenStreaming
         ? setColor(init ? initScreenShareBtn : screenShareBtn, 'orange')
-        : setColor(init ? initScreenShareBtn : screenShareBtn, 'white');
+        : setColor(init ? initScreenShareBtn : screenShareBtn, 'var(--ink)');
 
     screenReaderAccessibility.announceMessage(isScreenStreaming ? 'Screen sharing started' : 'Screen sharing stopped');
 }
@@ -16696,7 +16738,7 @@ async function handleMediaRecorderStop(event) {
         }
 
         const recordStreamIcon = recordStreamBtn.querySelector('i');
-        recordStreamIcon.style.setProperty('color', '#ffffff');
+        recordStreamIcon.style.setProperty('color', 'var(--ink)');
         setRecordStreamBtnLabel('Start Recording');
 
         if (isMobileDevice && useVideo) elemDisplay(swapCameraBtn, true, 'block');
@@ -17792,7 +17834,7 @@ function hideChatRoomAndEmojiPicker() {
         elemDisplay(msgerCP, false);
     }
     elemDisplay(msgerEmojiPicker, false);
-    setColor(msgerEmojiBtn, '#FFFFFF');
+    setColor(msgerEmojiBtn, 'var(--ink)');
     if (isChatGifVisible) setChatGifOpen(false);
     if (isChatTranslateVisible) setChatTranslateOpen(false);
     isChatRoomVisible = false;
@@ -18537,7 +18579,7 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
                 <button
                     id="msg-delete-${chatMessagesId}"
                     class="${className.trash}"
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="deleteMessage('msg-${chatMessagesId}')"
                 ></button>`;
     // Image/GIF-only messages have no text to read or edit; Copy copies the image URL instead.
@@ -18547,7 +18589,7 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
                 <button
                     id="msg-edit-${chatMessagesId}"
                     class="${className.edit}"
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="editMessage('msg-${chatMessagesId}')"
                 ></button>`;
     }
@@ -18555,14 +18597,14 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
                 <button
                     id="msg-copy-${chatMessagesId}"
                     class="${className.copy}" 
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="copyToClipboard('message-${chatMessagesId}')"
                 ></button>`;
     messageActionsHTML += `
                 <button
                     id="msg-reaction-${chatMessagesId}"
                     class="reaction-toggle-btn"
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="toggleReactionPicker('${normalizedMsgId}', this)"
                 >😊</button>`;
     if (isSpeechSynthesisSupported && !isImageOnly) {
@@ -18570,7 +18612,7 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
                 <button
                     id="msg-speech-${chatMessagesId}"
                     class="${className.speech}" 
-                    style="color:#fff; border:none; background:transparent;"
+                    style="color:var(--ink); border:none; background:transparent;"
                     onclick="speechElementText(false, '${escapeJsString(getFrom)}', 'message-${chatMessagesId}')"
                 ></button>`;
     }
@@ -20156,13 +20198,13 @@ function showChatEmojiPicker() {
     if (isChatGifVisible) setChatGifOpen(false);
     if (isChatTranslateVisible) setChatTranslateOpen(false);
     elemDisplay(msgerEmojiPicker, true, 'block');
-    setColor(msgerEmojiBtn, isChatEmojiLocked ? 'var(--state-on)' : '#FFFF00');
+    setColor(msgerEmojiBtn, isChatEmojiLocked ? 'var(--state-on)' : 'var(--icon-lit, #FFFF00)');
     isChatEmojiVisible = true;
 }
 
 function hideChatEmojiPicker() {
     elemDisplay(msgerEmojiPicker, false);
-    setColor(msgerEmojiBtn, '#FFFFFF');
+    setColor(msgerEmojiBtn, 'var(--ink)');
     isChatEmojiVisible = false;
     isChatEmojiLocked = false;
 }
@@ -20173,7 +20215,7 @@ function hideChatEmojiPicker() {
  */
 function setChatEmojiLocked(isLocked) {
     isChatEmojiLocked = isLocked;
-    if (isChatEmojiVisible) setColor(msgerEmojiBtn, isLocked ? 'var(--state-on)' : '#FFFF00');
+    if (isChatEmojiVisible) setColor(msgerEmojiBtn, isLocked ? 'var(--state-on)' : 'var(--icon-lit, #FFFF00)');
 }
 
 /**
@@ -20756,7 +20798,7 @@ function setMyHandStatus() {
     myHandStatus = !myHandStatus;
     if (myHandStatus) {
         // Raise hand
-        setColor(myHandBtn, '#FFD700');
+        setColor(myHandBtn, 'var(--icon-lit, #FFD700)');
         elemDisplay(myHandStatusIcon, true);
         setTippy(myHandBtn, 'Lower your hand (H)', bottomButtonsPlacement);
         playSound('raiseHand');
@@ -24933,7 +24975,7 @@ function updateWhiteboardLockUI() {
     elemDisplay(whiteboardBtn, canEdit && buttons.main.showWhiteboardBtn);
     elemDisplay(whiteboardLockBtn, canLock && !wbIsLock, 'flex');
     elemDisplay(whiteboardUnlockBtn, canLock && wbIsLock, 'flex');
-    setColor(whiteboardUnlockBtn, wbIsLock ? 'red' : 'white');
+    setColor(whiteboardUnlockBtn, wbIsLock ? 'red' : 'var(--ink)');
 }
 
 /**

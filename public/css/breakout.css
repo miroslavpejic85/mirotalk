@@ -23,7 +23,7 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     border-radius: 9px;
-    color: #fff;
+    color: var(--ink);
     background: color-mix(in srgb, var(--poll-accent, #4678f9) 30%, transparent);
     border: 1px solid color-mix(in srgb, var(--poll-accent, #4678f9) 60%, transparent);
 }
@@ -34,14 +34,14 @@
     padding: 6px 8px;
     box-sizing: border-box;
     font-size: 0.82rem;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.06);
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
     border-radius: 6px;
 }
 
 .breakout-select option {
-    color: #fff;
+    color: var(--ink);
     background: var(--menu-bg);
 }
 
@@ -93,7 +93,7 @@
     min-height: 32px;
     padding: 4px 8px;
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.04);
+    background: rgba(var(--ink-rgb), 0.04);
 }
 
 .breakout-member-name {
@@ -117,14 +117,14 @@
 
 .breakout-you {
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(var(--ink-rgb), 0.6);
 }
 
 .breakout-empty {
     margin: 0;
     padding: 4px 2px;
     font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(var(--ink-rgb), 0.55);
 }
 
 /* Active session */
@@ -183,8 +183,8 @@
     padding: 1px 7px;
     font-size: 0.7rem;
     border-radius: 9px;
-    color: rgba(255, 255, 255, 0.75);
-    background: rgba(255, 255, 255, 0.08);
+    color: rgba(var(--ink-rgb), 0.75);
+    background: rgba(var(--ink-rgb), 0.08);
 }
 
 .breakout-card-here {
@@ -229,7 +229,7 @@
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     box-shadow: var(--box-shadow);
-    color: #fff;
+    color: var(--ink);
     font-family: var(--ds-font-sans);
     font-size: 14px;
     user-select: none;
@@ -259,15 +259,15 @@ body:has(#roomTimeLimit:not(.hidden)) .breakout-banner {
     gap: 6px;
     padding: 5px 12px;
     font-size: 0.78rem;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.1);
+    border: 1px solid rgba(var(--ink-rgb), 0.16) !important;
     border-radius: var(--ds-radius-full, 999px);
     cursor: pointer;
 }
 
 .breakout-banner-btn:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(var(--ink-rgb), 0.18);
 }
 
 .breakout-banner-btn:disabled {

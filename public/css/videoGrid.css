@@ -217,7 +217,7 @@
     border: none;
     border-radius: 10px;
     background: transparent;
-    color: #fff;
+    color: var(--ink);
     margin: 3px;
     flex-shrink: 0;
     box-sizing: border-box;
@@ -265,7 +265,7 @@
     background: var(--navbar-bg);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
-    color: #fff;
+    color: var(--ink);
     font-size: 0.85rem;
     cursor: pointer;
 }
@@ -362,7 +362,7 @@
     gap: 4px;
     flex-shrink: 0;
     margin: 0 3px;
-    color: #fff;
+    color: var(--ink);
 }
 
 .video-drawing-canvas {
@@ -1185,7 +1185,7 @@
 
 /* On/off toggles (pin, focus, PiP, privacy, mirror): gray highlight plus a checkmark, so "on" doesn't read as hover */
 .navbar-dropdown-item.active {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(var(--ink-rgb), 0.12);
 }
 
 .navbar-dropdown-item.active::after {
@@ -1245,7 +1245,7 @@
     margin: 10px;
     bottom: 0;
     left: 0;
-    color: #fff;
+    color: var(--ink);
     font-size: 12px;
     font-weight: 500;
     display: block;
@@ -1503,7 +1503,7 @@ video[id$='___screen']::-webkit-media-controls-volume-control-container {
     }
 
     #videoMediaContainer.pinned-strip-overflow::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.25);
+        background: rgba(var(--ink-rgb), 0.25);
         border-radius: 3px;
     }
 }
