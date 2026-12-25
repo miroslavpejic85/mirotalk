@@ -1262,6 +1262,22 @@
     transition: bottom 0.2s ease;
 }
 
+/* My own name: only the name is truncated, "(You)" always stays visible */
+.videoPeerName:has(> .self-name-label) {
+    display: flex;
+}
+
+.self-name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.self-name-label {
+    flex-shrink: 0;
+    white-space: pre;
+}
+
 /* Screen share with the presenter camera overlaid bottom-left (screenCameraLayout.js): keep its name on the right,
    always clear of the level meter lane (right 10px + 6px) so it never jumps when the meter appears */
 :has(> .screen-cam-overlay) > .videoPeerName {

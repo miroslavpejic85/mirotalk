@@ -442,6 +442,7 @@
     },
     "labels": {
         "(you)": "(Sie)",
+        "(You)": "(Sie)",
         "{count} answers": "{count} Antworten",
         "{count} guests are waiting in the lobby": "{count} Gäste warten in der Lobby",
         "{count} participants": "{count} Teilnehmer",
@@ -1451,7 +1452,7 @@
         "Username": "Benutzername",
         "Waiting in the lobby": "Warten in der Lobby",
         "Warning": "Warnung",
-        "WebRTC P2P v2.6.22": "WebRTC P2P v2.6.22",
+        "WebRTC P2P v2.6.23": "WebRTC P2P v2.6.23",
         "Whiteboard Shortcuts": "Whiteboard-Tastenkürzel",
         "Yes": "Ja",
         "You are moving to {room}": "Sie wechseln zu {room}",

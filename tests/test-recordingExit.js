@@ -104,6 +104,7 @@ describe('saving recordings before room exit', () => {
             toggleVideoAudioTabs() {},
             startRecordingTimer() {},
             stopRecordingTimer() {},
+            setSelfPeerName() {},
             emitPeersAction() {},
             emitPeerStatus() {},
             setRecordStreamBtnLabel() {},

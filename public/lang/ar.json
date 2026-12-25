@@ -442,6 +442,7 @@
     },
     "labels": {
         "(you)": "(أنت)",
+        "(You)": "(أنت)",
         "{count} answers": "{count} الإجابات",
         "{count} guests are waiting in the lobby": "{count} الضيوف ينتظرون في الردهة",
         "{count} participants": "{count} المشاركين",
@@ -1451,7 +1452,7 @@
         "Username": "اسم المستخدم",
         "Waiting in the lobby": "الانتظار في الردهة",
         "Warning": "تحذير",
-        "WebRTC P2P v2.6.22": "WebRTC P2P v2.6.22",
+        "WebRTC P2P v2.6.23": "WebRTC P2P v2.6.23",
         "Whiteboard Shortcuts": "اختصارات السبورة",
         "Yes": "نعم",
         "You are moving to {room}": "سيتم نقلك إلى {room}",

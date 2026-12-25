@@ -442,6 +442,7 @@
     },
     "labels": {
         "(you)": "(คุณ)",
+        "(You)": "(คุณ)",
         "{count} answers": "{count} คำตอบ",
         "{count} guests are waiting in the lobby": "แขก {count} คนกำลังรออยู่ที่ล็อบบี้",
         "{count} participants": "ผู้เข้าร่วม {count} คน",
@@ -1451,7 +1452,7 @@
         "Username": "ชื่อผู้ใช้",
         "Waiting in the lobby": "รออยู่ในล็อบบี้",
         "Warning": "คำเตือน",
-        "WebRTC P2P v2.6.22": "WebRTC P2P v2.6.22",
+        "WebRTC P2P v2.6.23": "WebRTC P2P v2.6.23",
         "Whiteboard Shortcuts": "ทางลัดไวท์บอร์ด",
         "Yes": "ใช่",
         "You are moving to {room}": "คุณกำลังย้ายไปที่ {room}",

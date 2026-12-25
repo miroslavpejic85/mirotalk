@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.22
+ * @version 2.6.23
  *
  */
 
@@ -4634,7 +4634,7 @@ function syncNoiseSuppressionUI() {
  * Room and Peer name are ok Join Channel
  */
 async function whoAreYouJoin() {
-    myVideoPeerName.innerText = myPeerName + ' (me)';
+    setSelfPeerName(myVideoPeerName);
     setPeerAvatarImgName('myVideoAvatarImage', myPeerName, myPeerAvatar);
     setPeerAvatarImgName('myProfileAvatar', myPeerName, myPeerAvatar);
     setPeerChatAvatarImgName('right', myPeerName, myPeerAvatar);
@@ -7166,7 +7166,7 @@ async function loadLocalMedia(stream, kind) {
             // my screen peer name
             myScreenPeerName.setAttribute('id', 'myScreenPeerName');
             myScreenPeerName.className = 'videoPeerName notranslate fadein';
-            myScreenPeerName.innerText = myPeerName + ' (me)';
+            setSelfPeerName(myScreenPeerName);
             setPresenterBadge(myScreenPeerName, isPresenter);
 
             // my screen to image
@@ -8856,6 +8856,22 @@ function genAvatarSvg(peerName, avatarImgSize) {
         </text>
     </svg>`;
     return 'data:image/svg+xml,' + svg.replace(/#/g, '%23').replace(/"/g, "'").replace(/&/g, '&amp;');
+}
+
+/**
+ * Show my name followed by "(You)" on my own tile.
+ * The label is kept apart from the name, so a long name is truncated without hiding it.
+ * @param {HTMLElement} element my video or screen peer name
+ */
+function setSelfPeerName(element) {
+    if (!element) return;
+    const name = document.createElement('span');
+    name.className = 'self-name-text';
+    name.textContent = myPeerName;
+    const label = document.createElement('span');
+    label.className = 'self-name-label';
+    label.textContent = ` ${window.i18n?.t('(You)', 'labels') || '(You)'}`;
+    element.replaceChildren(name, label);
 }
 
 /**
@@ -14674,7 +14690,7 @@ function showButtonsBarAndMenu() {
 function setButtonsBarAndMenuVisible(visible) {
     // "Always show video controls": the video headers never auto-hide with the bar
     if (visible || !lsSettings.keep_video_buttons_visible) toggleClassElements('navbar', visible ? 'flex' : 'none');
-    toggleClassElements('videoPeerName', visible ? 'block' : 'none');
+    toggleClassElements('videoPeerName', visible ? '' : 'none');
     elemDisplay(bottomButtons, visible, 'flex');
     isButtonsVisible = visible;
 }
@@ -16707,7 +16723,7 @@ async function handleMediaRecorderStop(event) {
         emitPeersAction('recStop');
         emitPeerStatus('rec', false);
         isStreamRecording = false;
-        myVideoPeerName.innerText = myPeerName + ' (me)';
+        setSelfPeerName(myVideoPeerName);
         if (isRecScreenStream) {
             recScreenStream.getTracks().forEach((track) => {
                 if (track.kind === 'video') track.stop();
@@ -20523,10 +20539,10 @@ async function updateMyPeerName() {
     const myOldPeerName = myPeerName;
 
     myPeerName = myNewPeerName;
-    myVideoPeerName.innerText = myPeerName + ' (me)';
+    setSelfPeerName(myVideoPeerName);
 
     myScreenPeerName = getId('myScreenPeerName');
-    if (myScreenPeerName) myScreenPeerName.innerText = myPeerName + ' (me)';
+    setSelfPeerName(myScreenPeerName);
 
     sendToServer('peerName', {
         room_id: roomId,

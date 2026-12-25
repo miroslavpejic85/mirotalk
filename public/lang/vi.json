@@ -442,6 +442,7 @@
     },
     "labels": {
         "(you)": "(bạn)",
+        "(You)": "(Bạn)",
         "{count} answers": "{count} câu trả lời",
         "{count} guests are waiting in the lobby": "{count} khách đang đợi ở sảnh",
         "{count} participants": "{count} người tham gia",
@@ -1451,7 +1452,7 @@
         "Username": "Tên người dùng",
         "Waiting in the lobby": "Đang chờ ở sảnh",
         "Warning": "Cảnh báo",
-        "WebRTC P2P v2.6.22": "WebRTC P2P v2.6.22",
+        "WebRTC P2P v2.6.23": "WebRTC P2P v2.6.23",
         "Whiteboard Shortcuts": "Phím tắt bảng trắng",
         "Yes": "Có",
         "You are moving to {room}": "Bạn đang được chuyển đến {room}",

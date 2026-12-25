@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.6.22 - Configuration File
+ * MiroTalk P2P v.2.6.23 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.

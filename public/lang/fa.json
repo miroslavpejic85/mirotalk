@@ -442,6 +442,7 @@
     },
     "labels": {
         "(you)": "(شما)",
+        "(You)": "(شما)",
         "{count} answers": "{count} پاسخ",
         "{count} guests are waiting in the lobby": "{count} مهمانان در لابی منتظر هستند",
         "{count} participants": "{count} شرکت کننده",
@@ -1451,7 +1452,7 @@
         "Username": "نام کاربری:",
         "Waiting in the lobby": "در لابی منتظریم",
         "Warning": "هشدار",
-        "WebRTC P2P v2.6.22": "WebRTC P2P v2.6.22",
+        "WebRTC P2P v2.6.23": "WebRTC P2P v2.6.23",
         "Whiteboard Shortcuts": "میانبرهای تخته سفید",
         "Yes": "بله",
         "You are moving to {room}": "در حال انتقال به {room} هستید",
