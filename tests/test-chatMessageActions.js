@@ -35,6 +35,7 @@ function setup() {
     const copied = [];
     const spoken = [];
     const context = vm.createContext({
+        window,
         document: window.document,
         URL,
         Date,
@@ -70,6 +71,7 @@ function setup() {
         const toggleMsgerEmptyNotice = () => {};
         ${read('public/js/roomTemplate.js')}
         ${[
+            'getSelfLabel',
             'appendMessage',
             'copyToClipboard',
             'getChatImageOnlyUrl',
@@ -84,10 +86,19 @@ function setup() {
     );
     const buttons = (n) =>
         [...window.document.querySelectorAll(`#msg-${n} button[id^="msg-"]`)].map((b) => b.id.split('-')[1]);
-    return { ...context.api, buttons, copied, spoken };
+    return { ...context.api, window, buttons, copied, spoken };
 }
 
 describe('chat message actions', () => {
+    it('shows the translated (You) next to my name only', () => {
+        const { appendMessage, window } = setup();
+        window.i18n = { t: (text) => (text === '(You)' ? '(Tu)' : text) };
+        appendMessage('Ann', '', 'right', 'hello', false, 'me_1', '', 'me');
+        appendMessage('Bob', '', 'left', 'hi', false, 'bob_1', '', 'bob');
+        const names = [...window.document.querySelectorAll('.msg-info-name')].map((el) => el.textContent);
+        assert.deepEqual(names, ['Ann (Tu)', 'Bob']);
+    });
+
     it('hides Speech and Edit for image/GIF messages but keeps Copy (copies the URL)', async () => {
         const { appendMessage, copyToClipboard, speechElementText, buttons, copied, spoken } = setup();
         appendMessage('Me', '', 'right', `<img src="${GIF_URL}" width="200px">`, false, 'me_1', '', 'me');

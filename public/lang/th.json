@@ -443,7 +443,6 @@
         "Zoom to fit content": "ซูมให้พอดีกับเนื้อหา"
     },
     "labels": {
-        "(you)": "(คุณ)",
         "(You)": "(คุณ)",
         "{count} answers": "{count} คำตอบ",
         "{count} guests are waiting in the lobby": "แขก {count} คนกำลังรออยู่ที่ล็อบบี้",
@@ -1455,7 +1454,7 @@
         "Username": "ชื่อผู้ใช้",
         "Waiting in the lobby": "รออยู่ในล็อบบี้",
         "Warning": "คำเตือน",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "ทางลัดไวท์บอร์ด",
         "Yes": "ใช่",
         "You are moving to {room}": "คุณกำลังย้ายไปที่ {room}",

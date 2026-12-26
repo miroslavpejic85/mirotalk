@@ -443,7 +443,6 @@
         "Zoom to fit content": "কনটেন্ট অনুযায়ী জুম করুন"
     },
     "labels": {
-        "(you)": "(আপনি)",
         "(You)": "(আপনি)",
         "{count} answers": "{count} উত্তর",
         "{count} guests are waiting in the lobby": "{count} অতিথিরা লবিতে অপেক্ষা করছেন",
@@ -1455,7 +1454,7 @@
         "Username": "ব্যবহারকারীর নাম",
         "Waiting in the lobby": "লবিতে অপেক্ষা করছি",
         "Warning": "সতর্কতা",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "হোয়াইটবোর্ড শর্টকাট",
         "Yes": "হ্যাঁ",
         "You are moving to {room}": "আপনি {room}-এ যাচ্ছেন",

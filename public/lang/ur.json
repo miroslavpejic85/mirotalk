@@ -443,7 +443,6 @@
         "Zoom to fit content": "مواد کے مطابق فٹ کریں"
     },
     "labels": {
-        "(you)": "(آپ)",
         "(You)": "(آپ)",
         "{count} answers": "{count} جوابات",
         "{count} guests are waiting in the lobby": "{count} مہمان لابی میں انتظار کر رہے ہیں",
@@ -1455,7 +1454,7 @@
         "Username": "صارف نام:",
         "Waiting in the lobby": "لابی میں انتظار کر رہے ہیں",
         "Warning": "انتباہ",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "وائٹ بورڈ شارٹ کٹس",
         "Yes": "جی ہاں",
         "You are moving to {room}": "آپ کو {room} میں منتقل کیا جا رہا ہے",

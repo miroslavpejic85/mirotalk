@@ -443,7 +443,6 @@
         "Zoom to fit content": "Dopasuj do zawartości"
     },
     "labels": {
-        "(you)": "(ty)",
         "(You)": "(Ty)",
         "{count} answers": "{count} odpowiedzi",
         "{count} guests are waiting in the lobby": "{count} goście czekają w lobby",
@@ -1455,7 +1454,7 @@
         "Username": "Nazwa użytkownika",
         "Waiting in the lobby": "Czekam w holu",
         "Warning": "Ostrzeżenie",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "Skróty tablicy",
         "Yes": "Tak",
         "You are moving to {room}": "Przechodzisz do {room}",

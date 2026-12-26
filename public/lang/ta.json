@@ -443,7 +443,6 @@
         "Zoom to fit content": "உள்ளடக்கத்திற்குப் பொருத்து"
     },
     "labels": {
-        "(you)": "(நீங்கள்)",
         "(You)": "(நீங்கள்)",
         "{count} answers": "{count} பதில்கள்",
         "{count} guests are waiting in the lobby": "{count} விருந்தினர்கள் லாபியில் காத்திருக்கிறார்கள்",
@@ -1455,7 +1454,7 @@
         "Username": "பயனர் பெயர்:",
         "Waiting in the lobby": "லாபியில் காத்திருக்கிறது",
         "Warning": "எச்சரிக்கை",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "ஒயிட்போர்டு குறுக்குவழிகள்",
         "Yes": "ஆம்",
         "You are moving to {room}": "நீங்கள் {room} க்குச் செல்கிறீர்கள்",

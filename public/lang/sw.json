@@ -443,7 +443,6 @@
         "Zoom to fit content": "Tosheleza maudhui"
     },
     "labels": {
-        "(you)": "(wewe)",
         "(You)": "(Wewe)",
         "{count} answers": "{count} majibu",
         "{count} guests are waiting in the lobby": "{count} wageni wanasubiri katika chumba cha kushawishi",
@@ -1455,7 +1454,7 @@
         "Username": "Jina la mtumiaji:",
         "Waiting in the lobby": "Kusubiri katika kushawishi",
         "Warning": "Onyo",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "Njia za mkato za Ubao Mweupe",
         "Yes": "Ndiyo",
         "You are moving to {room}": "Unahamia {room}",

@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.29
+ * @version 2.6.30
  *
  */
 
@@ -8884,6 +8884,14 @@ function genAvatarSvg(peerName, avatarImgSize) {
 }
 
 /**
+ * Label shown after my own name
+ * @returns {string} translated "(You)"
+ */
+function getSelfLabel() {
+    return window.i18n?.t('(You)', 'labels') || '(You)';
+}
+
+/**
  * Show my name followed by "(You)" on my own tile.
  * The label is kept apart from the name, so a long name is truncated without hiding it.
  * @param {HTMLElement} element my video or screen peer name
@@ -8895,7 +8903,7 @@ function setSelfPeerName(element) {
     name.textContent = myPeerName;
     const label = document.createElement('span');
     label.className = 'self-name-label';
-    label.textContent = ` ${window.i18n?.t('(You)', 'labels') || '(You)'}`;
+    label.textContent = ` ${getSelfLabel()}`;
     element.replaceChildren(name, label);
 }
 
@@ -18702,7 +18710,7 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
 
     const msgHTML = renderRoomTemplate('tpl-msger-chat-message', {
         text: {
-            senderName: getFrom,
+            senderName: getSide === 'right' ? `${getFrom} ${getSelfLabel()}` : getFrom,
             messageTime: time,
         },
         html: {

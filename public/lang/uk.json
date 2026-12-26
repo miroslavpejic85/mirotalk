@@ -443,7 +443,6 @@
         "Zoom to fit content": "За розміром вмісту"
     },
     "labels": {
-        "(you)": "(ви)",
         "(You)": "(Ви)",
         "{count} answers": "Відповідей: {count}",
         "{count} guests are waiting in the lobby": "{count} гостей чекають у лобі",
@@ -1455,7 +1454,7 @@
         "Username": "Ім’я користувача",
         "Waiting in the lobby": "Очікування в лобі",
         "Warning": "Попередження",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "Ярлики на білій дошці",
         "Yes": "Так",
         "You are moving to {room}": "Ви переходите до {room}",

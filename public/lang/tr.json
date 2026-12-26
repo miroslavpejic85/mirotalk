@@ -443,7 +443,6 @@
         "Zoom to fit content": "İçeriğe sığdır"
     },
     "labels": {
-        "(you)": "(siz)",
         "(You)": "(Siz)",
         "{count} answers": "{count} cevaplar",
         "{count} guests are waiting in the lobby": "{count} misafir lobide bekliyor",
@@ -1455,7 +1454,7 @@
         "Username": "Kullanıcı adı",
         "Waiting in the lobby": "Lobide bekleniyor",
         "Warning": "Uyarı",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "Beyaz Tahta Kısayolları",
         "Yes": "Evet",
         "You are moving to {room}": "{room} odasına taşınıyorsunuz",

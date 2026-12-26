@@ -443,7 +443,6 @@
         "Zoom to fit content": "콘텐츠에 맞추기"
     },
     "labels": {
-        "(you)": "(나)",
         "(You)": "(나)",
         "{count} answers": "{count} 답변",
         "{count} guests are waiting in the lobby": "{count} 손님이 로비에서 기다리고 있습니다",
@@ -1455,7 +1454,7 @@
         "Username": "사용자 이름",
         "Waiting in the lobby": "로비에서 기다리고 있어요",
         "Warning": "경고",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "화이트보드 단축키",
         "Yes": "예",
         "You are moving to {room}": "{room}(으)로 이동합니다",

@@ -443,7 +443,6 @@
         "Zoom to fit content": "Прилагоди садржају"
     },
     "labels": {
-        "(you)": "(ви)",
         "(You)": "(Ви)",
         "{count} answers": "{count} одговора",
         "{count} guests are waiting in the lobby": "{count} гости чекају у предворју",
@@ -1455,7 +1454,7 @@
         "Username": "Корисничко име",
         "Waiting in the lobby": "Чека у предворју",
         "Warning": "Упозорење",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "Пречице за таблу",
         "Yes": "Да",
         "You are moving to {room}": "Премештате се у {room}",

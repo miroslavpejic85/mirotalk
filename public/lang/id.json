@@ -443,7 +443,6 @@
         "Zoom to fit content": "Sesuaikan dengan konten"
     },
     "labels": {
-        "(you)": "(Anda)",
         "(You)": "(Anda)",
         "{count} answers": "{count} jawaban",
         "{count} guests are waiting in the lobby": "{count} tamu sedang menunggu di lobi",
@@ -1455,7 +1454,7 @@
         "Username": "Nama pengguna",
         "Waiting in the lobby": "Menunggu di lobi",
         "Warning": "Peringatan",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "Pintasan Papan Tulis",
         "Yes": "Ya",
         "You are moving to {room}": "Anda akan dipindahkan ke {room}",

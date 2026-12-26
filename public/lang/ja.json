@@ -443,7 +443,6 @@
         "Zoom to fit content": "コンテンツに合わせる"
     },
     "labels": {
-        "(you)": "(あなた)",
         "(You)": "(あなた)",
         "{count} answers": "{count} 件の回答",
         "{count} guests are waiting in the lobby": "{count} 人のゲストがロビーで待っています",
@@ -1455,7 +1454,7 @@
         "Username": "ユーザー名",
         "Waiting in the lobby": "ロビーで待っています",
         "Warning": "警告",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "ホワイトボードのショートカット",
         "Yes": "はい",
         "You are moving to {room}": "{room} に移動します",

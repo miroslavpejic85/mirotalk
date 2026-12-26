@@ -443,7 +443,6 @@
         "Zoom to fit content": "适应内容"
     },
     "labels": {
-        "(you)": "(您)",
         "(You)": "(您)",
         "{count} answers": "{count} 个回答",
         "{count} guests are waiting in the lobby": "{count} 位访客正在等候室等候",
@@ -1455,7 +1454,7 @@
         "Username": "用户名",
         "Waiting in the lobby": "在等候室等候",
         "Warning": "警告",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "白板快捷键",
         "Yes": "是",
         "You are moving to {room}": "您将被移至 {room}",

@@ -443,7 +443,6 @@
         "Zoom to fit content": "सामग्रीनुसार झूम करा"
     },
     "labels": {
-        "(you)": "(तुम्ही)",
         "(You)": "(तुम्ही)",
         "{count} answers": "{count} उत्तरे",
         "{count} guests are waiting in the lobby": "{count} अतिथी लॉबीमध्ये वाट पाहत आहेत",
@@ -1455,7 +1454,7 @@
         "Username": "वापरकर्तानाव",
         "Waiting in the lobby": "लॉबी मध्ये वाट पाहत आहे",
         "Warning": "चेतावणी",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "व्हाईटबोर्ड शॉर्टकट",
         "Yes": "होय",
         "You are moving to {room}": "तुम्ही {room} मध्ये जात आहात",

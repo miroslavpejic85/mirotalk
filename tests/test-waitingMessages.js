@@ -42,6 +42,7 @@ const FUNCTIONS = [
     'createChatMessageId',
     'normalizeChatMessageId',
     'getChatMessageElement',
+    'getSelfLabel',
     'appendMessage',
     'removeChatMessageElement',
     'isOwnSharedChatMessage',

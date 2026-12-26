@@ -390,7 +390,7 @@ class RoomBreakouts {
             if (room.members.length === 0) list.appendChild(createEl('p', 'breakout-empty', this.t('Empty')));
             for (const member of room.members) {
                 if (member.peer_id === this.getMyPeerId()) {
-                    list.appendChild(this.createMemberRow(member, createEl('span', 'breakout-you', this.t('(you)'))));
+                    list.appendChild(this.createMemberRow(member, createEl('span', 'breakout-you', this.t('(You)'))));
                     continue;
                 }
                 const select = this.createRoomSelect(targets, room.index);

@@ -443,7 +443,6 @@
         "Zoom to fit content": "تكبير لملاءمة المحتوى"
     },
     "labels": {
-        "(you)": "(أنت)",
         "(You)": "(أنت)",
         "{count} answers": "{count} الإجابات",
         "{count} guests are waiting in the lobby": "{count} الضيوف ينتظرون في الردهة",
@@ -1455,7 +1454,7 @@
         "Username": "اسم المستخدم",
         "Waiting in the lobby": "الانتظار في الردهة",
         "Warning": "تحذير",
-        "WebRTC P2P v2.6.29": "WebRTC P2P v2.6.29",
+        "WebRTC P2P v2.6.30": "WebRTC P2P v2.6.30",
         "Whiteboard Shortcuts": "اختصارات السبورة",
         "Yes": "نعم",
         "You are moving to {room}": "سيتم نقلك إلى {room}",
