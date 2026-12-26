@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.31
+ * @version 2.6.32
  *
  */
 
@@ -79,7 +79,7 @@ const className = {
     msgPrivate: 'fas fa-paper-plane',
     geoLocation: 'fas fa-location-dot',
     remoteControl: 'fas fa-computer-mouse',
-    shareFile: 'fas fa-upload',
+    shareFile: 'fas fa-upload share-file-btn',
     shareVideoAudio: 'fab fa-youtube',
     kickOut: 'fas fa-sign-out-alt',
     ban: 'fas fa-ban',
@@ -2287,6 +2287,7 @@ function applyPresenterStatus() {
     setPresenterBadge(myVideoPeerName, isPresenter);
     setPresenterBadge(getId('myScreenPeerName'), isPresenter);
     updateEditorLockUI();
+    updateFileSharingTools();
     roomPolls?.render(); // presenter can manage every poll
 
     if (isRulesActive) {
@@ -22522,6 +22523,15 @@ function setupAiAccess() {
 function handleModeration(data) {
     roomModeration?.update(data);
     elemDisplay(msgerSaveBtn, canSaveChat(), 'inline');
+    updateFileSharingTools();
+}
+
+/**
+ * Hide the send file buttons when a presenter blocked file sharing.
+ * A class on the body covers also the video menus created later
+ */
+function updateFileSharingTools() {
+    document.body.classList.toggle('file-sharing-blocked', !!roomModeration?.isBlocked('files_cant_share'));
 }
 
 /**
@@ -25453,6 +25463,9 @@ function sendFileData(peer_id, broadcast) {
     fileReader.addEventListener('load', (e) => {
         if (!sendInProgress) return;
 
+        // The presenter blocked file sharing during the transfer
+        if (roomModeration?.isBlocked('files_cant_share')) return stopSendingFile();
+
         // peer to peer over DataChannels
         const data = {
             peer_id: peer_id,
@@ -25519,13 +25532,20 @@ function sendFSData(data) {
 function abortFileTransfer() {
     if (fileReader && fileReader.readyState === 1) {
         fileReader.abort();
-        elemDisplay(sendFileDiv, false);
-        sendInProgress = false;
-        sendToServer('fileAbort', {
-            room_id: roomId,
-            peer_name: myPeerName,
-        });
+        stopSendingFile();
     }
+}
+
+/**
+ * Close the outgoing file transfer and tell the receivers
+ */
+function stopSendingFile() {
+    elemDisplay(sendFileDiv, false);
+    sendInProgress = false;
+    sendToServer('fileAbort', {
+        room_id: roomId,
+        peer_name: myPeerName,
+    });
 }
 
 /**
@@ -25574,7 +25594,7 @@ function hideFileTransfer() {
  * @param {boolean} broadcast send to all (default false)
  */
 async function selectFileToShare(peer_id, broadcast = false, peerName = '') {
-    if (roomModeration?.block('media_cant_sharing')) return;
+    if (roomModeration?.block('files_cant_share')) return;
 
     playSound('newMessage');
 
@@ -25597,7 +25617,7 @@ async function selectFileToShare(peer_id, broadcast = false, peerName = '') {
  * @returns
  */
 function sendFileInformations(file, peer_id, broadcast = false, peerName = '') {
-    if (roomModeration?.block('media_cant_sharing')) return;
+    if (roomModeration?.block('files_cant_share')) return;
 
     fileToSend = file;
     // check if valid

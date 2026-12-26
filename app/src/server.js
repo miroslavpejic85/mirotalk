@@ -42,7 +42,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.31
+ * @version 2.6.32
  *
  */
 
@@ -3659,7 +3659,7 @@ io.sockets.on('connect', async (socket) => {
         }
 
         // Without the file info the receivers ignore the file data
-        if (isBlockedByModeration(room_id, socket.id, 'media_cant_sharing')) {
+        if (isBlockedByModeration(room_id, socket.id, 'files_cant_share')) {
             log.debug('fileInfo blocked by moderation', { room_id, socket_id: socket.id });
             return;
         }

@@ -8682,6 +8682,18 @@ hr {
     display: none;
 }
 
+/* Moderation: only presenters can share files */
+.file-sharing-blocked
+    :is(
+        #fileShareBtn,
+        #msgerShareFileBtn,
+        .share-file-btn,
+        .navbar-dropdown-item:has(> .share-file-btn),
+        li:has(> [id$='_pSelectFile'])
+    ) {
+    display: none !important;
+}
+
 .show {
     display: block;
 }

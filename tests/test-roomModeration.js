@@ -207,6 +207,7 @@ describe('room moderation', () => {
                 buttons: { chat: { showSaveMessageBtn: true } },
                 msgerSaveBtn: saveBtn,
                 elemDisplay: (el, isShown, mode) => (el.style.display = isShown ? mode : 'none'),
+                updateFileSharingTools() {},
             });
             vm.runInContext(`${extract('canSaveChat')}\n${extract('handleModeration')}`, context);
             const isShownWith = (status) => {
@@ -219,6 +220,56 @@ describe('room moderation', () => {
             assert.equal(isShownWith(true), true);
             context.buttons.chat.showSaveMessageBtn = false;
             assert.equal(isShownWith(false), false);
+        });
+
+        it('hides the send file buttons and stops a running transfer when files are blocked', () => {
+            const { document } = dom.window;
+            const sentToServer = [];
+            let onLoad;
+            const context = vm.createContext({
+                document,
+                console: { log() {} },
+                roomModeration: moderation,
+                msgerSaveBtn: {},
+                canSaveChat: () => true,
+                elemDisplay() {},
+                sendFileInfo: {},
+                sendFileDiv: {},
+                sendProgress: {},
+                sendFilePercentage: {},
+                fileDataChannels: {},
+                bytesToSize: String,
+                chunkSize: 1,
+                roomId: 'room',
+                myPeerName: 'me',
+                sendInProgress: false,
+                fileToSend: { name: 'a.txt', size: 3, type: 'text/plain', slice() {} },
+                FileReader: class {
+                    addEventListener(event, handler) {
+                        if (event === 'load') onLoad = handler;
+                    }
+                    readAsArrayBuffer() {}
+                },
+                chunks: [],
+                sendToServer: (event) => sentToServer.push(event),
+            });
+            const names = ['handleModeration', 'updateFileSharingTools', 'sendFileData', 'stopSendingFile'];
+            vm.runInContext(`${names.map(extract).join('\n')}\nfunction sendFSData(d) { chunks.push(d); }`, context);
+            const isBlocked = () => document.body.classList.contains('file-sharing-blocked');
+            const sendChunk = () => onLoad({ target: { result: { byteLength: 1 } } });
+
+            context.sendFileData('all', true);
+            sendChunk();
+            context.handleModeration({ rules: { files_cant_share: true } });
+            assert.equal(isBlocked(), true);
+            sendChunk();
+            assert.equal(context.chunks.length, 1);
+            assert.equal(context.sendInProgress, false);
+            assert.deepEqual(sentToServer, ['fileAbort']);
+
+            isPresenter = true;
+            context.updateFileSharingTools();
+            assert.equal(isBlocked(), false);
         });
 
         it('drops the chat messages of restricted peers on the receiver', () => {
@@ -404,31 +455,28 @@ describe('room moderation', () => {
             assert.ok(await created);
         });
 
-        it('blocks files and shared media of the participants', async () => {
+        it('blocks files and shared media of the participants, each with its own rule', async () => {
             const room = 'moderation-media';
             const host = await join(room, 'host');
             const guest = await join(room, 'guest');
             const file = { broadcast: true, file: { fileName: 'a.txt', fileSize: 1, fileType: 'text/plain' } };
             const video = { video_action: 'open', video_src: 'https://example.com/a.mp4', broadcast: true };
+            const share = async (from, to) => {
+                const received = ['fileInfo', 'videoPlayer'].map((event) => waitFor(to.socket, event, () => true, 800));
+                from.emit('fileInfo', file);
+                from.emit('videoPlayer', video);
+                return (await Promise.all(received)).map(Boolean);
+            };
+
+            await setRule(host, guest, 'files_cant_share', true);
+            assert.deepEqual(await share(guest, host), [false, true]);
+            assert.deepEqual(await share(host, guest), [true, true]);
 
             await setRule(host, guest, 'media_cant_sharing', true);
-            const blocked = [
-                waitFor(host.socket, 'fileInfo', () => true, 800),
-                waitFor(host.socket, 'videoPlayer', () => true, 800),
-            ];
-            guest.emit('fileInfo', file);
-            guest.emit('videoPlayer', video);
-            assert.deepEqual(await Promise.all(blocked), [null, null]);
+            assert.deepEqual(await share(guest, host), [false, false]);
 
-            const fromHost = [waitFor(guest.socket, 'fileInfo'), waitFor(guest.socket, 'videoPlayer')];
-            host.emit('fileInfo', file);
-            host.emit('videoPlayer', video);
-            assert.ok((await Promise.all(fromHost)).every(Boolean));
-
-            await setRule(host, guest, 'media_cant_sharing', false);
-            const allowed = waitFor(host.socket, 'fileInfo');
-            guest.emit('fileInfo', file);
-            assert.ok(await allowed);
+            await setRule(host, guest, 'files_cant_share', false);
+            assert.deepEqual(await share(guest, host), [true, false]);
         });
     });
 });

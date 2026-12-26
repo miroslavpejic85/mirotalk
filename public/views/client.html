@@ -1943,10 +1943,13 @@
                                 <tr>
                                     <td class="w-80">
                                         <div class="title">
-                                            <i class="fas fa-photo-film"></i>
+                                            <i class="fas fa-folder-open"></i>
                                             <span class="settings-option-copy">
-                                                <strong>Block file and media sharing</strong>
-                                                <small>Only presenters can share files, videos and audio</small>
+                                                <strong>Block file sharing</strong>
+                                                <small
+                                                    >Only presenters can send files, participants can still receive
+                                                    them</small
+                                                >
                                             </span>
                                         </div>
                                     </td>
@@ -1954,7 +1957,29 @@
                                         <input
                                             class="toggle"
                                             type="checkbox"
-                                            aria-label="Block file and media sharing"
+                                            aria-label="Block file sharing"
+                                            data-moderation-rule="files_cant_share"
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-photo-film"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Block media sharing</strong>
+                                                <small
+                                                    >Participants can't share videos and audio. File sharing is not
+                                                    affected</small
+                                                >
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Block media sharing"
                                             data-moderation-rule="media_cant_sharing"
                                         />
                                     </td>
