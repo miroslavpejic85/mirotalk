@@ -28,6 +28,10 @@ const MODERATION_NOTICES = {
         on: t('The presenter does not allow participants to send private messages'),
         off: t('You can send private messages again'),
     }),
+    chat_cant_save: (t) => ({
+        on: t('The presenter does not allow participants to save the chat'),
+        off: t('You can save the chat again'),
+    }),
     media_cant_sharing: (t) => ({
         on: t('The presenter does not allow participants to share files or media'),
         off: t('You can share files and media again'),

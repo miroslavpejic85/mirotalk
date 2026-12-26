@@ -200,6 +200,27 @@ describe('room moderation', () => {
             assert.deepEqual(statuses, [false]);
         });
 
+        it('hides the chat save to the participants, and to everyone when the server turns it off', () => {
+            const saveBtn = dom.window.document.getElementById('msgerSaveBtn');
+            const context = vm.createContext({
+                roomModeration: moderation,
+                buttons: { chat: { showSaveMessageBtn: true } },
+                msgerSaveBtn: saveBtn,
+                elemDisplay: (el, isShown, mode) => (el.style.display = isShown ? mode : 'none'),
+            });
+            vm.runInContext(`${extract('canSaveChat')}\n${extract('handleModeration')}`, context);
+            const isShownWith = (status) => {
+                context.handleModeration({ rules: { chat_cant_save: status } });
+                return saveBtn.style.display !== 'none';
+            };
+            assert.equal(isShownWith(true), false);
+            assert.equal(isShownWith(false), true);
+            isPresenter = true;
+            assert.equal(isShownWith(true), true);
+            context.buttons.chat.showSaveMessageBtn = false;
+            assert.equal(isShownWith(false), false);
+        });
+
         it('drops the chat messages of restricted peers on the receiver', () => {
             moderation.update({ rules: { chat_cant_publicly: true } });
             const shown = [];

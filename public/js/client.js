@@ -2401,7 +2401,7 @@ function handleButtonsRule() {
     displayElements([
         { element: msgerTogglePin, display: !isMobileDevice && buttons.chat.showTogglePinBtn },
         { element: msgerMaxBtn, display: !isMobileDevice && buttons.chat.showMaxBtn },
-        { element: msgerSaveBtn, display: buttons.chat.showSaveMessageBtn },
+        { element: msgerSaveBtn, display: canSaveChat() },
         { element: msgerMarkdownBtn, display: buttons.chat.showMarkDownBtn },
         { element: msgerShareFileBtn, display: buttons.chat.showFileShareBtn },
         { element: msgerVideoUrlBtn, display: buttons.chat.showShareVideoAudioBtn },
@@ -10777,6 +10777,7 @@ function setChatRoomBtn() {
 
     // save chat messages to file
     msgerSaveBtn.addEventListener('click', (e) => {
+        if (roomModeration?.block('chat_cant_save')) return;
         if (chatMessages.length != 0) {
             return downloadChatMsgs();
         }
@@ -20375,6 +20376,14 @@ function setChatEmojiLocked(isLocked) {
 }
 
 /**
+ * Saving the chat is off for everyone from the server config, or for the participants from the moderation rules
+ * @returns {boolean}
+ */
+function canSaveChat() {
+    return buttons.chat.showSaveMessageBtn && !roomModeration?.isBlocked('chat_cant_save');
+}
+
+/**
  * Download chat messages grouped by conversation and participant in JSON format
  */
 function downloadChatMsgs() {
@@ -22512,6 +22521,7 @@ function setupAiAccess() {
  */
 function handleModeration(data) {
     roomModeration?.update(data);
+    elemDisplay(msgerSaveBtn, canSaveChat(), 'inline');
 }
 
 /**
