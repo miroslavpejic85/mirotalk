@@ -136,7 +136,9 @@ function start(roomId, rules) {
  * A breakout session is closing: its rooms keep the rules of the main room until their last peer leaves
  */
 function copy(fromRoomId, toRoomId) {
-    const { active } = getState(toRoomId);
+    const state = getState(toRoomId);
+    const { active } = state;
+    state.isStarted = true;
     for (const rule of RULES.filter(isInherited)) {
         if (rooms.get(fromRoomId)?.active.has(rule)) active.add(rule);
         else active.delete(rule);

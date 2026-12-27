@@ -9,7 +9,9 @@ class AiAccess {
      * @param {object} options
      * @param {object} options.providers { key: { name, select, hint } } one per AI assistant: its name, who can use it
      *                                   (HTMLSelectElement) and the text explaining the current choice (HTMLElement)
-     * @param {function} options.send (data) => void, { provider, mode } or { provider, peer_id, allowed }
+     * @param {function} options.send (data) => void, { provider, mode, initial? } or { provider, peer_id, allowed }
+     * @param {object} [options.saved] { provider: mode } choices of this presenter in the previous meetings
+     * @param {function} [options.save] (saved) => void
      * @param {function} options.onChange () => void, the access or the people to choose changed
      * @param {function} options.notify (type, text) => void, type: 'warning' | 'info'
      * @param {function} [options.translate] (text) => string
@@ -21,9 +23,23 @@ class AiAccess {
         this.notify = options.notify;
         this.translate = options.translate || ((text) => window.i18n?.t?.(text, 'labels') || text);
         this.access = {};
+        this.saved = { ...options.saved };
+        this.save = options.save || (() => {});
 
         for (const [provider, { select }] of Object.entries(this.providers)) {
-            select.addEventListener('change', () => this.send({ provider, mode: select.value }));
+            select.addEventListener('change', () => {
+                this.send({ provider, mode: select.value });
+                this.saved[provider] = select.value;
+                this.save(this.saved);
+            });
+        }
+    }
+
+    /** Presenter that joins: its saved choices, ignored by the server once the room has its own */
+    restore() {
+        for (const provider of Object.keys(this.providers)) {
+            if (!this.get(provider).canManage) continue;
+            this.send({ provider, mode: this.saved[provider] || 'everyone', initial: true });
         }
     }
 

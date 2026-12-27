@@ -105,7 +105,9 @@ class RoomModeration {
      * @param {HTMLSelectElement} [options.presetSelect] what participants can use, chosen at once
      * @param {HTMLElement[]} [options.presetHints] data-guest-preset="<preset>", shown for the current one
      * @param {HTMLElement} [options.lockedHint] shown when the server owner locked some rules
-     * @param {function} options.send ({ rule, status } or { rules }) => void
+     * @param {function} options.send ({ rule, status } or { rules, initial? }) => void
+     * @param {object} [options.saved] { rule: boolean } choices of this presenter in the previous meetings
+     * @param {function} [options.save] (saved) => void
      * @param {function} options.isPresenter () => boolean, local peer
      * @param {function} options.isPeerPresenter (peer_id) => boolean
      * @param {function} options.notify (type, text) => void, type: 'warning' | 'info'
@@ -117,6 +119,8 @@ class RoomModeration {
         this.presetHints = [...(options.presetHints || [])];
         this.lockedHint = options.lockedHint;
         this.send = options.send;
+        this.saved = { ...options.saved };
+        this.save = options.save || (() => {});
         this.isPresenter = options.isPresenter;
         this.isPeerPresenter = options.isPeerPresenter;
         this.notify = options.notify;
@@ -128,7 +132,10 @@ class RoomModeration {
         this.switches.forEach((input) =>
             input.addEventListener('change', () => {
                 const { guestRule, moderationRule } = input.dataset;
-                this.send({ rule: guestRule || moderationRule, status: guestRule ? !input.checked : input.checked });
+                const rule = guestRule || moderationRule;
+                const status = guestRule ? !input.checked : input.checked;
+                this.send({ rule, status });
+                this.remember({ [rule]: status });
             })
         );
         this.presetSelect?.addEventListener('change', () => this.applyPreset(this.presetSelect.value));
@@ -192,8 +199,29 @@ class RoomModeration {
 
     applyPreset(name) {
         if (!Object.hasOwn(MODERATION_PRESETS, name)) return;
-        const rules = MODERATION_RESTRICTIONS.map((rule) => [rule, MODERATION_PRESETS[name].includes(rule)]);
-        this.send({ rules: Object.fromEntries(rules) });
+        const rules = Object.fromEntries(
+            MODERATION_RESTRICTIONS.map((rule) => [rule, MODERATION_PRESETS[name].includes(rule)])
+        );
+        this.send({ rules });
+        this.remember(rules);
+    }
+
+    /** Keep my choices for the next meetings. What the server owner locked keeps the previous one, for when it is unlocked */
+    remember(rules) {
+        for (const [rule, status] of Object.entries(rules)) {
+            if (!this.isLocked(rule)) this.saved[rule] = status;
+        }
+        this.save(this.saved);
+    }
+
+    /** Presenter that joins: its saved choices, ignored by the server once the room has its own */
+    restore() {
+        if (!this.isPresenter()) return;
+        const rules = this.switches.map(({ dataset }) => dataset.guestRule || dataset.moderationRule);
+        this.send({
+            rules: Object.fromEntries(rules.map((rule) => [rule, this.saved[rule] === true])),
+            initial: true,
+        });
     }
 
     /**

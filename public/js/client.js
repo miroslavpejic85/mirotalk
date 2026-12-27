@@ -2231,6 +2231,8 @@ function handleServerInfo(config) {
 
     applyPresenterStatus();
     aiAccess?.update({ access: config.ai_access, silent: true });
+    roomModeration?.restore();
+    aiAccess?.restore();
     roomFollowMe?.join(config.follow_me);
 
     if (notify && peers_count == 1) showShareCardWhenReady();
@@ -22684,8 +22686,13 @@ function setupRoomModeration() {
         presetSelect: getId('guestPresetSelect'),
         presetHints: getId('guestPresetRow').querySelectorAll('[data-guest-preset]'),
         lockedHint: getId('guestPresetLockedHint'),
+        saved: lsSettings.moderation_rules,
+        save: (rules) => {
+            lsSettings.moderation_rules = rules;
+            lS.setSettings(lsSettings);
+        },
         send: (change) => {
-            playSound('switch');
+            if (!change.initial) playSound('switch');
             sendToServer('moderation', {
                 room_id: roomId,
                 peer_name: myPeerName,
@@ -22714,8 +22721,13 @@ function setupAiAccess() {
                 hint: getId('chatGPTAccessHint'),
             },
         },
+        saved: lsSettings.ai_access,
+        save: (access) => {
+            lsSettings.ai_access = access;
+            lS.setSettings(lsSettings);
+        },
         send: (data) => {
-            playSound('switch');
+            if (!data.initial) playSound('switch');
             sendToServer('aiAccess', {
                 room_id: roomId,
                 peer_name: myPeerName,

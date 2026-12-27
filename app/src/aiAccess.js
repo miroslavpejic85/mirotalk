@@ -113,7 +113,7 @@ class AiAccess {
     constructor(allowedUsers = {}, lockedMode = null) {
         this.allowedUsers = allowedUsers;
         this.lockedMode = lockedMode;
-        this.rooms = new Map(); // room_id -> { provider: { mode, selected: Set(peer key) } }
+        this.rooms = new Map(); // room_id -> { provider: { mode, selected: Set(peer key), isConfigured } }
     }
 
     getPolicy(roomId, provider) {
@@ -155,9 +155,18 @@ class AiAccess {
         return this.lockedMode ? 'server' : 'presenter';
     }
 
-    setMode(roomId, provider, mode) {
+    /**
+     * @param {string} roomId
+     * @param {string} provider
+     * @param {string} mode
+     * @param {boolean} initial choice saved by a presenter that joins: never overrides one already made in the room
+     * @returns {boolean} applied
+     */
+    setMode(roomId, provider, mode, initial = false) {
         if (this.lockedMode || !isProvider(provider) || !MODES.includes(mode)) return false;
-        this.setPolicy(roomId, provider, { ...this.getPolicy(roomId, provider), mode });
+        const policy = this.getPolicy(roomId, provider);
+        if (initial && policy.isConfigured) return false;
+        this.setPolicy(roomId, provider, { ...policy, mode, isConfigured: true });
         return true;
     }
 
@@ -178,7 +187,7 @@ class AiAccess {
     copy(fromRoomId, toRoomId) {
         for (const provider of Object.keys(PROVIDERS)) {
             const { mode, selected } = this.getPolicy(fromRoomId, provider);
-            this.setPolicy(toRoomId, provider, { mode, selected: new Set(selected) });
+            this.setPolicy(toRoomId, provider, { mode, selected: new Set(selected), isConfigured: true });
         }
     }
 

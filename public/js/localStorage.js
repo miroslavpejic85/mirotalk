@@ -47,6 +47,8 @@ class LocalStorage {
             camera_background: { mode: 'off', image: null }, // last camera background (custom upload lives in IndexedDB)
             camera_auto_framing: false, // keep me centered: crop the camera around the faces
             gesture_hand_raise: false, // raise hand by holding up open palm for 2s
+            moderation_rules: {}, // presenter: { rule: boolean } applied to the next rooms (see roomModeration.js)
+            ai_access: {}, // presenter: { provider: mode } applied to the next rooms (see aiAccess.js)
         };
 
         this.DEVICES_COUNT = {

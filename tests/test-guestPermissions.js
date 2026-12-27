@@ -93,6 +93,13 @@ describe('guest permissions', () => {
             assert.equal(RoomModeration.isActive('main', 'chat_cant_use'), false);
         });
 
+        it('keeps the rules of the main room in a breakout room left open after the session', () => {
+            RoomModeration.set('main', 'chat_cant_use', true);
+            RoomModeration.copy('main', 'side');
+            assert.equal(RoomModeration.start('side', { chat_cant_use: false }), false);
+            assert.equal(RoomModeration.isActive('side', 'chat_cant_use'), true);
+        });
+
         it('follows the main room in the breakout rooms, except for microphone and camera', () => {
             RoomModeration.setAll('main', { chat_cant_use: true, audio_cant_unmute: true });
             const { session } = RoomBreakouts.create('main', { rooms: ['A', 'B'] });
@@ -134,6 +141,8 @@ describe('guest permissions', () => {
         let presets;
         let isPresenter;
         let sent;
+        let saved;
+        let createModeration;
 
         beforeEach(() => {
             dom = new JSDOM(read('public/views/client.html'));
@@ -146,16 +155,21 @@ describe('guest permissions', () => {
             presets = context.MODERATION_PRESETS;
             isPresenter = true;
             sent = [];
-            moderation = new context.RoomModeration({
-                switches: document.querySelectorAll('#tabModerator :is([data-moderation-rule], [data-guest-rule])'),
-                presetSelect: document.getElementById('guestPresetSelect'),
-                presetHints: document.querySelectorAll('#guestPresetRow [data-guest-preset]'),
-                lockedHint: document.getElementById('guestPresetLockedHint'),
-                send: (change) => sent.push(change),
-                isPresenter: () => isPresenter,
-                isPeerPresenter: () => true,
-                notify() {},
-            });
+            saved = null;
+            createModeration = (previous) =>
+                new context.RoomModeration({
+                    saved: previous,
+                    save: (rules) => (saved = { ...rules }),
+                    switches: document.querySelectorAll('#tabModerator :is([data-moderation-rule], [data-guest-rule])'),
+                    presetSelect: document.getElementById('guestPresetSelect'),
+                    presetHints: document.querySelectorAll('#guestPresetRow [data-guest-preset]'),
+                    lockedHint: document.getElementById('guestPresetLockedHint'),
+                    send: (change) => sent.push(change),
+                    isPresenter: () => isPresenter,
+                    isPeerPresenter: () => true,
+                    notify() {},
+                });
+            moderation = createModeration();
         });
 
         afterEach(() => dom.window.close());
@@ -195,6 +209,34 @@ describe('guest permissions', () => {
             assert.equal(moderation.isBlocked('chat_cant_use'), true);
             assert.equal(moderation.isPeerBlocked('chat_cant_use', 'host'), true);
             assert.equal(moderation.isBlocked('polls_cant_use'), false);
+        });
+
+        it('remembers my choices, except for what the server locked, and sends them when I join as presenter', () => {
+            const input = dom.window.document.querySelector('[data-guest-rule="files_cant_share"]');
+            input.checked = false;
+            input.dispatchEvent(new dom.window.Event('change'));
+            moderation.update({ rules: { chat_cant_use: true }, rule: 'chat_cant_use', status: true });
+            assert.deepEqual(saved, { files_cant_share: true }, 'the choices of another presenter are not mine');
+
+            moderation = createModeration({ files_cant_share: true, snapshot_cant_take: true });
+            moderation.setPolicy({ snapshot_cant_take: 'on' });
+            moderation.applyPreset('open');
+            assert.equal(saved.files_cant_share, false);
+            assert.equal(saved.snapshot_cant_take, true);
+
+            sent = [];
+            moderation = createModeration({ audio_start_muted: true, old_rule: true });
+            isPresenter = false;
+            moderation.restore();
+            assert.equal(sent.length, 0);
+            isPresenter = true;
+            moderation.restore();
+            assert.equal(sent[0].initial, true);
+            assert.deepEqual(Object.keys(sent[0].rules).sort(), [...RoomModeration.RULES].sort());
+            assert.deepEqual(
+                Object.keys(sent[0].rules).filter((rule) => sent[0].rules[rule]),
+                ['audio_start_muted']
+            );
         });
 
         it('does not send the chat and the transcripts to who can not use them', async () => {
@@ -384,6 +426,30 @@ describe('guest permissions', () => {
             const reverted = waitFor(host.socket, 'moderation');
             host.emit('moderation', { rule: 'files_cant_share', status: true });
             assert.equal((await reverted).rules.files_cant_share, false);
+        });
+
+        it('starts a room with the saved rules of its first presenter, without telling a preset was chosen', async () => {
+            const room = 'guest-saved';
+            const host = await join(room, 'host');
+            const guest = await join(room, 'guest');
+            const send = async (from, data) => {
+                const changed = waitFor(guest.socket, 'moderation', undefined, 500);
+                from.emit('moderation', data);
+                return await changed;
+            };
+            assert.equal(
+                await send(guest, { rules: { chat_cant_use: true }, initial: true }).then((d) => d.rules.chat_cant_use),
+                false
+            );
+
+            const started = await send(host, { rules: { chat_cant_use: true, files_cant_share: true }, initial: true });
+            assert.equal(started.rules.chat_cant_use, true);
+            assert.equal(started.rules.files_cant_share, false, 'the policy wins');
+            assert.equal('preset' in started, false);
+
+            assert.equal(await send(host, { rules: { chat_cant_use: false }, initial: true }), null);
+            const late = await join(room, 'late');
+            assert.equal(late.info.moderation.chat_cant_use, true);
         });
 
         it('starts a room with the permissions of the API token', async () => {

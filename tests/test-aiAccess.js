@@ -86,6 +86,15 @@ describe('AI access', () => {
             assert.equal(access.getDenial('other', 'chatGPT', guest), null);
         });
 
+        it('takes the saved mode of a presenter only until the room has its own', () => {
+            const access = new AiAccess();
+            assert.equal(access.setMode('r', 'chatGPT', 'nobody', true), true);
+            assert.equal(access.setMode('r', 'chatGPT', 'everyone', true), false);
+            access.copy('r', 'breakout');
+            assert.equal(access.setMode('breakout', 'chatGPT', 'everyone', true), false);
+            assert.equal(access.setMode('r', 'chatGPT', 'presenters'), true);
+        });
+
         it('never lets a presenter extend the server allowlist', () => {
             const access = new AiAccess({ chatGPT: ['alice'] });
             const guestPresenter = { ...guest, isPresenter: true };
@@ -169,6 +178,7 @@ describe('AI access', () => {
         let sent;
         let notices;
         let changes;
+        let saved;
 
         beforeEach(() => {
             dom = new JSDOM(read('public/views/client.html'));
@@ -182,12 +192,25 @@ describe('AI access', () => {
             access = new context.Access({
                 providers: { chatGPT: { name: 'ChatGPT', select, hint } },
                 send: (data) => sent.push({ ...data }),
+                saved: { chatGPT: 'presenters' },
+                save: (choices) => (saved = { ...choices }),
                 onChange: () => changes++,
                 notify: (type, text) => notices.push([type, text]),
             });
         });
 
         afterEach(() => dom.window.close());
+
+        it('sends my saved choice on join, only where I can manage it', () => {
+            const join = (canManage) => {
+                access.update({ access: { chatGPT: { mode: 'everyone', canUse: true, canManage } }, silent: true });
+                access.restore();
+            };
+            join(false);
+            assert.deepEqual(sent, []);
+            join(true);
+            assert.deepEqual(sent, [{ provider: 'chatGPT', mode: 'presenters', initial: true }]);
+        });
 
         it('offers the server modes, locked for who can not manage them', () => {
             const options = Array.from(select.options, ({ value }) => value);
@@ -199,6 +222,7 @@ describe('AI access', () => {
             select.value = 'nobody';
             select.dispatchEvent(new dom.window.Event('change'));
             assert.deepEqual(sent, [{ provider: 'chatGPT', mode: 'nobody' }]);
+            assert.deepEqual(saved, { chatGPT: 'nobody' });
 
             access.update({
                 access: { chatGPT: { mode: 'presenters', canUse: true, canManage: false } },

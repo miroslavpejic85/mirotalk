@@ -2436,6 +2436,7 @@ io.sockets.on('connect', async (socket) => {
      * @param {string} [cfg.rule] - One of RoomModeration.RULES.
      * @param {boolean} [cfg.status] - true to activate the rule.
      * @param {Object} [cfg.rules] - Without rule: { rule: boolean }.
+     * @param {boolean} [cfg.initial] - Rules saved by a presenter that joins: ignored once the room has its own.
      * @param {string} cfg.peer_name - Used with peer_uuid for the presenter check.
      * @param {string} cfg.peer_uuid - Used with peer_name for the presenter check.
      */
@@ -2444,21 +2445,27 @@ io.sockets.on('connect', async (socket) => {
         if (!Validate.isValidData(config)) return;
 
         const { room_id, peer_name, peer_uuid, rule, status, rules } = config;
+        const initial = config.initial === true;
 
         if (!isPeerInRoom(room_id, socket.id)) return;
 
-        const applied =
-            isPeerPresenter(room_id, socket.id, peer_name, peer_uuid) &&
-            (rules !== undefined ? RoomModeration.setAll(room_id, rules) : RoomModeration.set(room_id, rule, status));
+        const applyRules = () => {
+            // Breakout rooms follow their main room
+            if (initial) return !RoomBreakouts.isBreakoutRoom(room_id) && RoomModeration.start(room_id, rules);
+            return rules !== undefined
+                ? RoomModeration.setAll(room_id, rules)
+                : RoomModeration.set(room_id, rule, status);
+        };
 
-        if (!applied) {
-            log.warn('[' + socket.id + '] Moderation rule not allowed', { room_id, rule });
+        if (!isPeerPresenter(room_id, socket.id, peer_name, peer_uuid) || !applyRules()) {
+            if (!initial) log.warn('[' + socket.id + '] Moderation rule not allowed', { room_id, rule });
             // Not applied: the sender goes back to the current rules
             return socket.emit('moderation', { rules: RoomModeration.get(room_id) });
         }
 
-        log.debug('[' + socket.id + '] Moderation rules', { room_id, rule, status, rules });
+        log.debug('[' + socket.id + '] Moderation rules', { room_id, rule, status, rules, initial });
 
+        if (initial) return await notifyModeration(room_id);
         await notifyModeration(room_id, rules !== undefined ? { preset: true } : { rule, status });
     });
 
@@ -2468,6 +2475,7 @@ io.sockets.on('connect', async (socket) => {
      * @param {string} cfg.room_id
      * @param {string} cfg.provider - One of Ai.PROVIDERS.
      * @param {string} [cfg.mode] - 'everyone' | 'presenters' | 'selected' | 'nobody'
+     * @param {boolean} [cfg.initial] - Mode saved by a presenter that joins: ignored once the room has its own.
      * @param {string} [cfg.peer_id] - Without mode: participant to allow, or not, in the 'selected' mode.
      * @param {boolean} [cfg.allowed]
      * @param {string} cfg.peer_name - Used with peer_uuid for the presenter check.
@@ -2478,6 +2486,7 @@ io.sockets.on('connect', async (socket) => {
         if (!Validate.isValidData(config)) return;
 
         const { room_id, peer_name, peer_uuid, provider, mode, peer_id, allowed } = config;
+        const initial = config.initial === true;
 
         if (!isPeerInRoom(room_id, socket.id)) return;
 
@@ -2485,14 +2494,16 @@ io.sockets.on('connect', async (socket) => {
         const applied =
             isPeerPresenter(room_id, socket.id, peer_name, peer_uuid) &&
             Ai.isProvider(provider) &&
+            !(initial && RoomBreakouts.isBreakoutRoom(room_id)) &&
             aiAccess.canManage(provider, getAiPeer(room_id, socket.id)) &&
             (mode !== undefined
-                ? aiAccess.setMode(mainRoom, provider, mode)
+                ? aiAccess.setMode(mainRoom, provider, mode, initial)
                 : isPeerInRoom(room_id, peer_id) &&
                   aiAccess.setSelected(mainRoom, provider, getAiPeer(room_id, peer_id), allowed === true));
 
         if (!applied) {
-            log.warn('[' + socket.id + '] AI access change not allowed', { room_id, provider, mode, peer_id });
+            if (!initial)
+                log.warn('[' + socket.id + '] AI access change not allowed', { room_id, provider, mode, peer_id });
             // Not applied: the sender goes back to the current access
             return notifyAiAccess(room_id, [socket.id], true);
         }
@@ -2500,7 +2511,7 @@ io.sockets.on('connect', async (socket) => {
         log.debug('[' + socket.id + '] AI access', { room_id, provider, mode, peer_id, allowed });
 
         // Sender included
-        for (const roomId of getRoomFamily(mainRoom)) notifyAiAccess(roomId);
+        for (const roomId of getRoomFamily(mainRoom)) notifyAiAccess(roomId, undefined, initial);
     });
 
     /**
