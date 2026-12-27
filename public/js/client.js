@@ -28384,7 +28384,7 @@ function showDisconnectBanner() {
     if (!banner) return;
     clearDisconnectBannerTimers();
     setDisconnectBannerMode(null);
-    icon.className = 'fa-solid fa-wifi-exclamation';
+    icon.className = 'fa-solid fa-plug-circle-exclamation';
     title.textContent = 'Connection lost';
     msg.innerHTML = 'Reconnecting to signaling server\u2026';
     spinner.style.opacity = '1';
@@ -28465,6 +28465,7 @@ function hideDisconnectBanner() {
     icon.className = 'fa-solid fa-circle-check';
     title.textContent = 'Back online';
     msg.textContent = 'Connection restored successfully';
+    spinner.style.opacity = '0';
     disconnectBannerHideTimer = setTimeout(() => {
         banner.classList.remove('visible');
         disconnectBannerHideTimer = setTimeout(() => {
