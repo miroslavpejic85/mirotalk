@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { JSDOM } = require('jsdom');
+const sinon = require('sinon');
 
 const langPath = path.join(__dirname, '../public/lang');
 const source = fs.readFileSync(path.join(__dirname, '../public/js/i18n.js'), 'utf8');
@@ -257,6 +258,45 @@ describe('native language picker', () => {
         assert.equal(window.i18n.googleAllowed, false);
         assert.equal(window.document.documentElement.lang, 'it');
     });
+});
+
+describe('translation startup with a slow /brand response', () => {
+    const html = fs.readFileSync(path.join(__dirname, '../public/views/waitingRoom.html'), 'utf8');
+
+    for (const mode of ['native', 'google']) {
+        it(`starts room polling but waits for ${mode} mode before deciding whether to load Google`, async () => {
+            const dom = new JSDOM(html, { url: 'https://example.test/join/test', runScripts: 'outside-only' });
+            const { window } = dom;
+            const clock = sinon.useFakeTimers({ global: window });
+            try {
+                window.console.log = () => {};
+                window.axios = { post: sinon.stub().resolves({ data: { message: false } }) };
+                const settings = { app: { language: 'en', translationMode: mode } };
+                window.fetch = async () => {
+                    await new Promise((resolve) => window.setTimeout(resolve, 3000));
+                    return { ok: true, json: async () => ({ message: settings }) };
+                };
+                for (const file of ['brand.js', 'i18n.js', 'translate.js', 'waitingRoom.js']) {
+                    const script = fs.readFileSync(path.join(__dirname, '../public/js', file), 'utf8');
+                    vm.runInContext(script, dom.getInternalVMContext());
+                }
+
+                const widgets = () => window.document.querySelectorAll('script[src^="https://translate.google.com/"]');
+                await clock.tickAsync(2500);
+                assert.equal(window.axios.post.callCount, 1);
+                assert.equal(widgets().length, 0);
+
+                await clock.tickAsync(500);
+                await window.i18n.ready;
+                assert.equal(window.i18n.googleAllowed, mode === 'google');
+                assert.equal(widgets().length, mode === 'google' ? 1 : 0);
+                assert.equal(window.axios.post.callCount, 1);
+            } finally {
+                clock.restore();
+                window.close();
+            }
+        });
+    }
 });
 
 describe('customize room page (native translation)', () => {

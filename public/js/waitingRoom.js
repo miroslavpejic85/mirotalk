@@ -149,8 +149,8 @@ function scheduleCheck() {
     }
 }
 
-// Start polling after native translations are ready so status text is localized on first paint.
-Promise.resolve(window.i18n && window.i18n.ready).then(checkRoom);
+// Give translations time to load, but keep polling independent of a slow /brand response.
+Promise.race([window.i18n?.ready, new Promise((resolve) => setTimeout(resolve, 2000))]).then(checkRoom);
 
 // Waiting room audio player
 const audioPlayerEl = document.getElementById('waitingAudioPlayer');
