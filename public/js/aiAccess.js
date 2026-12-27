@@ -100,6 +100,19 @@ class AiAccess {
         return selected.includes(peer_id) ? 'remove' : 'allow';
     }
 
+    /**
+     * Participants list badge: who has access while only selected people can use the assistant, presenters included
+     * @param {string} provider
+     * @param {string} peer_id
+     * @param {boolean} isPeerPresenter
+     * @returns {boolean}
+     */
+    hasPeerBadge(provider, peer_id, isPeerPresenter) {
+        const { mode, canManage, eligible, selected } = this.get(provider);
+        if (!canManage || mode !== 'selected' || !eligible?.includes(peer_id)) return false;
+        return isPeerPresenter || selected.includes(peer_id);
+    }
+
     setPeer(provider, peer_id, allowed) {
         this.send({ provider, peer_id, allowed });
     }

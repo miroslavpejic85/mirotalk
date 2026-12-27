@@ -231,6 +231,20 @@ describe('AI access', () => {
             access.update({ access: { chatGPT: { ...people, mode: 'everyone' } } });
             assert.equal(access.getPeerAction('chatGPT', 'carl', false), null);
         });
+
+        it('marks who has access only in the selected people mode, for who can manage it', () => {
+            const people = { canUse: true, canManage: true, eligible: ['bob', 'carl'], selected: ['bob'] };
+            const hasBadge = (id, isPresenter = false) => access.hasPeerBadge('chatGPT', id, isPresenter);
+            access.update({ access: { chatGPT: { ...people, mode: 'selected' } } });
+            assert.equal(hasBadge('bob'), true);
+            assert.equal(hasBadge('carl'), false);
+            assert.equal(hasBadge('carl', true), true);
+            assert.equal(hasBadge('denied-by-server', true), false);
+            access.update({ access: { chatGPT: { ...people, mode: 'everyone' } } });
+            assert.equal(hasBadge('bob'), false);
+            access.update({ access: { chatGPT: { mode: 'selected', canUse: true, canManage: false } } });
+            assert.equal(hasBadge('bob'), false);
+        });
     });
 
     describe('server', function () {

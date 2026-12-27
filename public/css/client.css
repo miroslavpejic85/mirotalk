@@ -2530,6 +2530,23 @@ body {
     margin-right: 6px;
 }
 
+.msger-chat-item-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.msger-chat-ai-badge {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(34, 197, 94, 0.2);
+    color: #4ade80;
+    font-size: 10px;
+    font-weight: 600;
+}
+
 .msger-chat-item-copy small {
     display: block;
     font-size: 0.8rem;

@@ -19808,6 +19808,7 @@ async function msgerAddPeers(peers) {
                         participantPeerId: peer_id,
                         avatarTmpId: `${peer_id}_pMsgAvatar`,
                         badgeId: `${peer_id}_pMsgBadge`,
+                        aiBadgeId: `${peer_id}_pAiBadge`,
                         dropdownMenuId: `${peer_id}_pDropdownMenu`,
                         dropdownToggleId: `${peer_id}_pDropdownToggle`,
                         dropdownListId: `${peer_id}_pDropdownMenuList`,
@@ -22622,7 +22623,7 @@ function updateFileSharingTools() {
 }
 
 /**
- * Show on a participant (video menu and participants list) the actions my role allows, and its presenter badge
+ * Show on a participant (video menu and participants list) the actions my role allows, its presenter and AI badges
  * @param {string} peer_id socket.id
  */
 function updatePeerPresenterActions(peer_id) {
@@ -22663,6 +22664,9 @@ function updatePeerPresenterActions(peer_id) {
     ['_name', '_screen_name', '_pMsgBtn'].forEach((suffix) => {
         setPresenterBadge(getId(peer_id + suffix), peer_presenter);
     });
+
+    const hasChatGPT = buttons.chat.showChatGPTBtn && aiAccess?.hasPeerBadge('chatGPT', peer_id, !!peer_presenter);
+    getId(peer_id + '_pAiBadge')?.classList.toggle('hidden', !hasChatGPT);
 }
 
 /**

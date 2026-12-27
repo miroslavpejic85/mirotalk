@@ -3744,7 +3744,15 @@
                         data-template-attr-alt="participantName"
                     />
                     <span class="msger-chat-item-copy">
-                        <strong data-template-text="participantName"></strong>
+                        <span class="msger-chat-item-name">
+                            <strong data-template-text="participantName"></strong>
+                            <span
+                                data-template-attr-id="aiBadgeId"
+                                class="msger-chat-ai-badge hidden"
+                                title="Can use ChatGPT"
+                                >AI</span
+                            >
+                        </span>
                         <small data-template-text="participantSubtitle"></small>
                     </span>
                     <span class="msger-chat-speaking-bars" aria-hidden="true">

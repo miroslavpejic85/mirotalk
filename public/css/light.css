@@ -274,6 +274,7 @@ html[data-scheme='light'] body .flatpickr-calendar {
         .network-quality--excellent,
         .lobby-accept-btn,
         .msger-chat-item.isPresenter .msger-chat-item-copy strong::before,
+        .msger-chat-ai-badge,
         .videoPeerName.isPresenter::before
     ) {
     color: var(--light-green);
