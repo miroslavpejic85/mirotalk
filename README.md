@@ -81,6 +81,7 @@
 - 💬 Chat with Markdown, emoji & optional GIF search ([KLIPY](https://partner.klipy.com/)) · Collaborative whiteboard · Shared P2P editor · Live polls & quizzes · Breakout rooms · File sharing
 - 🤖 ChatGPT (OpenAI) integration · Speech recognition · Voice commands
 - 🔒 OIDC auth · [Host protection](https://docs.mirotalk.com/mirotalk-p2p/host-protection/) · JWT credentials · Room passwords · Lobby · Moderation rules · Peer-to-peer encryption
+- 🎛️ [Guest permissions](https://docs.mirotalk.com/mirotalk-p2p/guest-permissions/): presenters choose what guests can use (Open, Webinar and Private presets), the server owner locks features with `POLICY_*`
 - 🔌 REST API · Slack & Mattermost · Embeddable [iframe](https://docs.mirotalk.com/mirotalk-p2p/integration/#iframe) & [widget](https://docs.mirotalk.com/mirotalk-p2p/integration/#widgets-integration) · 133 languages
 
 **[See all features →](https://docs.mirotalk.com/overview/)**
