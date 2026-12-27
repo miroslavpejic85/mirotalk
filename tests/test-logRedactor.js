@@ -71,4 +71,11 @@ describe('logRedactor', () => {
         assert.strictEqual(redact(42), 42);
         assert.strictEqual(redact(undefined), undefined);
     });
+
+    it('truncates data nested too deeply to be redacted or serialized', () => {
+        const input = JSON.parse('{"a":'.repeat(10000) + '{"password":"pw"}' + '}'.repeat(10000));
+        const out = JSON.stringify(redact({ body: input }));
+        assert.ok(out.includes('[Truncated]'));
+        assert.ok(!out.includes('pw'));
+    });
 });

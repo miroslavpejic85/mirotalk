@@ -3,6 +3,7 @@
 // Masks credentials in values passed to the Logger, so they never reach stdout/docker logs/log shippers.
 
 const REDACTED = '***';
+const TRUNCATED = '[Truncated]';
 const MAX_DEPTH = 20;
 
 // Matched against the key lowercased with '_' and '-' removed
@@ -45,7 +46,8 @@ function redactSensitiveValue(value, seen, depth) {
 
 function redactValue(value, seen = new WeakMap(), depth = 0) {
     if (typeof value === 'string') return redactString(value);
-    if (depth > MAX_DEPTH) return value;
+    // Deeper data is dropped: it would skip redaction and can overflow the stack in JSON.stringify
+    if (depth > MAX_DEPTH && (Array.isArray(value) || isPlainObject(value))) return TRUNCATED;
 
     // Only plain data is copied; class instances (Error, Map, ...) are left untouched for util.inspect
     if (Array.isArray(value)) {
