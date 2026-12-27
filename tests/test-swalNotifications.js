@@ -58,6 +58,7 @@ describe('SweetAlert notification UX', function () {
         };
         swal.mixin.returns(swal);
         context = vm.createContext({
+            chatOnVideo: { update() {}, delete() {} },
             isPresenter: false,
             allPeers: {},
             CHAT_GPT_NAME: 'ChatGPT',

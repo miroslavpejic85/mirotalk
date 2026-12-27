@@ -413,6 +413,7 @@ describe('room moderation', () => {
                 isChatRoomVisible: true,
                 isChatPinned: false,
                 isChatKeptClosed: () => false,
+                chatOnVideo: { isOn: () => false },
                 isConversationCurrentlyVisible: () => true,
                 setPeerChatAvatarImgName() {},
                 leftChatAvatar: '',

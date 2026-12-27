@@ -803,6 +803,43 @@
                                         <input id="msgerShowChatOnMsg" class="toggle" type="checkbox" checked />
                                     </div>
                                 </li>
+                                <li>
+                                    <div id="msgerOnVideoRow" class="menu-switch-row">
+                                        <i class="fas fa-closed-captioning"></i>
+                                        <span>Messages on video</span>
+                                    </div>
+                                    <div
+                                        id="msgerOnVideoOptions"
+                                        class="menu-segments"
+                                        role="group"
+                                        aria-label="Messages on video"
+                                    >
+                                        <button
+                                            type="button"
+                                            class="menu-segment"
+                                            data-chat-on-video=""
+                                            aria-pressed="true"
+                                        >
+                                            Off
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="menu-segment"
+                                            data-chat-on-video="top"
+                                            aria-pressed="false"
+                                        >
+                                            Top
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="menu-segment"
+                                            data-chat-on-video="bottom"
+                                            aria-pressed="false"
+                                        >
+                                            Bottom
+                                        </button>
+                                    </div>
+                                </li>
                                 <li id="msgerSpeechMsgDiv">
                                     <div class="menu-switch-row">
                                         <i class="fas fa-volume-high"></i>
@@ -4514,6 +4551,7 @@ Note</textarea>
         <script defer src="../js/gifSearch.js"></script>
         <script defer src="../js/chatHistory.js"></script>
         <script defer src="../js/waitingMessages.js"></script>
+        <script defer src="../js/chatOnVideo.js"></script>
         <script defer src="../js/conferenceProfile.js"></script>
         <script defer src="../js/videoVisibility.js"></script>
         <script defer src="../js/client.js"></script>

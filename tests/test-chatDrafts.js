@@ -34,6 +34,7 @@ describe('unsent chat messages', () => {
             chatTranslationConfig: {},
             roomId: 'room',
             unreadMessages: { private: {} },
+            chatOnVideo: { clear: noop },
             blurs: 0,
             msgerInput: { value: '', focus: noop, blur: () => context.blurs++ },
             msgerSendBtn: {},

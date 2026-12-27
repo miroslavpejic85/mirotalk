@@ -50,6 +50,7 @@ describe('side panel shared by chat, captions, polls and breakout rooms', () => 
             isSwappingSidePanel: false,
             isMobileDevice: false,
             showChatOnMessage: true,
+            chatOnVideo: { isOn: () => false },
             isChatRoomVisible: false,
             msgerInput: { value: '' },
             canChatBePinned: () => true,

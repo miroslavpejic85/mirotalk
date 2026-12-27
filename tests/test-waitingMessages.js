@@ -73,6 +73,7 @@ function createClient(id, name, storage = {}, tab = {}, { callId = 'call-1', isR
         const CHAT_GPT_NAME = 'ChatGPT', CHAT_GPT_PEER_ID = 'ChatGPT', roomId = 'room';
         const isSpeechSynthesisSupported = true, isMobileDevice = true, showChatOnMessage = true;
         const speechInMessages = false, isChatRoomVisible = true, isChatTranslating = false;
+        const chatOnVideo = { isOn: () => false, update() {}, delete() {} };
         const className = {}, images = {}, unreadMessages = { public: 0, private: {} };
         const rightChatAvatar = '', leftChatAvatar = '', myPeerAvatar = '';
         const roomModeration = null, dataChannelRules = {}, roomEditor = null, videoVisibility = null, screenReaderAccessibility = { announceMessage() {} };

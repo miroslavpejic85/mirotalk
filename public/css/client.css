@@ -9115,11 +9115,16 @@ hr {
     margin-inline-start: auto;
 }
 
+.app-dropdown-menu .menu-switch-row .toggle:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .app-dropdown-menu .menu-switch-row {
     cursor: default;
 }
 
-/* Few short options on one line (camera background) */
+/* Few short options on one line (camera background, chat messages on video) */
 .app-dropdown-menu .menu-segments {
     display: flex;
     gap: 2px;
@@ -9129,12 +9134,13 @@ hr {
     background: var(--control-bg);
 }
 
-#bottomButtons .app-dropdown-menu .menu-segment {
+:is(#bottomButtons, #msgerDraggable) .app-dropdown-menu .menu-segment {
     flex: 1 1 auto;
     width: auto;
     height: auto;
     min-height: 30px;
     padding: 4px 10px;
+    border: none;
     border-radius: 8px;
     color: var(--ink);
     background: transparent;
@@ -9144,11 +9150,11 @@ hr {
     text-align: center;
 }
 
-#bottomButtons .app-dropdown-menu .menu-segment:hover {
+:is(#bottomButtons, #msgerDraggable) .app-dropdown-menu .menu-segment:hover {
     background: var(--control-hover-bg);
 }
 
-#bottomButtons .app-dropdown-menu .menu-segment[aria-pressed='true'] {
+:is(#bottomButtons, #msgerDraggable) .app-dropdown-menu .menu-segment[aria-pressed='true'] {
     color: var(--state-on);
     background: color-mix(in srgb, var(--state-on) 18%, transparent);
 }
@@ -9198,7 +9204,7 @@ hr {
         font-size: 0.875rem;
     }
 
-    #bottomButtons .app-dropdown-menu .menu-segment {
+    :is(#bottomButtons, #msgerDraggable) .app-dropdown-menu .menu-segment {
         min-height: 40px;
     }
 }
@@ -9944,6 +9950,94 @@ body {
     }
 }
 
+/* New chat messages over the video (public/js/chatOnVideo.js): always light on dark, whatever the theme */
+.chat-on-video {
+    position: fixed;
+    left: 0;
+    right: var(--side-panel-width, 0%);
+    z-index: 13;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px;
+    pointer-events: none;
+}
+.chat-on-video.in-tile {
+    right: 0;
+}
+.chat-on-video[data-position='top'] {
+    top: calc(env(safe-area-inset-top, 0px) + 60px);
+}
+.chat-on-video[data-position='bottom'] {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + max(96px, var(--buttons-bar-reserve, 0px) + 8px));
+}
+.chat-on-video-message,
+.chat-on-video-message:hover {
+    border-radius: 12px;
+    background: rgba(15, 15, 25, 0.78);
+}
+.chat-on-video-message {
+    flex: none;
+    max-width: min(640px, 100%);
+    padding: 7px 14px;
+    border: none;
+    color: #fff;
+    font-size: 1.1rem;
+    line-height: 1.35;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    pointer-events: auto;
+    animation: chatOnVideoIn 0.2s ease-out;
+    transition: opacity 0.2s ease;
+}
+.chat-on-video-message:hover {
+    background: rgba(15, 15, 25, 0.92);
+}
+.chat-on-video-message:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+.chat-on-video-message.is-leaving {
+    opacity: 0;
+}
+.chat-on-video-content {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+.chat-on-video-name {
+    display: inline-block;
+    max-width: 45%;
+    margin-inline-end: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    color: #8fd3ff;
+    font-weight: 700;
+}
+@keyframes chatOnVideoIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+@media (max-width: 600px) {
+    .chat-on-video-message {
+        font-size: 1rem;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .chat-on-video-message {
+        animation: none;
+        transition: none;
+    }
+}
+
 /*
 z-index
 6 theme custom picker
@@ -9956,6 +10050,7 @@ z-index
 11 whiteboard
 12 chat emoji
 13 chat peers private msg
+13 chat messages over the video
 14 chat room
 14 caption
 15 video iframe

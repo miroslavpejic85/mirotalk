@@ -163,6 +163,7 @@ describe('chat message actions', () => {
                     waitingMessages: null,
                     chatMessages: [],
                     chatMessageRaw: new Map(),
+                    chatOnVideo: { delete() {} },
                     images: {},
                     swBg: '',
                     Swal: {

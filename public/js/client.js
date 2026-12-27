@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.51
+ * @version 2.6.52
  *
  */
 
@@ -312,6 +312,8 @@ const msgerCleanTextBtn = getId('msgerCleanTextBtn');
 const msgerPasteBtn = getId('msgerPasteBtn');
 const msgerShowChatOnMsgDiv = getId('msgerShowChatOnMsgDiv');
 const msgerShowChatOnMsg = getId('msgerShowChatOnMsg');
+const msgerOnVideoRow = getId('msgerOnVideoRow');
+const msgerOnVideoOptions = getId('msgerOnVideoOptions');
 const msgerSpeechMsgDiv = getId('msgerSpeechMsgDiv');
 const msgerSpeechMsg = getId('msgerSpeechMsg');
 const msgerTime12h = getId('msgerTime12h');
@@ -955,6 +957,7 @@ let leftChatAvatar;
 let rightChatAvatar;
 let chatMessagesId = 0;
 let showChatOnMessage = true;
+const chatOnVideo = new ChatOnVideo(openChatFromVideo); // new messages over the video, with the chat closed
 let transcriptShowOnMsg = true;
 let transcriptSendToAll = true;
 let isChatPinned = false;
@@ -1232,6 +1235,7 @@ function setButtonsToolTip() {
     setTippy(msgerPasteBtn, 'Paste', 'top');
     setTippy(msgerSendBtn, 'Send', 'top');
     setTippy(msgerShowChatOnMsg, 'Open chat on new messages', 'bottom');
+    setTippy(msgerOnVideoRow, 'Show new messages over the video instead of opening the chat', 'bottom');
     setTippy(msgerSpeechMsg, 'Read incoming messages aloud', 'bottom');
     setTippy(msgerTime12h, 'Use 12-hour AM/PM time', 'bottom');
     // Chat participants buttons
@@ -9481,6 +9485,7 @@ function toggleVideoPin(position) {
 
 function refreshPinnedVideoLayout() {
     updateButtonsBarPinnedOffset();
+    setSP('--side-panel-width', isSidePanelPinned() ? '25%' : '0%');
     if (!isVideoPinned) return;
     const participantMode = participantViewMode.value;
     toggleVideoPin(participantMode.startsWith('speaker-') ? participantMode : pinVideoPositionSelect.value);
@@ -10755,7 +10760,9 @@ function setChatRoomBtn() {
     // open hide chat room
     chatRoomBtn.addEventListener('click', (e) => {
         if (!isChatRoomVisible && roomModeration?.block('chat_cant_use')) return;
-        !isChatRoomVisible ? showChatRoomDraggable() : hideChatRoomAndEmojiPicker();
+        if (isChatRoomVisible) return hideChatRoomAndEmojiPicker();
+        showChatRoomDraggable();
+        clearUnreadMessages(activeConversation.type, activeConversation.peerId); // arrived with the chat closed
     });
 
     // pin/unpin
@@ -10917,6 +10924,16 @@ function setChatRoomBtn() {
             ? userLog('switch', 'Auto-open chat ON', undefined, undefined, true)
             : userLog('switch', 'Auto-open chat OFF', undefined, undefined, false);
         lsSettings.show_chat_on_msg = showChatOnMessage;
+        lS.setSettings(lsSettings);
+    });
+
+    // new messages over the video
+    msgerOnVideoOptions.addEventListener('click', (e) => {
+        const option = e.target.closest('[data-chat-on-video]');
+        if (!option) return;
+        playSound('switch');
+        setChatOnVideo(option.dataset.chatOnVideo);
+        lsSettings.chat_on_video = chatOnVideo.position;
         lS.setSettings(lsSettings);
     });
 
@@ -14334,6 +14351,7 @@ function loadSettingsFromLocalStorage() {
     );
     pinChatByDefault = lsSettings.pin_chat_by_default;
     msgerShowChatOnMsg.checked = showChatOnMessage;
+    setChatOnVideo(lsSettings.chat_on_video);
     msgerSpeechMsg.checked = speechInMessages;
     msgerTime12h.checked = chatTime12h;
     transcriptShowOnMsgEl.checked = transcriptShowOnMsg;
@@ -17642,11 +17660,37 @@ function releaseSidePanel(name) {
 }
 
 /**
- * New messages do not open the chat: switched off, or another panel is docked in its place
+ * New messages do not open the chat: switched off, shown over the video, or another panel is docked in its place
  * @returns {boolean}
  */
 function isChatKeptClosed() {
-    return !showChatOnMessage || (!isChatRoomVisible && isSidePanelPinned());
+    return !showChatOnMessage || chatOnVideo.isOn() || (!isChatRoomVisible && isSidePanelPinned());
+}
+
+/**
+ * New messages over the video, instead of opening the chat
+ * @param {string} position 'top' | 'bottom', anything else is off
+ */
+function setChatOnVideo(position) {
+    chatOnVideo.setPosition(position);
+    msgerOnVideoOptions.querySelectorAll('[data-chat-on-video]').forEach((option) => {
+        option.setAttribute('aria-pressed', String(option.dataset.chatOnVideo === chatOnVideo.position));
+    });
+    msgerShowChatOnMsg.disabled = chatOnVideo.isOn(); // the messages on the video replace it
+}
+
+/**
+ * A message on the video was clicked: open its conversation
+ * @param {object} peer who wrote privately, or id 'all' for the public chat
+ */
+function openChatFromVideo({ id, name }) {
+    if (roomModeration?.block('chat_cant_use')) return;
+    if (!isChatRoomVisible) showChatRoomDraggable();
+    id === 'all' ? setActiveConversation('public') : setActiveConversation('private', name, id);
+    msgerDraggable.classList.remove('msger-pinned-sidebar-open');
+    msgerCPBtn.classList.remove('active');
+    syncParticipantsPanelVisibility(false);
+    if (!isMobileDevice) msgerInput.focus();
 }
 
 /**
@@ -18411,23 +18455,39 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
     if (!isChatRoomVisible && !isChatKeptClosed()) {
         showChatRoomDraggable(true); // the message plays its own sound
         chatRoomBtn.className = className.chatOff;
+        clearUnreadMessages(activeConversation.type, activeConversation.peerId);
     }
+    const isOnVideo = chatOnVideo.isOn();
     // show message from
-    if (isChatKeptClosed()) {
+    if (!isOnVideo && isChatKeptClosed()) {
         userLog('toast', `New message from: ${msgFrom}`);
         if (showChatOnMessage) queueSidePanel('chat');
     }
 
+    const isVisible = msgPrivate
+        ? isConversationCurrentlyVisible('private', msgFrom, msgFromId)
+        : isConversationCurrentlyVisible('public');
+
     if (msgPrivate) {
-        if (!isConversationCurrentlyVisible('private', msgFrom, msgFromId)) {
+        if (!isVisible) {
             addUnreadMessage('private', msgFromId);
 
-            if (isChatRoomVisible && isChatPinned) {
+            if (isChatRoomVisible && isChatPinned && !isOnVideo) {
                 openPinnedParticipantsSidebar();
             }
         }
-    } else if (!isConversationCurrentlyVisible('public')) {
+    } else if (!isVisible) {
         addUnreadMessage('public');
+    }
+
+    const isShownOnVideo = isOnVideo && !isVisible;
+    if (isShownOnVideo) {
+        chatOnVideo.show({
+            msgId,
+            peer: { id: msgFromId, name: realPeer.peer_name },
+            isPrivate: !!msgPrivate,
+            html: processMessage(msg),
+        });
     }
 
     setPeerChatAvatarImgName('left', msgFrom, msgFromAvatar);
@@ -18445,8 +18505,8 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
         ? speechMessage(true, msgFrom, msg, textId)
         : playSound('chatMessage', { event: msgPrivate ? 'chatPrivate' : 'chatPublic' });
 
-    // Screen reader announcement for incoming chat message
-    if (!speechInMessages) {
+    // Screen reader announcement for incoming chat message (on the video it is read by itself)
+    if (!speechInMessages && !isShownOnVideo) {
         screenReaderAccessibility.announceMessage(`New message from ${msgFrom}`);
     }
 }
@@ -19019,6 +19079,7 @@ function clearUnreadMessages(type = 'public', peerId = '') {
     } else {
         unreadMessages.public = 0;
     }
+    chatOnVideo.clear(type === 'private' && peerId ? peerId : 'all');
     refreshUnreadBadges();
 }
 
@@ -19541,6 +19602,7 @@ function removeChatMessageElement(msgEl) {
         chatMessages = chatMessages.filter((m) => m.msgId !== msgId);
         chatMessageRaw.delete(msgId);
         waitingMessages?.remove(msgId);
+        chatOnVideo.delete(msgId);
         saveChatHistory();
     }
     refreshMessageGrouping();
@@ -19684,6 +19746,7 @@ function applyChatMessageEdit(msgEl, msg) {
     const getMsg = filterXSS(msg);
     textEl.innerHTML = processMessage(getMsg);
     hljs.highlightAll();
+    chatOnVideo.update(msgEl.dataset.msgId, textEl.innerHTML);
 
     // An edit can turn text into an image URL (or back): keep Speech in sync with the content.
     const speechBtn = msgEl.querySelector('button[id^="msg-speech-"]');
@@ -20099,6 +20162,7 @@ function msgerRemovePeer(peer_id) {
         msgerPrivateDiv.remove();
     }
     delete unreadMessages.private[peer_id];
+    chatOnVideo.clear(peer_id);
     refreshUnreadBadges();
     if (isActiveConversation) {
         setActiveConversation('public');
