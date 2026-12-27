@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.50
+ * @version 2.6.51
  *
  */
 
@@ -3570,6 +3570,7 @@ function attachCameraBackgroundStream(stream, previousStream) {
 }
 
 async function prepareCameraBackground(stream) {
+    await limitVideoQualityToCamera(stream);
     setBackgroundError();
     cameraEffects?.stop(false);
     cameraEffects = null;
@@ -14510,6 +14511,38 @@ function getResolutionMap() {
         '6k': [6144, 3456],
         '8k': [7680, 4320],
     };
+}
+
+/**
+ * Offer only the video qualities the camera supports (all of them when the browser can't tell)
+ * @param {MediaStream} stream raw camera stream
+ */
+async function limitVideoQualityToCamera(stream) {
+    const videoTrack = getVideoTrack(stream);
+    const { width, height } = videoTrack?.getCapabilities?.() || {};
+    // Width and height can be swapped on mobile: compare the long and the short side
+    const maxSides = [width?.max || Infinity, height?.max || Infinity];
+    const maxLong = Math.max(...maxSides);
+    const maxShort = Math.min(...maxSides);
+    const resolutionMap = getResolutionMap();
+
+    for (const option of videoQualitySelect.options) {
+        const resolution = resolutionMap[option.value];
+        const unsupported = !!resolution && (Math.max(...resolution) > maxLong || Math.min(...resolution) > maxShort);
+        option.hidden = unsupported;
+        option.disabled = unsupported; // Safari still lists hidden options
+    }
+
+    if (!videoQualitySelect.options[videoQualitySelect.selectedIndex]?.disabled) return;
+
+    // The new camera can't do the selected quality
+    videoQualitySelect.value = 'default';
+    videoQualitySelectedIndex = videoQualitySelect.selectedIndex;
+    try {
+        await videoTrack.applyConstraints(getVideoConstraints('default'));
+    } catch (err) {
+        console.warn('Unable to apply the default video quality', err);
+    }
 }
 
 /**

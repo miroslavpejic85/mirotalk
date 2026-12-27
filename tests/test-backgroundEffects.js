@@ -432,6 +432,7 @@ describe('client camera background integration', () => {
             userLog: sinon.spy(),
             console: { error() {}, warn() {} },
             refreshMyStreamToPeers: sinon.stub().resolves(),
+            limitVideoQualityToCamera: sinon.stub().resolves(),
             getVideoTrack: (stream) => stream?.getVideoTracks()[0],
             useVideo: true,
             isFirefox: false,
