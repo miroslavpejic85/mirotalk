@@ -1767,6 +1767,302 @@
                         </div>
                         <div class="settings-subsection">
                             <h4 class="settings-subsection-title">
+                                <i class="fas fa-user-shield"></i>
+                                What guests can use
+                            </h4>
+                            <p class="guest-permissions-intro">
+                                Guests are all the participants who are not presenters. What you turn off disappears
+                                from their screen.
+                            </p>
+                            <table class="mySettingsTable">
+                                <tr id="guestPresetRow">
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-wand-magic-sparkles"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Preset</strong>
+                                                <small data-guest-preset="open">Guests can use everything</small>
+                                                <small data-guest-preset="webinar" class="hidden"
+                                                    >Guests watch, chat, answer polls and raise their hand. Microphones
+                                                    and cameras already on are not turned off</small
+                                                >
+                                                <small data-guest-preset="private" class="hidden"
+                                                    >Guests can't save, record, transcribe, take snapshots or share
+                                                    files</small
+                                                >
+                                                <small data-guest-preset="custom" class="hidden"
+                                                    >Your own choices. A preset replaces all the restrictions</small
+                                                >
+                                                <small id="guestPresetLockedHint" class="hidden"
+                                                    >Options locked by your administrator stay as they are</small
+                                                >
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <select id="guestPresetSelect" class="ai-access-select" aria-label="Preset">
+                                            <option value="open">Open</option>
+                                            <option value="webinar">Webinar</option>
+                                            <option value="private">Private</option>
+                                            <option value="custom" disabled>Custom</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-desktop"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Screen sharing</strong>
+                                                <small>Turning it off also stops the screens guests are sharing</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Screen sharing"
+                                            data-guest-rule="screen_cant_share"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-comments"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Chat</strong>
+                                                <small
+                                                    >When off, only presenters write and read messages. AI assistants
+                                                    are included</small
+                                                >
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Chat"
+                                            data-guest-rule="chat_cant_use"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-folder-open"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>File sharing</strong>
+                                                <small>When off, guests can still receive files</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="File sharing"
+                                            data-guest-rule="files_cant_share"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-photo-film"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Media sharing</strong>
+                                                <small
+                                                    >Videos and audio shared by link. What is already playing is not
+                                                    stopped</small
+                                                >
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Media sharing"
+                                            data-guest-rule="media_cant_sharing"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-square-poll-vertical"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Polls and quizzes</strong>
+                                                <small>When off, guests don't see them and can't answer</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Polls and quizzes"
+                                            data-guest-rule="polls_cant_use"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-chalkboard-teacher"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Whiteboard</strong>
+                                                <small
+                                                    >When off, guests can watch the whiteboard but not draw on it</small
+                                                >
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Whiteboard"
+                                            data-guest-rule="whiteboard_cant_use"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-file-pen"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Shared editor</strong>
+                                                <small>When off, guests only read what presenters write</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Shared editor"
+                                            data-guest-rule="editor_cant_use"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-camera-retro"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Snapshots</strong>
+                                                <small
+                                                    >Hides the button. Screenshots taken with the device can't be
+                                                    blocked</small
+                                                >
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Snapshots"
+                                            data-guest-rule="snapshot_cant_take"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-record-vinyl"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Recording</strong>
+                                                <small>When off, guests can't record the meeting</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Recording"
+                                            data-guest-rule="recording_cant_start"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-face-smile"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Reactions</strong>
+                                                <small>When off, guests can't send emoji and GIFs to the room</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Reactions"
+                                            data-guest-rule="reactions_cant_send"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-hand-paper"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Raise hand</strong>
+                                                <small>When off, the hands guests raised are lowered</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Raise hand"
+                                            data-guest-rule="hand_cant_raise"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="w-80">
+                                        <div class="title">
+                                            <i class="fas fa-closed-captioning"></i>
+                                            <span class="settings-option-copy">
+                                                <strong>Transcription</strong>
+                                                <small>When off, guests can't transcribe or read the transcripts</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Transcription"
+                                            data-guest-rule="transcription_cant_use"
+                                            checked
+                                        />
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="settings-subsection">
+                            <h4 class="settings-subsection-title">
                                 <i class="fas fa-right-to-bracket"></i>
                                 When joining
                             </h4>
@@ -1864,28 +2160,6 @@
                                         />
                                     </td>
                                 </tr>
-                                <tr>
-                                    <td class="w-80">
-                                        <div class="title">
-                                            <i class="fas fa-desktop"></i>
-                                            <span class="settings-option-copy">
-                                                <strong>Block screen sharing</strong>
-                                                <small
-                                                    >Only presenters can start sharing. Screens already shared are not
-                                                    stopped</small
-                                                >
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input
-                                            class="toggle"
-                                            type="checkbox"
-                                            aria-label="Block screen sharing"
-                                            data-moderation-rule="screen_cant_share"
-                                        />
-                                    </td>
-                                </tr>
                             </table>
                         </div>
                         <div class="settings-subsection">
@@ -1948,50 +2222,6 @@
                                             type="checkbox"
                                             aria-label="Block chat saving"
                                             data-moderation-rule="chat_cant_save"
-                                        />
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="w-80">
-                                        <div class="title">
-                                            <i class="fas fa-folder-open"></i>
-                                            <span class="settings-option-copy">
-                                                <strong>Block file sharing</strong>
-                                                <small
-                                                    >Only presenters can send files, participants can still receive
-                                                    them</small
-                                                >
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input
-                                            class="toggle"
-                                            type="checkbox"
-                                            aria-label="Block file sharing"
-                                            data-moderation-rule="files_cant_share"
-                                        />
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="w-80">
-                                        <div class="title">
-                                            <i class="fas fa-photo-film"></i>
-                                            <span class="settings-option-copy">
-                                                <strong>Block media sharing</strong>
-                                                <small
-                                                    >Participants can't share videos and audio. File sharing is not
-                                                    affected</small
-                                                >
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input
-                                            class="toggle"
-                                            type="checkbox"
-                                            aria-label="Block media sharing"
-                                            data-moderation-rule="media_cant_sharing"
                                         />
                                     </td>
                                 </tr>

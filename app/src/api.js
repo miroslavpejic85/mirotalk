@@ -125,7 +125,7 @@ module.exports = class ServerApi {
     getToken(token) {
         if (!token) return '';
 
-        const { username = 'username', password = 'password', presenter = false, expire } = token;
+        const { username = 'username', password = 'password', presenter = false, expire, permissions } = token;
 
         const expireValue = expire || JWT_EXP;
         const jwtKeys = getJwtKeys(config.jwt.key);
@@ -135,6 +135,7 @@ module.exports = class ServerApi {
             username: String(username),
             password: String(password),
             presenter: String(presenter),
+            ...(permissions !== undefined && { permissions }),
         };
 
         // Encrypt payload (AES-256-GCM)

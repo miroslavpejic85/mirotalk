@@ -106,13 +106,19 @@ function isAllowedUser(identity, list) {
  * or a move to a breakout room: by login or, for the guests, by browser id (never shared with the other peers).
  */
 class AiAccess {
-    constructor(allowedUsers = {}) {
+    /**
+     * @param {object} allowedUsers { provider: string[] }
+     * @param {string|null} lockedMode one of MODES set by the server owner for every room (POLICY_AI_CHAT)
+     */
+    constructor(allowedUsers = {}, lockedMode = null) {
         this.allowedUsers = allowedUsers;
+        this.lockedMode = lockedMode;
         this.rooms = new Map(); // room_id -> { provider: { mode, selected: Set(peer key) } }
     }
 
     getPolicy(roomId, provider) {
-        return this.rooms.get(roomId)?.[provider] || { mode: 'everyone', selected: new Set() };
+        const policy = this.rooms.get(roomId)?.[provider] || { mode: 'everyone', selected: new Set() };
+        return this.lockedMode ? { ...policy, mode: this.lockedMode } : policy;
     }
 
     setPolicy(roomId, provider, policy) {
@@ -132,7 +138,7 @@ class AiAccess {
     }
 
     canManage(provider, peer) {
-        return peer.isPresenter === true && this.isAllowedByServer(provider, peer);
+        return !this.lockedMode && peer.isPresenter === true && this.isAllowedByServer(provider, peer);
     }
 
     /**
@@ -145,11 +151,12 @@ class AiAccess {
             mode === 'everyone' ||
             (mode === 'presenters' && peer.isPresenter === true) ||
             (mode === 'selected' && (peer.isPresenter === true || selected.has(this.peerKey(peer))));
-        return isAllowed ? null : 'presenter';
+        if (isAllowed) return null;
+        return this.lockedMode ? 'server' : 'presenter';
     }
 
     setMode(roomId, provider, mode) {
-        if (!isProvider(provider) || !MODES.includes(mode)) return false;
+        if (this.lockedMode || !isProvider(provider) || !MODES.includes(mode)) return false;
         this.setPolicy(roomId, provider, { ...this.getPolicy(roomId, provider), mode });
         return true;
     }
@@ -184,7 +191,7 @@ class AiAccess {
      * @param {string} roomId
      * @param {object} peer
      * @param {object[]} members people in the same room as the peer
-     * @returns {object} { provider: { mode, canUse, reason, canManage, restricted?, eligible?, selected? } }
+     * @returns {object} { provider: { mode, canUse, reason, canManage, isLocked, restricted?, eligible?, selected? } }
      */
     getState(roomId, peer, members) {
         const state = {};
@@ -192,7 +199,7 @@ class AiAccess {
             const { mode, selected } = this.getPolicy(roomId, provider);
             const reason = this.getDenial(roomId, provider, peer);
             const canManage = this.canManage(provider, peer);
-            state[provider] = { mode, canUse: reason === null, reason, canManage };
+            state[provider] = { mode, canUse: reason === null, reason, canManage, isLocked: !!this.lockedMode };
             if (!canManage) continue;
 
             const eligible =

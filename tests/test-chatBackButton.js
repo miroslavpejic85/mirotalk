@@ -24,6 +24,7 @@ describe('chat back button', () => {
         const noop = () => {};
         sidebar = new Set(['msger-pinned-sidebar-open']);
         context = vm.createContext({
+            roomModeration: null,
             window: { innerWidth: 1400 },
             activeConversation: { type: 'public', peerName: '', peerId: '' },
             isChatPinned: true,

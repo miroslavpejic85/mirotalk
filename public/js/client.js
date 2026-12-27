@@ -369,6 +369,29 @@ const chatInputEmoji = {
 
 const CHAT_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 const CHAT_GPT_PEER_ID = 'chatgpt';
+
+// What participants can use: body class guest-no-<feature> while its rule applies to me (see roomModeration.js)
+const guestFeatureRules = Object.freeze({
+    screen: 'screen_cant_share',
+    chat: 'chat_cant_use',
+    media: 'media_cant_sharing',
+    polls: 'polls_cant_use',
+    whiteboard: 'whiteboard_cant_use',
+    editor: 'editor_cant_use',
+    snapshot: 'snapshot_cant_take',
+    recording: 'recording_cant_start',
+    reactions: 'reactions_cant_send',
+    hand: 'hand_cant_raise',
+    transcription: 'transcription_cant_use',
+});
+
+// Data channel message type -> rule: these messages don't pass through the server
+const dataChannelRules = Object.freeze({
+    chat: 'chat_cant_use',
+    chatReaction: 'chat_cant_use',
+    chatEdit: 'chat_cant_use',
+    speech: 'transcription_cant_use',
+});
 const CHAT_GPT_NAME = 'ChatGPT';
 
 const roomEmojiBurstState = {
@@ -1015,6 +1038,7 @@ let followMeView = null; // What follow me pinned or focused in my view { type, 
 let roomModeration = null;
 let aiAccess = null;
 let isModerationJoinApplied = false;
+let areGuestFeaturesApplied = false;
 let isCameraOffOnJoin = false;
 let isKeepButtonsVisible = false;
 let isAudioPitchBar = true;
@@ -2077,7 +2101,10 @@ async function sendToServer(msg, config = {}) {
  */
 async function sendToDataChannel(config) {
     if (thereArePeerConnections() && typeof config === 'object' && config !== null) {
+        const rule = dataChannelRules[config.type];
         for (let peer_id in chatDataChannels) {
+            // Who can't use the feature does not receive it either
+            if (rule && roomModeration?.isPeerBlocked(rule, peer_id)) continue;
             if (chatDataChannels[peer_id].readyState === 'open')
                 await chatDataChannels[peer_id].send(JSON.stringify(config));
         }
@@ -2196,6 +2223,7 @@ function handleServerInfo(config) {
     // Peer identified if presenter or not then....
     handleShortcuts();
 
+    roomModeration?.setPolicy(config.moderation_policy);
     roomModeration?.update({ rules: config.moderation });
     applyModerationOnJoin();
 
@@ -2295,6 +2323,7 @@ function applyPresenterStatus() {
     updateEditorSaveTools();
     updateWhiteboardSaveBtn();
     updateFileSharingTools();
+    updateGuestFeatures();
     updateChatDeleteButtons();
     roomPolls?.render(); // presenter can manage every poll
 
@@ -3425,7 +3454,13 @@ function setGestureHandRaise(enabled) {
 
 // Quick switches in the Raise Hand and camera menus (desktop), the setting itself lives in Settings > Video
 function isGestureHandRaiseAvailable() {
-    return typeof HandGesture !== 'undefined' && !!useVideo && buttons.main.showVideoBtn && buttons.main.showMyHandBtn;
+    return (
+        typeof HandGesture !== 'undefined' &&
+        !!useVideo &&
+        buttons.main.showVideoBtn &&
+        buttons.main.showMyHandBtn &&
+        !roomModeration?.isBlocked('hand_cant_raise')
+    );
 }
 
 function refreshGestureHandRaiseSwitches() {
@@ -3444,7 +3479,7 @@ function syncGestureHandRaise() {
     const myVideoEl = getId('myVideo');
     const myVideoWrapEl = getId('myVideoWrap');
 
-    if (!gestureHandRaiseEnabled) {
+    if (!gestureHandRaiseEnabled || roomModeration?.isBlocked('hand_cant_raise')) {
         // Setting turned off: also free the worker and the model
         handGestureManager?.dispose();
         return;
@@ -7425,7 +7460,7 @@ function checkShareScreen() {
  * Open chat on Join
  */
 function checkChatOnJoin() {
-    if (chat) {
+    if (chat && !roomModeration?.isBlocked('chat_cant_use')) {
         chatRoomBtn.click();
     }
 }
@@ -10332,6 +10367,7 @@ function handleVideoToImg(videoStream, videoToImgBtn, peer_id = null) {
  * @param {object} video element from where to take the snapshot
  */
 function takeSnapshot(video) {
+    if (roomModeration?.block('snapshot_cant_take')) return;
     playSound('snapshot');
     let context, canvas, width, height, dataURL;
     width = video.videoWidth;
@@ -10676,7 +10712,7 @@ function setChatRoomBtn() {
 
     msgerSidebarCloseBtn?.addEventListener('click', () => {
         // Chat was opened only to show participants: close everything instead of leaving the chat visible.
-        if (isChatOpenedByParticipantsBtn) {
+        if (isChatOpenedByParticipantsBtn || roomModeration?.isBlocked('chat_cant_use')) {
             hideChatRoomAndEmojiPicker();
             closeAllMsgerParticipantDropdownMenus();
             return;
@@ -10715,6 +10751,7 @@ function setChatRoomBtn() {
 
     // open hide chat room
     chatRoomBtn.addEventListener('click', (e) => {
+        if (!isChatRoomVisible && roomModeration?.block('chat_cant_use')) return;
         !isChatRoomVisible ? showChatRoomDraggable() : hideChatRoomAndEmojiPicker();
     });
 
@@ -10772,7 +10809,7 @@ function setChatRoomBtn() {
     // hide msger participants section
     msgerCPCloseBtn.addEventListener('click', () => {
         // Chat was opened only to show participants: back to the meeting, not to the chat
-        if (isChatOpenedByParticipantsBtn) hideChatRoomAndEmojiPicker();
+        if (isChatOpenedByParticipantsBtn || roomModeration?.isBlocked('chat_cant_use')) hideChatRoomAndEmojiPicker();
         syncParticipantsPanelVisibility(false);
     });
 
@@ -11064,6 +11101,7 @@ function setCaptionRoomBtn() {
     if (buttons.main.showCaptionRoomBtn) {
         // open hide caption
         captionBtn.addEventListener('click', (e) => {
+            if (!isCaptionBoxVisible && roomModeration?.block('transcription_cant_use')) return;
             !isCaptionBoxVisible ? showCaptionDraggable() : hideCaptionBox();
         });
 
@@ -11185,6 +11223,7 @@ function setCaptionRoomBtn() {
  * Start transcription using the selected mode (Web Speech API or server-side Whisper).
  */
 function startTranscription() {
+    if (roomModeration?.block('transcription_cant_use')) return;
     if (whisperMode) return startWhisperTranscription();
     if (speechRecognition) startSpeech();
 }
@@ -11274,6 +11313,7 @@ function setRoomEmojiButton() {
     title.appendChild(titleText);
 
     const closeBtn = document.createElement('button');
+    closeBtn.id = 'roomEmojiCloseBtn';
     closeBtn.type = 'button';
     closeBtn.className = 'room-emoji-close-btn';
     closeBtn.setAttribute('aria-label', 'Close room reactions');
@@ -11428,6 +11468,7 @@ function setRoomEmojiButton() {
     });
 
     function sendEmojiToRoom(data) {
+        if (roomModeration?.block('reactions_cant_send')) return;
         const message = {
             type: 'roomEmoji',
             room_id: roomId,
@@ -11444,6 +11485,7 @@ function setRoomEmojiButton() {
     function toggleEmojiPicker() {
         const roomEmojiPickerIcon = roomEmojiPickerBtn.querySelector('i');
         const isOpen = emojiPickerContainer.style.display !== 'block';
+        if (isOpen && roomModeration?.block('reactions_cant_send')) return;
         emojiPickerContainer.style.display = isOpen ? 'block' : 'none';
         roomEmojiPickerBtn.classList.toggle('is-active', isOpen);
         roomEmojiPickerBtn.setAttribute('aria-pressed', String(isOpen));
@@ -11655,7 +11697,7 @@ function openRoomGif() {
  * @param {string} url KLIPY media URL
  */
 function sendRoomGif(url) {
-    if (!isValidRoomGifUrl(url)) return;
+    if (!isValidRoomGifUrl(url) || roomModeration?.block('reactions_cant_send')) return;
     const message = {
         type: 'roomGif',
         room_id: roomId,
@@ -12019,6 +12061,8 @@ function setEditorBtn() {
         getMyPeerId: () => myPeerId,
         isPresenter: () => isPresenter,
         isPeerPresenter: (peerId) => !!allPeers[peerId]?.peer_presenter,
+        isBlocked: () => !!roomModeration?.isBlocked('editor_cant_use'),
+        isPeerBlocked: (peerId) => !!roomModeration?.isPeerBlocked('editor_cant_use', peerId),
         onLockChange: handleEditorLockChange,
         onOpenRequest: () => {
             if (!editorIsOpen) toggleEditor();
@@ -12027,7 +12071,9 @@ function setEditorBtn() {
 
     dragElement(editorRoom, editorHeader);
 
-    editorBtn.addEventListener('click', toggleEditor);
+    editorBtn.addEventListener('click', () => {
+        if (editorIsOpen || !roomModeration?.block('editor_cant_use')) toggleEditor();
+    });
     editorCloseBtn.addEventListener('click', toggleEditor);
     isMobileDevice
         ? elemDisplay(editorPinBtn, false)
@@ -12313,7 +12359,9 @@ function setPollBtn() {
 
     setupRoomPin('poll');
 
-    pollBtn.addEventListener('click', () => togglePoll());
+    pollBtn.addEventListener('click', () => {
+        if (pollIsOpen || !roomModeration?.block('polls_cant_use')) togglePoll();
+    });
     pollCloseBtn.addEventListener('click', () => togglePoll());
     pollNewBtn.addEventListener('click', () => showNewPollForm(pollActiveTab === 'quiz' ? roomQuizzes : roomPolls));
     pollEmptyNewBtn.addEventListener('click', () => showNewPollForm(roomPolls));
@@ -12381,7 +12429,7 @@ function setQuizzes() {
  * @param {RoomPolls|RoomQuizzes} manager
  */
 function showNewPollForm(manager) {
-    if (!roomModeration?.block('polls_cant_create')) manager.showForm();
+    if (!roomModeration?.block('polls_cant_use') && !roomModeration?.block('polls_cant_create')) manager.showForm();
 }
 
 /**
@@ -12879,6 +12927,7 @@ function setSnapshotRoomBtn() {
  * Snapshot Screen, Window or Tab
  */
 async function snapshotRoom() {
+    if (roomModeration?.block('snapshot_cant_take')) return;
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     const video = document.createElement('video');
@@ -13574,7 +13623,7 @@ function updateSettingsExtraGroups() {
         const ids = (header.dataset.buttons || '').split(',');
         const anyVisible = ids.some((id) => {
             const btn = document.getElementById(id.trim());
-            return btn && !btn.classList.contains('hidden') && btn.style.display !== 'none';
+            return btn && window.getComputedStyle(btn).display !== 'none';
         });
         header.style.display = anyVisible ? '' : 'none';
     });
@@ -16560,6 +16609,7 @@ function getSupportedMimeTypes() {
  * https://developer.mozilla.org/en-US/docs/Web/API/MediaStream
  */
 function startStreamRecording() {
+    if (roomModeration?.block('recording_cant_start')) return;
     if (recordingSavePending || pendingRecordingDownload) {
         userLog('warning', 'Please wait while your recording is prepared for download.');
         return;
@@ -18039,6 +18089,8 @@ function hideCaptionBox() {
 async function sendChatMessage(text) {
     const fromInput = typeof text !== 'string';
 
+    if (roomModeration?.block('chat_cant_use')) return;
+
     // Not allowed by the presenter: keep the text. ChatGPT is not a participant
     const isPrivateConversation = activeConversation.type === 'private';
     if (!isChatGPTConversationActive() && roomModeration?.block(getChatModerationRule(isPrivateConversation))) return;
@@ -18093,6 +18145,20 @@ async function sendChatMessage(text) {
  */
 function getChatModerationRule(isPrivate) {
     return isPrivate ? 'chat_cant_privately' : 'chat_cant_publicly';
+}
+
+/**
+ * @param {boolean} isPrivate
+ * @param {string} peer_id sender peer id (data channel owner)
+ * @returns {boolean} the message must be ignored: its sender can't write it, or I can't use the chat
+ */
+function isPeerChatBlocked(isPrivate, peer_id) {
+    if (!roomModeration) return false;
+    return (
+        roomModeration.isBlocked('chat_cant_use') ||
+        roomModeration.isPeerBlocked('chat_cant_use', peer_id) ||
+        roomModeration.isPeerBlocked(getChatModerationRule(isPrivate), peer_id)
+    );
 }
 
 /**
@@ -18233,7 +18299,8 @@ function setChatMessageAuthor(msgEl, peer_id) {
 function deliverWaitingMessages(peer_id) {
     const channel = chatDataChannels[peer_id];
     if (!waitingMessages || channel?.readyState !== 'open') return;
-    if (roomModeration?.isBlocked('chat_cant_publicly')) return;
+    if (roomModeration?.isBlocked('chat_cant_use') || roomModeration?.isBlocked('chat_cant_publicly')) return;
+    if (roomModeration?.isPeerBlocked('chat_cant_use', peer_id)) return;
 
     waitingMessages.list().forEach((message) => {
         channel.send(
@@ -18299,7 +18366,7 @@ function handleDataChannelChat(dataMessage, peer_id = '') {
     if (msgPrivate && msgTo != myPeerName) return;
 
     // Messages don't pass through the server: every receiver applies the rules too
-    if (roomModeration?.isPeerBlocked(getChatModerationRule(!!msgPrivate), peer_id)) return;
+    if (isPeerChatBlocked(!!msgPrivate, peer_id)) return;
 
     if (!msgPrivate && isChatMessageAlreadyReceived(msgId, msg, msgFrom, peer_id)) return;
 
@@ -18496,6 +18563,8 @@ function sendChatReaction(msgId, emoji, event) {
 function handleDataChannelChatReaction(dataMessage, peer_id = '') {
     if (!dataMessage) return;
 
+    if (roomModeration?.isBlocked('chat_cant_use') || roomModeration?.isPeerBlocked('chat_cant_use', peer_id)) return;
+
     // The reactor identity is the data channel owner, never the one declared in the message body
     const realName = allPeers[peer_id]?.peer_name;
     if (!realName) return;
@@ -18590,6 +18659,12 @@ function handleDataChannelSpeechTranscript(config, peer_id = '') {
     // The speaker identity is the data channel owner, never the one declared in the message body
     const realPeer = allPeers[peer_id];
     if (!config || !realPeer?.peer_name) return;
+    if (
+        roomModeration?.isBlocked('transcription_cant_use') ||
+        roomModeration?.isPeerBlocked('transcription_cant_use', peer_id)
+    ) {
+        return;
+    }
 
     handleSpeechTranscript({
         ...config,
@@ -19547,6 +19622,7 @@ function editMessage(id) {
         const msg = checkMsg(newText);
         if (!msg) return;
 
+        if (roomModeration?.block('chat_cant_use')) return;
         if (roomModeration?.block(getChatModerationRule(!!getChatMessageEntry(msgEl)?.privateMsg))) return;
 
         sendToDataChannel({
@@ -19625,8 +19701,7 @@ function handleDataChannelChatEdit(dataMessage, peer_id) {
     msgEls.forEach((msgEl) => {
         // Only edit messages actually authored by the requesting peer
         if (msgEl.dataset.fromId !== peer_id) return;
-        const rule = getChatModerationRule(!!getChatMessageEntry(msgEl)?.privateMsg);
-        if (roomModeration?.isPeerBlocked(rule, peer_id)) return;
+        if (isPeerChatBlocked(!!getChatMessageEntry(msgEl)?.privateMsg, peer_id)) return;
         applyChatMessageEdit(msgEl, dataMessage.msg);
     });
 }
@@ -20024,6 +20099,7 @@ function addMsgerPrivateBtn(
             sendPrivateMessage();
             return;
         }
+        if (roomModeration?.block('chat_cant_use')) return;
         const selectedPeerId = msgerPrivateBtn.dataset.peerId || peerId;
         setActiveConversation('private', msgerPrivateBtn.dataset.value, selectedPeerId);
         isConversationPickedFromList = true;
@@ -20053,7 +20129,7 @@ function addMsgerPrivateBtn(
     }
 
     function sendPrivateMessage() {
-        if (roomModeration?.block('chat_cant_privately')) return;
+        if (roomModeration?.block('chat_cant_use') || roomModeration?.block('chat_cant_privately')) return;
         msgerPrivateMsgInput.value = filterXSS(msgerPrivateMsgInput.value.trim());
         const pMsg = checkMsg(msgerPrivateMsgInput.value);
         if (!pMsg) {
@@ -21096,6 +21172,7 @@ function handleHideMe(isHideMeActive) {
  * Set my Hand Status and Icon
  */
 function setMyHandStatus() {
+    if (!myHandStatus && roomModeration?.block('hand_cant_raise')) return;
     myHandStatus = !myHandStatus;
     if (myHandStatus) {
         // Raise hand
@@ -21478,6 +21555,7 @@ function handlePeerPrivateMsg(peer_id, toPeerName, privateMsgBtnId) {
  * @param {string} toPeerName
  */
 function sendPrivateMsgToPeer(toPeerId, toPeerName) {
+    if (roomModeration?.block('chat_cant_use')) return;
     if (!isChatRoomVisible) {
         showChatRoomDraggable();
     }
@@ -22602,15 +22680,17 @@ function handleLobby(data) {
  */
 function setupRoomModeration() {
     roomModeration = new RoomModeration({
-        switches: getId('tabModerator').querySelectorAll('[data-moderation-rule]'),
-        send: (rule, status) => {
+        switches: getId('tabModerator').querySelectorAll('[data-moderation-rule], [data-guest-rule]'),
+        presetSelect: getId('guestPresetSelect'),
+        presetHints: getId('guestPresetRow').querySelectorAll('[data-guest-preset]'),
+        lockedHint: getId('guestPresetLockedHint'),
+        send: (change) => {
             playSound('switch');
             sendToServer('moderation', {
                 room_id: roomId,
                 peer_name: myPeerName,
                 peer_uuid: myPeerUUID,
-                rule,
-                status,
+                ...change,
             });
         },
         isPresenter: () => isPresenter,
@@ -22653,7 +22733,7 @@ function setupAiAccess() {
 
 /**
  * Moderation rules changed by a presenter
- * @param {object} data { rules, rule?, status? }
+ * @param {object} data { rules, rule?, status?, preset? }
  */
 function handleModeration(data) {
     roomModeration?.update(data);
@@ -22661,6 +22741,83 @@ function handleModeration(data) {
     updateFileSharingTools();
     updateEditorSaveTools();
     updateWhiteboardSaveBtn();
+    updateGuestFeatures();
+}
+
+/**
+ * Hide what I can't use. Classes on the body cover also the buttons shown, or created, later
+ */
+function updateGuestFeatures() {
+    const isJoining = !areGuestFeaturesApplied;
+    areGuestFeaturesApplied = true;
+    for (const [feature, rule] of Object.entries(guestFeatureRules)) {
+        const isOff = !!roomModeration?.isBlocked(rule);
+        const className = `guest-no-${feature}`;
+        if (document.body.classList.contains(className) === isOff) continue;
+        document.body.classList.toggle(className, isOff);
+        handleGuestFeature(feature, isOff, isJoining);
+    }
+    updateSettingsExtraGroups();
+}
+
+/**
+ * A feature went off, or back on, for me: end what is in use
+ * @param {string} feature key of guestFeatureRules
+ * @param {boolean} isOff
+ * @param {boolean} isJoining the screen sharing is already stopped by applyModerationOnJoin
+ */
+function handleGuestFeature(feature, isOff, isJoining) {
+    const leaveSettingsTab = (tabBtn) => {
+        if (isOff && tabBtn.classList.contains('active')) tabRoomBtn.click();
+    };
+    const dropWaitingSidePanel = (name) => {
+        if (isOff) sidePanelsBehind = sidePanelsBehind.filter((panel) => panel.name !== name);
+    };
+    switch (feature) {
+        case 'screen':
+            if (isOff && isScreenStreaming && !isJoining) toggleScreenSharing();
+            break;
+        case 'chat':
+            dropWaitingSidePanel('chat');
+            if (isOff && isChatRoomVisible) hideChatRoomAndEmojiPicker();
+            break;
+        case 'media':
+            leaveSettingsTab(tabVideoShareBtn);
+            break;
+        case 'polls':
+            dropWaitingSidePanel('poll');
+            if (isOff && pollIsOpen) togglePoll();
+            break;
+        case 'whiteboard':
+            updateWhiteboardLockUI();
+            wbDrawing(canEditWhiteboard());
+            // Kept open, read-only, while it shows something
+            if (isOff && wbIsOpen && !wbCanvas.getObjects().length) toggleWhiteboard();
+            break;
+        case 'editor':
+            updateEditorLockUI();
+            if (isOff && editorIsOpen && roomEditor?.isEmpty()) toggleEditor();
+            break;
+        case 'recording':
+            if (isOff && isStreamRecording) stopStreamRecording();
+            leaveSettingsTab(tabRecordingBtn);
+            break;
+        case 'reactions':
+            if (isOff && emojiPickerContainer.style.display === 'block') getId('roomEmojiCloseBtn')?.click();
+            break;
+        case 'hand':
+            if (isOff && myHandStatus) setMyHandStatus();
+            syncGestureHandRaise();
+            break;
+        case 'transcription':
+            if (!isOff) break;
+            dropWaitingSidePanel('caption');
+            if (recognitionRunning || whisperActive) speechRecognitionStop.click();
+            if (isCaptionBoxVisible) hideCaptionBox();
+            break;
+        default:
+            break;
+    }
 }
 
 /**
@@ -22838,7 +22995,7 @@ function handlePresenterRole(data) {
         const wasWhiteboardLocked = wbIsLock;
         wbIsLock = whiteboard_locked;
         applyPresenterStatus();
-        if (wbIsLock || wasWhiteboardLocked) wbDrawing(isPresenter || !wbIsLock);
+        if (wbIsLock || wasWhiteboardLocked) wbDrawing(canEditWhiteboard());
         roomFollowMe?.sync(); // presenters don't follow
     } else {
         updatePeerPresenterActions(peer_id);
@@ -22880,7 +23037,6 @@ function updateModeratorTab() {
 async function applyModerationOnJoin() {
     if (isModerationJoinApplied || !roomModeration) return;
     isModerationJoinApplied = true;
-    if (isPresenter) return;
 
     const isAnyActive = (...rules) => rules.some((rule) => roomModeration.isBlocked(rule));
     const turnOffAudio = myAudioStatus && isAnyActive('audio_start_muted', 'audio_cant_unmute');
@@ -23099,6 +23255,7 @@ function handleUnlockTheRoom() {
  * Handle whiteboard toggle
  */
 function handleWhiteboardToggle() {
+    if (!wbIsOpen && roomModeration?.block('whiteboard_cant_use')) return;
     const action = wbIsOpen ? 'close' : 'open';
     thereArePeerConnections() ? whiteboardAction(getWhiteboardAction(action)) : toggleWhiteboard();
 }
@@ -24772,7 +24929,7 @@ function wbGetObjectId(obj) {
  * @returns {boolean} True if objects can be synchronized, false otherwise.
  */
 function wbCanSyncObjects() {
-    return !wbIsApplyingRemote && (!wbIsLock || isPresenter) && thereArePeerConnections();
+    return !wbIsApplyingRemote && canEditWhiteboard() && thereArePeerConnections();
 }
 
 /**
@@ -24799,7 +24956,7 @@ function wbGetEventPointer(event) {
  */
 function wbSyncParticipantPointer(event, active, force = false) {
     const pointer = wbGetEventPointer(event);
-    if (!pointer || !wbShowParticipantNames || wbIsApplyingRemote || (wbIsLock && !isPresenter)) return;
+    if (!pointer || !wbShowParticipantNames || wbIsApplyingRemote || !canEditWhiteboard()) return;
 
     const now = Date.now();
     if (!force && now - wbLastPointerEmitAt < 50) return;
@@ -25190,7 +25347,7 @@ function saveDataToFile(dataURL, fileName) {
  * Whiteboard: canvas objects to json
  */
 function wbCanvasToJson() {
-    if (!isPresenter && wbIsLock) return;
+    if (!canEditWhiteboard()) return;
     if (thereArePeerConnections()) {
         wbCanvas.getObjects().forEach((obj) => {
             wbGetObjectId(obj);
@@ -25235,7 +25392,7 @@ function handleJsonToWbCanvas(config) {
         wbIsApplyingRemote = false;
     });
 
-    if (!isPresenter && !wbCanvas.isDrawingMode && wbIsLock) {
+    if (!wbCanvas.isDrawingMode && !canEditWhiteboard()) {
         wbDrawing(false);
     }
 }
@@ -25341,7 +25498,7 @@ function handleWhiteboardAction(config, logMe = true) {
         case 'unlock':
             wbIsLock = action === 'lock';
             updateWhiteboardLockUI();
-            if (!isPresenter) wbDrawing(!wbIsLock);
+            if (!isPresenter) wbDrawing(canEditWhiteboard());
             break;
         //...
         default:
@@ -25350,10 +25507,17 @@ function handleWhiteboardAction(config, logMe = true) {
 }
 
 /**
+ * @returns {boolean} I can draw on the whiteboard, otherwise I only watch it
+ */
+function canEditWhiteboard() {
+    return (isPresenter || !wbIsLock) && !roomModeration?.isBlocked('whiteboard_cant_use');
+}
+
+/**
  * Update the whiteboard buttons according to presenter role and lock state
  */
 function updateWhiteboardLockUI() {
-    const canEdit = isPresenter || !wbIsLock;
+    const canEdit = canEditWhiteboard();
     const canLock = buttons.whiteboard.whiteboardLockBtn;
     elemDisplay(whiteboardTitle, canEdit, 'flex');
     elemDisplay(whiteboardOptions, canEdit, 'flex');
@@ -27024,6 +27188,7 @@ function handleCaptionActions(config) {
 
     switch (action) {
         case 'start':
+            if (roomModeration?.isBlocked('transcription_cant_use')) return;
             if (!speechRecognition) {
                 userLog(
                     'info',

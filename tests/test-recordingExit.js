@@ -84,6 +84,7 @@ describe('saving recordings before room exit', () => {
         };
         context = vm.createContext({
             Blob,
+            roomModeration: null,
             console: { log() {}, warn() {}, error() {} },
             recorder,
             surveyActive: true,

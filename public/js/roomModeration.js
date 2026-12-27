@@ -54,14 +54,58 @@ const MODERATION_NOTICES = {
     }),
 };
 
+/** Features guests can or can't use, by their name in Settings > Moderation: same texts for all of them */
+const MODERATION_FEATURES = {
+    chat_cant_use: 'Chat',
+    polls_cant_use: 'Polls and quizzes',
+    whiteboard_cant_use: 'Whiteboard',
+    editor_cant_use: 'Shared editor',
+    snapshot_cant_take: 'Snapshots',
+    recording_cant_start: 'Recording',
+    reactions_cant_send: 'Reactions',
+    hand_cant_raise: 'Raise hand',
+    transcription_cant_use: 'Transcription',
+};
+
+/** Denied rules of each preset, same as app/src/guestPermissions.js: a preset replaces all the restrictions */
+const MODERATION_PRESETS = {
+    open: [],
+    webinar: [
+        'audio_cant_unmute',
+        'video_cant_unhide',
+        'screen_cant_share',
+        'files_cant_share',
+        'media_cant_sharing',
+        'polls_cant_create',
+        'whiteboard_cant_use',
+        'editor_cant_use',
+    ],
+    private: [
+        'chat_cant_save',
+        'files_cant_share',
+        'editor_cant_save',
+        'whiteboard_cant_save',
+        'snapshot_cant_take',
+        'transcription_cant_use',
+        'recording_cant_start',
+    ],
+};
+
+/** Everything a preset sets, the rules about how participants join are not restrictions */
+const MODERATION_RESTRICTIONS = [...Object.keys(MODERATION_NOTICES), ...Object.keys(MODERATION_FEATURES)];
+
 /** A held key or repeated clicks must not stack the same notice */
 const MODERATION_NOTICE_INTERVAL_MS = 2000;
 
 class RoomModeration {
     /**
      * @param {object} options
-     * @param {HTMLInputElement[]} options.switches checkboxes with data-moderation-rule="<rule>"
-     * @param {function} options.send (rule, status) => void
+     * @param {HTMLInputElement[]} options.switches checkboxes with data-moderation-rule="<rule>" (checked = blocked)
+     *                                              or data-guest-rule="<rule>" (checked = allowed)
+     * @param {HTMLSelectElement} [options.presetSelect] what participants can use, chosen at once
+     * @param {HTMLElement[]} [options.presetHints] data-guest-preset="<preset>", shown for the current one
+     * @param {HTMLElement} [options.lockedHint] shown when the server owner locked some rules
+     * @param {function} options.send ({ rule, status } or { rules }) => void
      * @param {function} options.isPresenter () => boolean, local peer
      * @param {function} options.isPeerPresenter (peer_id) => boolean
      * @param {function} options.notify (type, text) => void, type: 'warning' | 'info'
@@ -69,34 +113,119 @@ class RoomModeration {
      */
     constructor(options) {
         this.switches = [...options.switches];
+        this.presetSelect = options.presetSelect;
+        this.presetHints = [...(options.presetHints || [])];
+        this.lockedHint = options.lockedHint;
+        this.send = options.send;
         this.isPresenter = options.isPresenter;
         this.isPeerPresenter = options.isPeerPresenter;
         this.notify = options.notify;
         this.translate = options.translate || ((text) => window.i18n?.t?.(text, 'labels') || text);
         this.rules = {};
+        this.policy = {}; // { rule: 'on' | 'presenters' | 'off' } locked by the server owner
         this.lastNotices = {};
 
         this.switches.forEach((input) =>
-            input.addEventListener('change', () => options.send(input.dataset.moderationRule, input.checked))
+            input.addEventListener('change', () => {
+                const { guestRule, moderationRule } = input.dataset;
+                this.send({ rule: guestRule || moderationRule, status: guestRule ? !input.checked : input.checked });
+            })
         );
+        this.presetSelect?.addEventListener('change', () => this.applyPreset(this.presetSelect.value));
     }
 
     /**
      * Rules from the signaling server (replace the current ones)
-     * @param {object} data { rules, rule?, status? } rule and status only when a presenter just changed it
+     * @param {object} data { rules, rule?, status?, preset? } rule and status, or preset, only when a presenter just
+     *                      changed them
      */
     update(data) {
         this.rules = data?.rules && typeof data.rules === 'object' ? { ...data.rules } : {};
         this.switches.forEach((input) => {
-            input.checked = this.isActive(input.dataset.moderationRule);
+            const { guestRule, moderationRule } = input.dataset;
+            input.checked = guestRule ? !this.isActive(guestRule) : this.isActive(moderationRule);
         });
-        if (!data?.rule || this.isPresenter()) return;
+        this.renderPreset();
+        if (this.isPresenter()) return;
+        const t = this.translate;
+        if (data?.preset) this.notify('info', t('The presenter changed what guests can use'));
+        if (!data?.rule) return;
         const notice = this.getNotice(data.rule);
         if (notice) this.notify('info', data.status ? notice.on : notice.off);
     }
 
     getNotice(rule) {
-        return Object.hasOwn(MODERATION_NOTICES, rule) ? MODERATION_NOTICES[rule](this.translate) : null;
+        const t = this.translate;
+        if (Object.hasOwn(MODERATION_NOTICES, rule)) return MODERATION_NOTICES[rule](t);
+        if (!Object.hasOwn(MODERATION_FEATURES, rule)) return null;
+        const name = t(MODERATION_FEATURES[rule]);
+        return {
+            on: `${name}: ${t('The presenter turned this feature off for guests')}`,
+            off: `${name}: ${t('You can use it again')}`,
+        };
+    }
+
+    /**
+     * Rules locked by the server owner (POLICY_*): shown, but presenters can't change them
+     * @param {object} policy { rule: 'on' | 'presenters' | 'off' }
+     */
+    setPolicy(policy) {
+        const t = this.translate;
+        this.policy = policy && typeof policy === 'object' ? { ...policy } : {};
+        this.switches.forEach((input) => {
+            const rule = input.dataset.guestRule || input.dataset.moderationRule;
+            input.disabled = this.isLocked(rule);
+            const row = input.closest('tr');
+            row.querySelector('.policy-hint')?.remove();
+            row.classList.toggle('policy-locked', input.disabled);
+            if (!input.disabled) return;
+            const hint = row.ownerDocument.createElement('small');
+            hint.className = 'policy-hint';
+            hint.textContent = this.isOff(rule)
+                ? t('Turned off for everyone by your administrator')
+                : t('Managed by your administrator');
+            row.querySelector('.settings-option-copy').append(hint);
+        });
+        this.lockedHint?.classList.toggle('hidden', !Object.keys(this.policy).length);
+        this.renderPreset();
+    }
+
+    applyPreset(name) {
+        if (!Object.hasOwn(MODERATION_PRESETS, name)) return;
+        const rules = MODERATION_RESTRICTIONS.map((rule) => [rule, MODERATION_PRESETS[name].includes(rule)]);
+        this.send({ rules: Object.fromEntries(rules) });
+    }
+
+    /**
+     * @returns {string} preset matching the current rules, what is locked does not depend on it
+     */
+    getPreset() {
+        const isFree = (rule) => !this.isLocked(rule);
+        const active = MODERATION_RESTRICTIONS.filter((rule) => isFree(rule) && this.isActive(rule));
+        const isCurrent = (rules) => {
+            const expected = rules.filter(isFree);
+            return expected.length === active.length && expected.every((rule) => active.includes(rule));
+        };
+        return Object.keys(MODERATION_PRESETS).find((name) => isCurrent(MODERATION_PRESETS[name])) || 'custom';
+    }
+
+    renderPreset() {
+        if (!this.presetSelect) return;
+        const preset = this.getPreset();
+        this.presetSelect.value = preset;
+        this.presetHints.forEach((hint) => hint.classList.toggle('hidden', hint.dataset.guestPreset !== preset));
+    }
+
+    isLocked(rule) {
+        return Object.hasOwn(this.policy, rule);
+    }
+
+    /**
+     * @param {string} rule
+     * @returns {boolean} turned off by the server owner for everyone, presenters included
+     */
+    isOff(rule) {
+        return this.isLocked(rule) && this.policy[rule] === 'off';
     }
 
     isActive(rule) {
@@ -108,7 +237,7 @@ class RoomModeration {
      * @returns {boolean} the rule applies to the local peer
      */
     isBlocked(rule) {
-        return this.isActive(rule) && !this.isPresenter();
+        return this.isActive(rule) && (this.isOff(rule) || !this.isPresenter());
     }
 
     /**
@@ -117,7 +246,7 @@ class RoomModeration {
      * @returns {boolean} the rule applies to a remote peer
      */
     isPeerBlocked(rule, peer_id) {
-        return this.isActive(rule) && !this.isPeerPresenter(peer_id);
+        return this.isActive(rule) && (this.isOff(rule) || !this.isPeerPresenter(peer_id));
     }
 
     /**
@@ -130,7 +259,11 @@ class RoomModeration {
         const now = Date.now();
         if (now - (this.lastNotices[rule] || 0) >= MODERATION_NOTICE_INTERVAL_MS) {
             this.lastNotices[rule] = now;
-            this.notify('warning', this.getNotice(rule)?.on);
+            const t = this.translate;
+            const text = this.isLocked(rule)
+                ? t('Your administrator turned this feature off')
+                : this.getNotice(rule)?.on;
+            this.notify('warning', text);
         }
         return true;
     }

@@ -5037,6 +5037,27 @@ button {
     opacity: 0.55;
 }
 
+#mySettings .guest-permissions-intro {
+    display: block;
+    margin: 0 0 8px;
+    padding: 0 4px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    opacity: 0.7;
+}
+
+.policy-locked :is(input.toggle, .settings-option-copy > :not(.policy-hint), .title > i) {
+    opacity: 0.55;
+}
+
+.policy-locked input.toggle {
+    cursor: not-allowed;
+}
+
+.settings-option-copy .policy-hint {
+    font-weight: 600;
+}
+
 #mySettings select:hover {
     border-color: rgba(var(--ink-rgb), 0.25);
     background: rgba(var(--ink-rgb), 0.08) !important;
@@ -8709,6 +8730,47 @@ hr {
         li:has(> [id$='_pSelectFile'])
     ) {
     display: none !important;
+}
+
+/* Moderation: what I can't use in this room */
+.guest-no-screen :is(#screenShareBtn, #screenShareMenuBtn, #initScreenShareBtn),
+.guest-no-chat
+    :is(
+        #chatRoomBtn,
+        .msger-main,
+        .msger-sidebar-section:has(#msgerRoomChatItem),
+        #chatgpt_pMsgDiv,
+        .msger-private-chat-entry .msger-chat-item-copy > small,
+        .navbar-dropdown-item:has(> [id$='_privateMsg'])
+    ),
+.guest-no-media
+    :is(
+        #shareMediaBtn,
+        #msgerVideoUrlBtn,
+        #tabVideoShareBtn,
+        .navbar-dropdown-item:has(> .fa-youtube),
+        li:has(> [id$='_pSendVideoUrl'])
+    ),
+.guest-no-polls #pollBtn,
+.guest-no-whiteboard #whiteboardBtn,
+.guest-no-editor #editorBtn,
+.guest-no-snapshot :is(#snapshotRoomBtn, .navbar-dropdown-item:has(> .fa-camera-retro)),
+.guest-no-recording :is(#recordStreamBtn, #tabRecordingBtn),
+.guest-no-reactions :is(#roomEmojiPickerBtn, #myHandRoomReactionsBtn),
+.guest-no-hand :is(#myHandSplit, .device-menu-toggle-btn:has(> .gesture-hand-raise-switch)),
+.guest-no-transcription #captionBtn {
+    display: none !important;
+}
+
+/* Only the participants list is left in the chat panel */
+.guest-no-chat .msger-layout {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.guest-no-chat .msger-draggable.msger-pinned .msger-sidebar {
+    display: flex;
+    inset: 0;
+    z-index: 16;
 }
 
 .show {

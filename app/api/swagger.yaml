@@ -225,6 +225,57 @@ definitions:
             expire:
                 type: string
                 default: '1h'
+            permissions:
+                description: |
+                    Optional, what the participants can use in the room: a preset name (open, webinar, private) or an object.
+                    The first token with permissions that joins sets the rules the room starts with. Presenters can change
+                    them later, and the POLICY_* settings of the server always win. Unknown names are refused (400).
+                allOf:
+                    - $ref: '#/definitions/GuestPermissions'
+    GuestPermissions:
+        type: object
+        description: true = participants can use it, false = only presenters. With a preset, the other properties override it.
+        properties:
+            preset:
+                type: string
+                enum: [open, webinar, private]
+            microphone:
+                type: boolean
+            camera:
+                type: boolean
+            screen:
+                type: boolean
+            chat:
+                type: boolean
+            files:
+                type: boolean
+            media:
+                type: boolean
+            polls:
+                type: boolean
+            whiteboard:
+                type: boolean
+            editor:
+                type: boolean
+            snapshot:
+                type: boolean
+            reactions:
+                type: boolean
+            raiseHand:
+                type: boolean
+            transcription:
+                type: boolean
+            chatSave:
+                type: boolean
+            editorSave:
+                type: boolean
+            whiteboardSave:
+                type: boolean
+            recording:
+                type: boolean
+        example:
+            preset: webinar
+            chat: false
     TokenResponse:
         type: 'object'
         properties:

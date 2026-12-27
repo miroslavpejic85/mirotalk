@@ -83,6 +83,8 @@ class RoomEditor {
      * @param {function} options.getMyPeerId () => string
      * @param {function} options.isPresenter () => boolean, local peer is presenter
      * @param {function} options.isPeerPresenter (peerId) => boolean
+     * @param {function} [options.isBlocked] () => boolean, local peer can only read
+     * @param {function} [options.isPeerBlocked] (peerId) => boolean, its changes are ignored
      * @param {function} [options.onLockChange] (locked, peerId, isLocal) => void
      * @param {function} [options.onOpenRequest] (peerId) => void
      */
@@ -91,6 +93,8 @@ class RoomEditor {
         this.getMyPeerId = options.getMyPeerId || (() => '');
         this.isPresenter = options.isPresenter || (() => false);
         this.isPeerPresenter = options.isPeerPresenter || (() => false);
+        this.isBlocked = options.isBlocked || (() => false);
+        this.isPeerBlocked = options.isPeerBlocked || (() => false);
         this.onLockChange = options.onLockChange || (() => {});
         this.onOpenRequest = options.onOpenRequest || (() => {});
 
@@ -219,7 +223,7 @@ class RoomEditor {
                 }
                 return;
             case 'open':
-                if (this.isPeerPresenter(peerId)) this.onOpenRequest(peerId);
+                if (this.isPeerPresenter(peerId) && !this.isPeerBlocked(peerId)) this.onOpenRequest(peerId);
                 return;
             default:
                 return;
@@ -230,7 +234,7 @@ class RoomEditor {
         const ops = RoomEditor.sanitizeOps(data.ops);
         const clock = RoomEditor.toClock(data.clock);
         if (!ops || clock === null) return;
-        if (this.locked && !this.isPeerPresenter(peerId)) return;
+        if (this.isPeerBlocked(peerId) || (this.locked && !this.isPeerPresenter(peerId))) return;
         this.observeClock(clock);
         this.quill.updateContents(ops, 'api');
     }
@@ -239,6 +243,9 @@ class RoomEditor {
         const ops = RoomEditor.sanitizeOps(data.ops);
         const clock = RoomEditor.toClock(data.clock);
         if (!ops || clock === null) return;
+        const pristine = this.docClock === 0 && this.docPeer === '';
+        // Who can't write only gives the document to who has just joined
+        if (this.isPeerBlocked(peerId) && !(isSync && pristine)) return;
         this.observeClock(clock);
 
         if (isSync && typeof data.locked === 'boolean' && this.isPeerPresenter(peerId)) {
@@ -249,7 +256,6 @@ class RoomEditor {
         if (this.dirty) return;
 
         const docPeer = isSync ? String(data.docPeer || '').slice(0, 100) : peerId;
-        const pristine = this.docClock === 0 && this.docPeer === '';
         if (!this.isNewerStamp(clock, docPeer) && !(isSync && pristine)) return;
 
         this.docClock = clock;
@@ -323,7 +329,7 @@ class RoomEditor {
     }
 
     isReadOnly() {
-        return this.locked && !this.isPresenter();
+        return this.isBlocked() || (this.locked && !this.isPresenter());
     }
 
     observeClock(clock) {

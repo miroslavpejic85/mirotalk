@@ -46,8 +46,10 @@ describe('room moderation', () => {
             sent = [];
             notices = [];
             moderation = new RoomModerationClient({
-                switches: dom.window.document.querySelectorAll('#tabModerator [data-moderation-rule]'),
-                send: (rule, status) => sent.push([rule, status]),
+                switches: dom.window.document.querySelectorAll(
+                    '#tabModerator [data-moderation-rule], #tabModerator [data-guest-rule]'
+                ),
+                send: ({ rule, status }) => sent.push([rule, status]),
                 isPresenter: () => isPresenter,
                 isPeerPresenter: (peerId) => peerId === 'host',
                 notify: (type, text) => notices.push([type, text]),
@@ -57,24 +59,26 @@ describe('room moderation', () => {
         afterEach(() => dom.window.close());
 
         it('has one switch per server rule, synced with the rules and sending the changes', () => {
-            const rules = moderation.switches.map((input) => input.dataset.moderationRule);
-            assert.deepEqual([...rules].sort(), [...RoomModeration.RULES].sort());
+            const getRule = ({ dataset }) => dataset.guestRule || dataset.moderationRule;
+            const isBlocked = (input) => (input.dataset.guestRule ? !input.checked : input.checked);
+            assert.deepEqual(Array.from(moderation.switches, getRule).sort(), [...RoomModeration.RULES].sort());
 
             isPresenter = true;
             moderation.update({ rules: { screen_cant_share: true }, rule: 'screen_cant_share', status: true });
-            assert.deepEqual(
-                Array.from(
-                    moderation.switches.filter((input) => input.checked),
-                    (input) => input.dataset.moderationRule
-                ),
-                ['screen_cant_share']
-            );
+            assert.deepEqual(Array.from(moderation.switches.filter(isBlocked), getRule), ['screen_cant_share']);
             assert.deepEqual(notices, [], 'presenters see the switch, not a notice');
 
-            const input = moderation.switches[0];
-            input.checked = true;
-            input.dispatchEvent(new dom.window.Event('change'));
-            assert.deepEqual(sent, [[input.dataset.moderationRule, true]]);
+            const toggle = (selector) => {
+                const input = dom.window.document.querySelector(selector);
+                input.checked = !input.checked;
+                input.dispatchEvent(new dom.window.Event('change'));
+            };
+            toggle('[data-moderation-rule="audio_start_muted"]');
+            toggle('[data-guest-rule="chat_cant_use"]');
+            assert.deepEqual(sent, [
+                ['audio_start_muted', true],
+                ['chat_cant_use', true],
+            ]);
         });
 
         it('restricts participants only, with one notice for repeated attempts', () => {
@@ -210,6 +214,7 @@ describe('room moderation', () => {
                 updateFileSharingTools() {},
                 updateEditorSaveTools() {},
                 updateWhiteboardSaveBtn() {},
+                updateGuestFeatures() {},
             });
             vm.runInContext(`${extract('canSaveChat')}\n${extract('handleModeration')}`, context);
             const isShownWith = (status) => {
@@ -237,6 +242,7 @@ describe('room moderation', () => {
                 elemDisplay() {},
                 updateEditorSaveTools() {},
                 updateWhiteboardSaveBtn() {},
+                updateGuestFeatures() {},
                 sendFileInfo: {},
                 sendFileDiv: {},
                 sendProgress: {},
@@ -306,6 +312,7 @@ describe('room moderation', () => {
                 elemDisplay: (el, isShown, mode) => el.style && (el.style.display = isShown ? mode : 'none'),
                 updateFileSharingTools() {},
                 updateWhiteboardSaveBtn() {},
+                updateGuestFeatures() {},
                 getDataTimeString: () => '',
                 saveBlobToFile: (blob, name) => saved.push(name),
                 copyTextToClipboard: async (text) => copied.push(text),
@@ -363,6 +370,7 @@ describe('room moderation', () => {
                 elemDisplay: (el, isShown, mode) => el.style && (el.style.display = isShown ? mode : 'none'),
                 updateFileSharingTools() {},
                 updateEditorSaveTools() {},
+                updateGuestFeatures() {},
                 wbIsExporting: false,
                 wbGetBoardRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
                 wbGetContentRect: () => null,
@@ -414,7 +422,8 @@ describe('room moderation', () => {
                 screenReaderAccessibility: { announceMessage() {} },
                 console: { log() {} },
             });
-            vm.runInContext(`${extract('getChatModerationRule')}\n${extract('handleDataChannelChat')}`, context);
+            const names = ['getChatModerationRule', 'isPeerChatBlocked', 'handleDataChannelChat'];
+            vm.runInContext(names.map(extract).join('\n'), context);
             context.handleDataChannelChat({ to: 'toAll', msg: 'spam', privateMsg: false }, 'guest');
             context.handleDataChannelChat({ to: 'toAll', msg: 'hello', privateMsg: false }, 'host');
             context.handleDataChannelChat({ to: 'me', msg: 'psst', privateMsg: true }, 'guest');
@@ -422,6 +431,11 @@ describe('room moderation', () => {
                 ['host', 'hello'],
                 ['guest', 'psst'],
             ]);
+
+            // The whole chat is off for me: nothing is shown, not even from the presenters
+            moderation.update({ rules: { chat_cant_use: true } });
+            context.handleDataChannelChat({ to: 'toAll', msg: 'hidden', privateMsg: false }, 'host');
+            assert.equal(shown.length, 2);
         });
     });
 

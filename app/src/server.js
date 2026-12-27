@@ -75,6 +75,8 @@ const RoomQuizzes = require('./roomQuizzes');
 const RoomBreakouts = require('./roomBreakouts');
 const RoomLobby = require('./roomLobby');
 const RoomModeration = require('./roomModeration');
+const { FeaturePolicy } = require('./featurePolicy');
+const { parseGuestPermissions } = require('./guestPermissions');
 const Ai = require('./aiAccess');
 const RoomFollowMe = require('./roomFollowMe');
 const RemoteControl = require('./remoteControl');
@@ -524,7 +526,14 @@ if (configChatGPT.enabled) {
 }
 
 // Who can use the AI assistants, and how much
-const aiAccess = new Ai.AiAccess(Ai.resolveAllowedUsers(config));
+// What the server owner locks for every room (POLICY_*)
+const featurePolicy = new FeaturePolicy(config.featurePolicy);
+RoomModeration.setPolicy(featurePolicy);
+for (const { env, value } of featurePolicy.invalid) {
+    log.warn(`${env}: unknown value, only presenters can use the feature. Use host, on, presenters or off`, { value });
+}
+
+const aiAccess = new Ai.AiAccess(Ai.resolveAllowedUsers(config), featurePolicy.getAiMode());
 const aiLimits = Ai.resolveLimits(config.aiLimits);
 const aiUsageLimiter = Ai.createUsageLimiter(aiLimits);
 
@@ -1421,6 +1430,8 @@ app.post(`${apiBasePath}/token`, (req, res) => {
         });
         return res.status(403).json({ error: 'Unauthorized!' });
     }
+    const { error } = parseTokenPermissions(req.body);
+    if (error) return res.status(400).json({ error });
     // Get Token
     const token = api.getToken(req.body);
     res.json({ token: token });
@@ -1504,6 +1515,8 @@ app.post(`${apiBasePath}/join`, (req, res) => {
         });
         return res.status(403).json({ error: 'Unauthorized!' });
     }
+    const { error } = parseTokenPermissions(req.body?.token);
+    if (error) return res.status(400).json({ error });
     const joinURL = api.getJoinURL(req.body);
     res.json({ join: joinURL });
     log.debug('MiroTalk get join - Authorized', {
@@ -1969,6 +1982,7 @@ io.sockets.on('connect', async (socket) => {
         let tokenPresenter = false;
         let authenticatedUsername = null;
         let authenticatedHostUser = null;
+        let startingRules = null;
 
         // Is this join opening a brand new room (no presenter/host yet)? Computed from
         // current state BEFORE any room structure is created, so a rejected join never
@@ -2007,7 +2021,8 @@ io.sockets.on('connect', async (socket) => {
                         return socket.emit('unauthorized');
                     }
 
-                    const { username, password, presenter } = checkXSS(decodeToken(peer_token));
+                    const { username, password, presenter, permissions } = checkXSS(decodeToken(peer_token));
+                    if (permissions) startingRules = parseGuestPermissions(permissions).rules || null;
 
                     const hostUser = getAuthPeer(username, password);
                     const isPeerValid = !!hostUser;
@@ -2237,6 +2252,12 @@ io.sockets.on('connect', async (socket) => {
                 ? 'u:' + JSON.stringify([peer_uuid, String(peer_name)])
                 : 's:' + socket.id;
 
+        // Permissions in the API token: the rules the room starts with (breakout rooms follow their main room)
+        if (startingRules && !RoomBreakouts.isBreakoutRoom(channel) && RoomModeration.start(channel, startingRules)) {
+            log.debug('[' + socket.id + '] Starting rules from the token', { channel, rules: startingRules });
+            await notifyModeration(channel);
+        }
+
         channels[channel][socket.id] = socket;
         socket.channels[channel] = channel;
         // Breakout tickets are bound to it, and revoked with the socket (kick out)
@@ -2248,6 +2269,9 @@ io.sockets.on('connect', async (socket) => {
         const peerCounts = getPeerCount(channel);
         const breakoutSession = RoomBreakouts.getByRoom(channel);
 
+        if (isBlockedByModeration(channel, socket.id, 'hand_cant_raise'))
+            peers[channel][socket.id].peer_hand_status = false;
+
         // Send some server info to joined peer
         await sendToPeer(socket.id, sockets, 'serverInfo', {
             peers_count: peerCounts,
@@ -2258,6 +2282,7 @@ io.sockets.on('connect', async (socket) => {
             join_locked: peers[channel]['joinLock'] === true,
             lobby: RoomLobby.isEnabled(channel),
             moderation: RoomModeration.get(channel),
+            moderation_policy: featurePolicy.rules,
             ai_access: getAiAccessState(channel, socket.id),
             follow_me: RoomFollowMe.get(channel),
             remote_control: { enabled: remoteControl.enabled, download_url: remoteControl.downloadUrl },
@@ -2286,19 +2311,8 @@ io.sockets.on('connect', async (socket) => {
             chatTranslation: chatTranslationClientConfig,
         });
 
-        // Room polls snapshot (also replaces stale client state after a reconnect)
-        await sendToPeer(socket.id, sockets, 'poll', {
-            action: 'list',
-            polls: RoomPolls.list(channel).map((poll) => RoomPolls.toPublic(poll, socket.pollVoterKey)),
-        });
-
-        // Room quizzes snapshot, serialized for this peer (managers see the answers)
-        await sendToPeer(socket.id, sockets, 'quiz', {
-            action: 'list',
-            quizzes: RoomQuizzes.list(channel).map((quiz) =>
-                RoomQuizzes.toPublic(quiz, socket.pollVoterKey, isRoomPresenter(channel, socket.id))
-            ),
-        });
+        // Room polls and quizzes snapshot (also replaces stale client state after a reconnect)
+        sendPolls(channel, socket.id);
 
         // Breakout rooms: state to the joined peer, and live room members to the presenters managing them
         if (breakoutSession) {
@@ -2416,11 +2430,12 @@ io.sockets.on('connect', async (socket) => {
     });
 
     /**
-     * Presenters set the room moderation rules
+     * Presenters set the room moderation rules, one or many at once (presets)
      * @param {Object} cfg
      * @param {string} cfg.room_id
-     * @param {string} cfg.rule - One of RoomModeration.RULES.
-     * @param {boolean} cfg.status - true to activate the rule.
+     * @param {string} [cfg.rule] - One of RoomModeration.RULES.
+     * @param {boolean} [cfg.status] - true to activate the rule.
+     * @param {Object} [cfg.rules] - Without rule: { rule: boolean }.
      * @param {string} cfg.peer_name - Used with peer_uuid for the presenter check.
      * @param {string} cfg.peer_uuid - Used with peer_name for the presenter check.
      */
@@ -2428,20 +2443,23 @@ io.sockets.on('connect', async (socket) => {
         const config = checkXSS(cfg);
         if (!Validate.isValidData(config)) return;
 
-        const { room_id, peer_name, peer_uuid, rule, status } = config;
+        const { room_id, peer_name, peer_uuid, rule, status, rules } = config;
 
         if (!isPeerInRoom(room_id, socket.id)) return;
 
-        if (!isPeerPresenter(room_id, socket.id, peer_name, peer_uuid) || !RoomModeration.set(room_id, rule, status)) {
+        const applied =
+            isPeerPresenter(room_id, socket.id, peer_name, peer_uuid) &&
+            (rules !== undefined ? RoomModeration.setAll(room_id, rules) : RoomModeration.set(room_id, rule, status));
+
+        if (!applied) {
             log.warn('[' + socket.id + '] Moderation rule not allowed', { room_id, rule });
             // Not applied: the sender goes back to the current rules
             return socket.emit('moderation', { rules: RoomModeration.get(room_id) });
         }
 
-        log.debug('[' + socket.id + '] Moderation rule', { room_id, rule, status });
+        log.debug('[' + socket.id + '] Moderation rules', { room_id, rule, status, rules });
 
-        // Sender included
-        await sendToRoom(room_id, null, 'moderation', { rules: RoomModeration.get(room_id), rule, status });
+        await notifyModeration(room_id, rules !== undefined ? { preset: true } : { rule, status });
     });
 
     /**
@@ -2798,6 +2816,7 @@ io.sockets.on('connect', async (socket) => {
             RoomPolls.isCreator(poll, voter.key) || isPeerPresenter(room_id, socket.id, peer_name, peer_uuid);
 
         try {
+            if (isBlockedByModeration(room_id, socket.id, 'polls_cant_use')) return await replyError(POLLS_NOT_ALLOWED);
             switch (action) {
                 case 'create': {
                     if (isBlockedByModeration(room_id, socket.id, 'polls_cant_create')) {
@@ -2850,6 +2869,7 @@ io.sockets.on('connect', async (socket) => {
      */
     async function broadcastPoll(room_id, poll, extra = {}) {
         for (const id in channels[room_id]) {
+            if (isBlockedByModeration(room_id, id, 'polls_cant_use')) continue;
             const peerSocket = channels[room_id][id];
             await peerSocket.emit('poll', {
                 action: 'update',
@@ -2905,6 +2925,7 @@ io.sockets.on('connect', async (socket) => {
             RoomQuizzes.isCreator(quiz, voter.key) || isPeerPresenter(room_id, socket.id, peer_name, peer_uuid);
 
         try {
+            if (isBlockedByModeration(room_id, socket.id, 'polls_cant_use')) return await replyError(POLLS_NOT_ALLOWED);
             switch (action) {
                 case 'create': {
                     if (isBlockedByModeration(room_id, socket.id, 'polls_cant_create')) {
@@ -2969,6 +2990,7 @@ io.sockets.on('connect', async (socket) => {
         // Results computed once for the whole room, then serialized per recipient
         const summary = RoomQuizzes.summarize(quiz);
         for (const id in channels[room_id]) {
+            if (isBlockedByModeration(room_id, id, 'polls_cant_use')) continue;
             const peerSocket = channels[room_id][id];
             await peerSocket.emit('quiz', {
                 action: 'update',
@@ -3222,6 +3244,13 @@ io.sockets.on('connect', async (socket) => {
         // Bind the sender identity to the sending connection: never trust client supplied identity
         data.peer_name = peers[data.room_id][socket.id].peer_name;
 
+        if (
+            ['roomEmoji', 'roomGif'].includes(data.type) &&
+            isBlockedByModeration(data.room_id, socket.id, 'reactions_cant_send')
+        ) {
+            return;
+        }
+
         if (data.type === 'roomGif') {
             // GIF reaction overlaid on the sender tile: only KLIPY-enabled servers, https media, real sender
             if (!gifSearchClientConfig || !Validate.isValidRoomGifUrl(data.gif)) return;
@@ -3301,6 +3330,8 @@ io.sockets.on('connect', async (socket) => {
             log.debug('peerStatus blocked: sender is not a joined peer', { room_id, socket_id: socket.id });
             return;
         }
+
+        if (element === 'hand' && status && isBlockedByModeration(room_id, socket.id, 'hand_cant_raise')) return;
 
         // Bind the status owner to the sending connection: never trust client supplied identity
         const peer_id = socket.id;
@@ -3451,6 +3482,8 @@ io.sockets.on('connect', async (socket) => {
             return;
         }
 
+        if (isBlockedByModeration(room_id, socket.id, 'transcription_cant_use')) return;
+
         config.peer_name = peers[room_id][socket.id].peer_name;
 
         await sendToRoom(room_id, socket.id, 'caption', config);
@@ -3477,6 +3510,10 @@ io.sockets.on('connect', async (socket) => {
         // Security: only a joined peer of the room may use the transcription proxy.
         if (!isPeerInRoom(room_id, socket.id)) {
             return cb({ error: 'Room not found' });
+        }
+
+        if (isBlockedByModeration(room_id, socket.id, 'transcription_cant_use')) {
+            return cb({ error: 'Transcription is not allowed in this room' });
         }
 
         if (!configWhisper.enabled) {
@@ -3857,6 +3894,8 @@ io.sockets.on('connect', async (socket) => {
             return;
         }
 
+        if (isBlockedByModeration(room_id, socket.id, 'whiteboard_cant_use')) return;
+
         // Security: strip fabric image objects whose `src` would force
         // recipients' browsers to make outbound requests to attacker-chosen
         // URLs (used as tracking beacons / internal-network probes). Only
@@ -3893,6 +3932,7 @@ io.sockets.on('connect', async (socket) => {
         const { room_id, peer_name, peer_uuid, action, object_id } = config;
         if (!peers[room_id] || !peers[room_id][socket.id]) return;
         if (wbLocks[room_id] && !isPeerPresenter(room_id, socket.id, peer_name, peer_uuid)) return;
+        if (isBlockedByModeration(room_id, socket.id, 'whiteboard_cant_use')) return;
         if (!['upsert', 'remove'].includes(action)) return;
         if (typeof object_id !== 'string' || object_id.length > 200) return;
 
@@ -3936,6 +3976,7 @@ io.sockets.on('connect', async (socket) => {
         if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 100_000 || Math.abs(y) > 100_000) return;
         const peer = peers[room_id][socket.id];
         if (wbLocks[room_id] && !isPeerPresenter(room_id, socket.id, peer.peer_name, peer.peer_uuid)) return;
+        if (isBlockedByModeration(room_id, socket.id, 'whiteboard_cant_use')) return;
 
         await sendToRoom(room_id, socket.id, 'whiteboardPointer', {
             peer_id: socket.id,
@@ -3986,6 +4027,8 @@ io.sockets.on('connect', async (socket) => {
             });
             return;
         }
+
+        if (isBlockedByModeration(room_id, socket.id, 'whiteboard_cant_use')) return;
 
         // Overwrite the broadcast peer_name with the server-known value so a
         // presenter can't be tricked into proxying an HTML payload supplied
@@ -4593,6 +4636,7 @@ function getAiPeer(room_id, peer_id) {
  * @returns {string|null} why the peer can't use the AI assistant, null when it can
  */
 function getAiDenial(room_id, peer_id, provider) {
+    if (isBlockedByModeration(room_id, peer_id, 'chat_cant_use')) return 'The chat is not allowed in this room';
     const denial = aiAccess.getDenial(getMainRoom(room_id), provider, getAiPeer(room_id, peer_id));
     if (!denial) return null;
     log.debug('[' + peer_id + '] AI request blocked', { room_id, provider, denied_by: denial });
@@ -4744,10 +4788,7 @@ function setPresenterRole(room_id, peer_id, grant, by = '') {
     notifyAiAccess(room_id, [peer_id]);
 
     // What only the presenters receive: quiz answers, breakout rooms and lobby waiting list
-    peerSocket.emit('quiz', {
-        action: 'list',
-        quizzes: RoomQuizzes.list(room_id).map((quiz) => RoomQuizzes.toPublic(quiz, peerSocket.pollVoterKey, grant)),
-    });
+    sendPolls(room_id, peer_id);
     const session = RoomBreakouts.getByRoom(room_id);
     if (session) {
         // The ticket used to come back after a reload carries the role
@@ -4821,11 +4862,52 @@ function isRoomWithoutPresenter(room_id) {
  * @param {string} room_id
  * @param {string} peer_id server-controlled socket.id
  * @param {string} rule one of RoomModeration.RULES
- * @returns {boolean} the rule is active and the peer is not a presenter
+ * @returns {boolean} the rule is active and the peer is not a presenter, or the server owner turned it off for everyone
  */
 function isBlockedByModeration(room_id, peer_id, rule) {
     // Role told to the clients at join, so both sides exempt the same peers
-    return RoomModeration.isActive(room_id, rule) && peers[room_id]?.[peer_id]?.peer_presenter !== true;
+    const isExempt = peers[room_id]?.[peer_id]?.peer_presenter === true && !RoomModeration.isOff(rule);
+    return RoomModeration.isActive(room_id, rule) && !isExempt;
+}
+
+/**
+ * Tell the peers the current moderation rules, in the breakout rooms of the session too
+ * @param {string} room_id
+ * @param {object} [change] { rule, status } or { preset: true } when a presenter just changed them
+ */
+async function notifyModeration(room_id, change = {}) {
+    const { rule, preset } = change;
+    const arePollsAffected = !rule || rule === 'polls_cant_use';
+    for (const roomId of !rule || RoomModeration.isInherited(rule) ? getRoomFamily(room_id) : [room_id]) {
+        const rules = RoomModeration.get(roomId);
+        for (const [peer_id, peerSocket] of Object.entries(channels[roomId] || {})) {
+            peerSocket.emit('moderation', { rules, ...change });
+            if (arePollsAffected) sendPolls(roomId, peer_id);
+        }
+    }
+}
+
+/**
+ * Room polls and quizzes for one peer: none while it can't use them, managers see the quiz answers
+ * @param {string} room_id
+ * @param {string} peer_id
+ */
+function sendPolls(room_id, peer_id) {
+    const peerSocket = channels[room_id]?.[peer_id];
+    if (!peerSocket) return;
+    const isBlocked = isBlockedByModeration(room_id, peer_id, 'polls_cant_use');
+    const polls = isBlocked ? [] : RoomPolls.list(room_id);
+    const quizzes = isBlocked ? [] : RoomQuizzes.list(room_id);
+    peerSocket.emit('poll', {
+        action: 'list',
+        polls: polls.map((poll) => RoomPolls.toPublic(poll, peerSocket.pollVoterKey)),
+    });
+    peerSocket.emit('quiz', {
+        action: 'list',
+        quizzes: quizzes.map((quiz) =>
+            RoomQuizzes.toPublic(quiz, peerSocket.pollVoterKey, isRoomPresenter(room_id, peer_id))
+        ),
+    });
 }
 
 /**
@@ -5085,7 +5167,10 @@ function closeBreakoutSession(mainRoom, reason) {
             sendBreakoutMove(peerSocket, main, session, room.id, reason);
         }
         // No longer covered by the main room, until its last peer leaves
-        if (getPeerCount(room.id) > 0) aiAccess.copy(mainRoom, room.id);
+        if (getPeerCount(room.id) > 0) {
+            aiAccess.copy(mainRoom, room.id);
+            RoomModeration.copy(mainRoom, room.id);
+        }
     }
     RoomBreakouts.end(mainRoom);
     for (const [peer_id, peerSocket] of Object.entries(channels[mainRoom] || {})) {
@@ -5307,6 +5392,14 @@ function isAuthPeer(username, password) {
 function getAuthPeer(username, password) {
     if (!Array.isArray(hostCfg.users)) return null;
     return hostCfg.users.find((user) => user && user.username === username && user.password === password) || null;
+}
+
+/**
+ * @param {object} token API token request { username, password, presenter, expire, permissions }
+ * @returns {object} { error } when its permissions are not valid
+ */
+function parseTokenPermissions(token) {
+    return token?.permissions === undefined ? {} : parseGuestPermissions(token.permissions);
 }
 
 /**

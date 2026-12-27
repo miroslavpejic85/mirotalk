@@ -482,6 +482,7 @@ describe('SweetAlert notification UX', function () {
         context.myPeerId = 'me';
         context.roomModeration = null;
         context.getChatModerationRule = () => 'chat_cant_publicly';
+        context.isPeerChatBlocked = () => false;
         context.chatMessageRaw = new Map();
         context.sendToDataChannel = sinon.spy();
         context.filterXSS = (s) => s;

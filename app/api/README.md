@@ -36,6 +36,27 @@ The server response will contain a meeting URL that can be embedded in your clie
 
 ---
 
+## Choose what participants can use
+
+Add `permissions` to the token of `/api/v1/join` or `/api/v1/token` to choose what the participants, everyone who is not a presenter, can use in the room. They are signed in the token, so nobody can change them in the link.
+
+```js
+token: {
+    username: 'username',
+    password: 'password',
+    presenter: true,
+    expire: '1h',
+    permissions: 'webinar', // or { chat: false, screen: false }, or { preset: 'webinar', chat: false }
+}
+```
+
+- **Presets**: `open`, `webinar`, `private`, the same as in **Settings → Moderation**.
+- **Permissions** (`true` or `false`): `microphone`, `camera`, `screen`, `chat`, `files`, `media`, `polls`, `whiteboard`, `editor`, `snapshot`, `reactions`, `raiseHand`, `transcription`, `chatSave`, `editorSave`, `whiteboardSave`, `recording`.
+- The first token with `permissions` that joins sets the rules of the room: add them to every link, or participants who arrive before are not limited. Presenters can change them later.
+- `POLICY_*` in the `.env` always wins, and an unknown name returns `400`.
+
+---
+
 ## Embed a Meeting
 
 To embed a meeting in your service or app, use an iframe with the source attribute set to the meeting URL obtained from the HTTP response.

@@ -69,7 +69,8 @@ class AiAccess {
 
     getHint(provider) {
         const t = this.translate;
-        const { mode, canManage, restricted } = this.get(provider);
+        const { mode, canManage, isLocked, restricted } = this.get(provider);
+        if (isLocked) return t('Managed by your administrator');
         if (!canManage) return t('Only presenters allowed by the server can change this');
         if (mode === 'nobody') return t('Nobody can use it, presenters included');
         if (mode === 'selected') {

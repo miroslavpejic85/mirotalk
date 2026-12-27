@@ -25,6 +25,7 @@ const FUNCTIONS = [
     'createChatDataChannel',
     'sendChatMessage',
     'getChatModerationRule',
+    'isPeerChatBlocked',
     'hasOpenChatDataChannel',
     'showWaitingMessage',
     'updateWaitingMessageStatus',
@@ -74,7 +75,7 @@ function createClient(id, name, storage = {}, tab = {}, { callId = 'call-1', isR
         const speechInMessages = false, isChatRoomVisible = true, isChatTranslating = false;
         const className = {}, images = {}, unreadMessages = { public: 0, private: {} };
         const rightChatAvatar = '', leftChatAvatar = '', myPeerAvatar = '';
-        const roomModeration = null, roomEditor = null, videoVisibility = null, screenReaderAccessibility = { announceMessage() {} };
+        const roomModeration = null, dataChannelRules = {}, roomEditor = null, videoVisibility = null, screenReaderAccessibility = { announceMessage() {} };
         const hljs = { highlightAll() {} };
         let myPeerId = '${id}', myPeerName = '${name}';
         let chatMessagesId = 0, chatMessages = [], chatMessageRaw = new Map(), isChatPasteTxt = false;
