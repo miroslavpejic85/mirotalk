@@ -66,6 +66,76 @@ class NotificationService {
     }
 
     /**
+     * Popup body: a message, with a note below. Names are set as text, never as HTML.
+     * @param {string} message - Already translated message.
+     * @param {string} note - Note, translated when the popup opens.
+     * @returns {HTMLElement}
+     */
+    countryBody(message, note) {
+        const body = document.createElement('div');
+        const text = document.createElement('div');
+        text.className = 'notranslate';
+        text.textContent = message;
+        const hint = document.createElement('p');
+        hint.className = 'popup-country-note';
+        hint.textContent = note;
+        body.append(text, hint);
+        return body;
+    }
+
+    /**
+     * Show a confirmation popup asking the user to share only their country.
+     * @param {string} from_peer_name - Name of the peer requesting it.
+     * @returns {Promise<Object>} Swal result promise.
+     */
+    showConfirmCountry(from_peer_name) {
+        const question =
+            window.i18n?.t('Would you like to share your country with {name}?', 'dialogs') ||
+            'Would you like to share your country with {name}?';
+        this.playSound('notify');
+        return this.Swal.fire({
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            background: this.swalBackground,
+            imageUrl: this.image,
+            position: 'center',
+            title: 'Country',
+            html: this.countryBody(
+                question.replace('{name}', () => from_peer_name),
+                'Only your country is shared, not your exact position.'
+            ),
+            showDenyButton: true,
+            confirmButtonText: 'Share country',
+            denyButtonText: "Don't share",
+            showClass: { popup: 'animate__animated animate__fadeInDown' },
+            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+        });
+    }
+
+    /**
+     * Show the country shared by a peer.
+     * @param {string} peer_name
+     * @param {string} country - Flag and name.
+     * @returns {Promise<Object>} Swal result promise.
+     */
+    showCountry(peer_name, country) {
+        this.playSound('notify');
+        return this.Swal.fire({
+            background: this.swalBackground,
+            imageUrl: this.image,
+            position: 'center',
+            title: 'Country',
+            html: this.countryBody(
+                `${peer_name}: ${country}`,
+                'Based on the IP address: a VPN or proxy can change it.'
+            ),
+            confirmButtonText: 'OK',
+            showClass: { popup: 'animate__animated animate__fadeInDown' },
+            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+        });
+    }
+
+    /**
      * Show a popup asking the user if they want to open a peer's geolocation.
      * @param {string} peer_name - Name of the peer whose location is shared.
      * @returns {Promise<Object>} Swal result promise.
@@ -132,6 +202,7 @@ class PeerGeoLocation {
      * @param {NotificationService} options.notificationService - Notification service instance.
      * @param {GeoService} options.geoService - Geolocation service instance.
      * @param {Function} options.openURL - Function to open URLs.
+     * @param {Function} [options.getMode] - Returns the server mode: 'precise' or 'country'.
      */
     constructor({
         room_id,
@@ -143,6 +214,7 @@ class PeerGeoLocation {
         notificationService,
         geoService,
         openURL,
+        getMode = () => 'precise',
     }) {
         this.room_id = room_id;
         this.peer_name = peer_name;
@@ -153,6 +225,7 @@ class PeerGeoLocation {
         this.notificationService = notificationService;
         this.geoService = geoService;
         this.openURL = openURL;
+        this.getMode = getMode;
         this._geoResponded = {}; // Guard for each request
     }
 
@@ -164,6 +237,14 @@ class PeerGeoLocation {
     _makeRequestKey(requester_peer_id) {
         // You can use timestamp or a random string for uniqueness
         return `${requester_peer_id}:${Date.now()}:${Math.random().toString(36).substr(2, 6)}`;
+    }
+
+    /**
+     * The server shares only the country of the participants (GEO_LOCATION_MODE=country).
+     * @returns {boolean}
+     */
+    isCountryOnly() {
+        return this.getMode() === 'country';
     }
 
     /**
@@ -236,13 +317,69 @@ class PeerGeoLocation {
         const request_id = data.request_id || this._makeRequestKey(data.peer_id);
         if (this._geoResponded[request_id]) return;
         this._geoResponded[request_id] = false;
-        this.notificationService.showConfirmLocation(data.peer_name).then((result) => {
-            if (result.isConfirmed) {
+        const isCountryOnly = this.isCountryOnly();
+        const confirm = isCountryOnly
+            ? this.notificationService.showConfirmCountry(data.peer_name)
+            : this.notificationService.showConfirmLocation(data.peer_name);
+        confirm.then((result) => {
+            if (result.isConfirmed && isCountryOnly) {
+                this.sharePeerCountry(data.peer_id, request_id);
+            } else if (result.isConfirmed) {
                 this.getPeerGeoLocation(data.peer_id, request_id);
             } else {
                 this.denyPeerGeoLocation(data.peer_id, request_id);
             }
         });
+    }
+
+    /**
+     * Agree to share the country: the server looks it up, the browser position is never read.
+     * @param {string} requester_peer_id - The peer who requested it.
+     * @param {string} request_id - Unique request id.
+     */
+    sharePeerCountry(requester_peer_id, request_id) {
+        if (this._geoResponded[request_id]) return;
+        this._geoResponded[request_id] = true;
+        setTimeout(() => {
+            delete this._geoResponded[request_id];
+        }, 60000); // Cleanup after 1 min
+        this.sendPeerGeoLocation(requester_peer_id, 'geoLocationOK', null, false, request_id);
+    }
+
+    /**
+     * Format a country as flag and name, in the UI language when possible.
+     * @param {{country_code: string, country_name: string}} country
+     * @returns {string}
+     */
+    formatCountry({ country_code, country_name }) {
+        const flag = String.fromCodePoint(...[...country_code].map((char) => 0x1f1a5 + char.charCodeAt(0)));
+        let name = country_name;
+        try {
+            const lang = window.i18n?.getLang?.() || navigator.language;
+            name = new Intl.DisplayNames([lang], { type: 'region' }).of(country_code);
+        } catch (error) {
+            console.warn('Country name not localized', error.message);
+        }
+        return `${flag} ${name || country_code}`;
+    }
+
+    /**
+     * Show the country received from a peer.
+     * @param {Object} data
+     */
+    handlePeerCountry({ peer_name, geoLocation }) {
+        if (!geoLocation?.country_code) {
+            const message =
+                window.i18n?.t('{name}: country not available', 'toasts') || '{name}: country not available';
+            this.msgPopup(
+                'warning',
+                message.replace('{name}', () => peer_name),
+                'top-end',
+                5000
+            );
+            return;
+        }
+        this.notificationService.showCountry(peer_name, this.formatCountry(geoLocation));
     }
 
     /**
@@ -352,6 +489,10 @@ class PeerGeoLocation {
     handleGeoPeerLocation(config) {
         if (config.error) {
             this.msgPopup('warning', config.error, 'top-end', 5000);
+            return;
+        }
+        if (config.data && this.isCountryOnly()) {
+            this.handlePeerCountry(config.data);
             return;
         }
         if (!config.data || !config.data.geoLocation) {

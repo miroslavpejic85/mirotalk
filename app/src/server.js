@@ -57,6 +57,7 @@ const compression = require('compression');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const net = require('net');
 const path = require('path');
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
@@ -76,6 +77,7 @@ const RoomBreakouts = require('./roomBreakouts');
 const RoomLobby = require('./roomLobby');
 const RoomModeration = require('./roomModeration');
 const { FeaturePolicy } = require('./featurePolicy');
+const { resolveGeoLocationMode, getCountry, GeoLocationRequests } = require('./geoLocation');
 const { parseGuestPermissions } = require('./guestPermissions');
 const Ai = require('./aiAccess');
 const RoomFollowMe = require('./roomFollowMe');
@@ -444,6 +446,10 @@ const testStunTurn = host + '/icetest';
 
 // IP Lookup
 const IPLookupEnabled = config.ipLookup.enabled;
+
+// Location shared by the participants when a presenter asks for it
+const geoLocationMode = resolveGeoLocationMode(config.geoLocation?.mode);
+const geoLocationRequests = new GeoLocationRequests();
 
 // Survey URL
 const surveyEnabled = config.survey.enabled;
@@ -1783,6 +1789,7 @@ io.sockets.on('connect', async (socket) => {
         removeIP(socket);
         chatTranslationLimiter?.remove(socket.id);
         aiUsageLimiter.removePeer(socket.id);
+        geoLocationRequests.removePeer(socket.id);
         const lobbyRoom = RoomLobby.removePeer(socket.id);
         if (lobbyRoom) notifyLobbyPresenters(lobbyRoom);
         for (let channel in socket.channels) {
@@ -2285,6 +2292,7 @@ io.sockets.on('connect', async (socket) => {
             moderation_policy: featurePolicy.rules,
             ai_access: getAiAccessState(channel, socket.id),
             follow_me: RoomFollowMe.get(channel),
+            geo_location_mode: geoLocationMode,
             remote_control: { enabled: remoteControl.enabled, download_url: remoteControl.downloadUrl },
             ban: banEnabled,
             survey: {
@@ -3310,6 +3318,20 @@ io.sockets.on('connect', async (socket) => {
             const isPresenter = isPeerPresenter(room_id, socket.id, peer_name, peer_uuid);
             // if not presenter do nothing
             if (!isPresenter) return;
+        }
+
+        if (geoLocationMode === 'country' && ['geoLocation', 'geoLocationOK', 'geoLocationKO'].includes(action)) {
+            if (send_to_all || !isPeerInRoom(room_id, to_peer_id)) return;
+            if (action === 'geoLocation') {
+                geoLocationRequests.add(room_id, socket.id, to_peer_id);
+            } else {
+                const isRequested = geoLocationRequests.take(room_id, to_peer_id, socket.id);
+                if (action === 'geoLocationOK') {
+                    if (!isRequested) return;
+                    // Never relay a position sent by the client: only the country, null when unknown
+                    data.geoLocation = await getPeerCountry(getSocketIP(socket));
+                }
+            }
         }
 
         if (send_to_all) {
@@ -5257,15 +5279,27 @@ function isValidHttpURL(input) {
  * https://www.geojs.io/docs/v1/endpoints/geo/
  *
  * @param {string} ip
+ * @param {object} options axios request options
  * @returns json
  */
-async function getPeerGeoLocation(ip) {
+async function getPeerGeoLocation(ip, options = {}) {
     const endpoint = `https://get.geojs.io/v1/ip/geo/${ip}.json`;
     log.debug('Get peer geo', { ip: ip, endpoint: endpoint });
     return axios
-        .get(endpoint)
+        .get(endpoint, options)
         .then((response) => response.data)
         .catch((error) => log.error(error));
+}
+
+/**
+ * Get only the country of a peer from its IP
+ * @param {string} peer_ip
+ * @returns {Promise<{country_code: string, country_name: string}|null>} null when unknown
+ */
+async function getPeerCountry(peer_ip) {
+    const ip = String(peer_ip || '').replace(/^::ffff:/i, '');
+    if (!net.isIP(ip) || Validate.isPrivateOrLoopbackHost(ip)) return null;
+    return getCountry(await getPeerGeoLocation(ip, { timeout: 5000 }));
 }
 
 /**

@@ -560,6 +560,17 @@ module.exports = {
         enabled: getEnvBoolean(process.env.IP_LOOKUP_ENABLED),
     },
 
+    // ==========================================
+    // Geolocation
+    // ==========================================
+    // What a participant shares, after consent, when a presenter asks for the location
+    // - mode: 'precise' = exact position from the browser (default)
+    //         'country' = country only, looked up from the participant IP with GeoJS (ipLookup can stay disabled).
+    //                     A VPN or proxy can change the result
+    geoLocation: {
+        mode: process.env.GEO_LOCATION_MODE || 'precise',
+    },
+
     // ##########################################################
     // 8. MONITORING & NOTIFICATIONS
     // ##########################################################

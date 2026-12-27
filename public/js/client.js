@@ -1162,6 +1162,7 @@ let needToCreateOfferByPeer = {};
 const notificationService = new NotificationService({ Swal, swBg, images, playSound });
 const geoService = GeoService;
 let geo;
+let geoLocationMode = 'precise'; // or 'country', set by the server
 
 /**
  * Load GeoLocation service
@@ -1178,6 +1179,7 @@ function loadGeo() {
         notificationService,
         geoService,
         openURL,
+        getMode: () => geoLocationMode,
     });
 }
 
@@ -2230,6 +2232,8 @@ function handleServerInfo(config) {
     roomModeration?.setPolicy(config.moderation_policy);
     roomModeration?.update({ rules: config.moderation });
     applyModerationOnJoin();
+
+    geoLocationMode = config.geo_location_mode;
 
     remoteControl?.configure(config.remote_control);
 
@@ -20008,7 +20012,7 @@ async function msgerAddPeers(peers) {
                     ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pToggleScreen`, 'fas fa-desktop', 'Stop screen')}
                     ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSelectFile`, 'fas fa-upload', 'Send file')}
                     ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pSendVideoUrl`, 'fab fa-youtube', 'Share video or audio')}
-                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pRequestGeo`, 'fas fa-location-dot', 'Request geolocation')}
+                    ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pRequestGeo`, 'fas fa-location-dot', geoLocationMode === 'country' ? 'Request country' : 'Request geolocation')}
                     ${getMsgerParticipantDropdownActionMarkup(`${peer_id}_pRemoteControl`, className.remoteControl, 'Remote control')}
                 `;
 

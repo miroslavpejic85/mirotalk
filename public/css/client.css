@@ -7685,6 +7685,12 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     background-color: transparent !important;
 }
 
+.popup-country-note {
+    margin: 10px 0 0;
+    font-size: 0.85rem;
+    opacity: 0.75;
+}
+
 .mirotalk-file-picker-html {
     margin-top: 1rem !important;
 }
