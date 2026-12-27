@@ -87,6 +87,9 @@ describe('saving recordings before room exit', () => {
             roomModeration: null,
             console: { log() {}, warn() {}, error() {} },
             recorder,
+            URL,
+            signalingSocket: { connected: true, disconnect: () => (context.signalingSocket.connected = false) },
+            redirectActive: false,
             surveyActive: true,
             surveyURL: 'https://survey.example/rate',
             swBg: '#000',
@@ -144,6 +147,7 @@ describe('saving recordings before room exit', () => {
                 },
             },
             window: {
+                location: { href: 'https://meet.example/join/room', origin: 'https://meet.example' },
                 FixWebmDuration(blob) {
                     events.push('processing');
                     return processing.promise.then(() => blob);
@@ -284,6 +288,27 @@ describe('saving recordings before room exit', () => {
         await completeDownload();
         await leaving;
         assert.equal(events.filter((event) => event === 'redirect').length, 1);
+    });
+
+    it('closes the call and the devices without the server, which opens the next page once it is back', async () => {
+        const track = { stop: () => events.push('track-stopped') };
+        const answers = [Promise.reject(new Error('offline')), Promise.resolve({ ok: true })];
+        Object.assign(context, {
+            signalingSocket: { connected: false, disconnect: () => events.push('reconnection-stopped') },
+            dismissDisconnectBanner() {},
+            removeAllPeers: () => events.push('peers-closed'),
+            stopNoiseSuppressionPipeline() {},
+            cameraEffects: null,
+            localVideoMediaStream: { getTracks: () => [track] },
+            localAudioMediaStream: null,
+            localScreenMediaStream: undefined,
+            localScreenDisplayStream: undefined,
+            fetch: () => answers.shift(),
+            setTimeout: (callback) => callback(),
+        });
+        await context.exitRoom();
+        assert.deepEqual(events, ['reconnection-stopped', 'peers-closed', 'track-stopped', 'redirect']);
+        assert.equal(popups[0].title, 'You left the meeting');
     });
 
     it('shows an error and keeps the page open when no data was recorded', async () => {

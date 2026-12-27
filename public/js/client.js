@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.52
+ * @version 2.6.60
  *
  */
 
@@ -831,6 +831,33 @@ let notify = getNotify(); // popup room sharing on join
 let chat = getChat(); // popup chat on join
 let notifyBySound = true; // turn on - off sound notifications
 let isPeerReconnected = false;
+
+// signaling recovery: the peer connections outlive the signaling one (see handleDisconnect)
+const signalingReconnection = {
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000, // doubled at each attempt...
+    reconnectionDelayMax: 10000, // ...up to this
+    randomizationFactor: 0.5, // clients don't come back all together after a server restart
+};
+const ABSENT_PEER_TIMEOUT_MS = 120000; // time a connected peer has to come back to the signaling server
+const FAILED_PEER_TIMEOUT_MS = 15000; // same, when its media is lost too
+const REJOIN_MAX_ATTEMPTS = 10;
+const ICE_RESTART_MAX_ATTEMPTS = 8;
+const SIGNALING_CHECK_TIMEOUT_MS = 3000;
+const REJOIN_REQUEST_TIMEOUT_MS = 3000;
+const signalingSessionKey = createSessionKey(); // secret: the server derives from it the same peer id at each connection
+const absentPeers = new Map(); // peer_id -> removal timer (null while I am offline too), peers kept without signaling
+const iceRestarts = new Map(); // peer_id -> { attempts, timer }
+let isClientReady = false; // media and buttons are set up, once per page
+let isJoinRequested = false; // the user joined the room
+let isRoomJoined = false; // the server confirmed it at least once
+let isRejoining = false; // joining again after a signaling interruption
+let rejoinAttempts = 0;
+let signalingConnections = 0;
+let isCheckingSignaling = false;
+let networkChangeTimer = null;
+let peerIceServers = [];
 
 // media
 let useAudio = true; // User allow for microphone usage
@@ -2013,7 +2040,11 @@ async function initClientPeer() {
     console.log('01. Connecting to signaling server');
 
     // Disable the HTTP long-polling transport
-    signalingSocket = io({ transports: ['websocket'] });
+    signalingSocket = io({
+        transports: ['websocket'],
+        auth: { sessionKey: signalingSessionKey },
+        ...signalingReconnection,
+    });
 
     const transport = signalingSocket.io.engine.transport.name; // in most cases, "polling"
     console.log('02. Connection transport', transport);
@@ -2080,7 +2111,9 @@ async function initClientPeer() {
     signalingSocket.on('kickOut', handleKickedOut);
     signalingSocket.on('disconnect', handleDisconnect);
     signalingSocket.on('serverShutdown', handleServerShutdown);
-    signalingSocket.on('removePeer', handleRemovePeer);
+    signalingSocket.on('removePeer', handlePeerLeft);
+
+    handleNetworkEvents();
 
     VideoDrawingOverlay.onEmitDrawing = (data) => {
         sendToServer('videoDrawing', { room_id: roomId, ...data });
@@ -2092,10 +2125,12 @@ async function initClientPeer() {
 
 /**
  * Send async data to signaling server (server.js)
+ * Nothing is queued while offline: it would be delivered before joining the room again, joining sends my current state.
  * @param {string} msg msg to send to signaling server
  * @param {object} config data to send to signaling server
  */
 async function sendToServer(msg, config = {}) {
+    if (!signalingSocket.connected) return console.warn('Signaling server not connected, message dropped', msg);
     await signalingSocket.emit(msg, config);
 }
 
@@ -2124,17 +2159,21 @@ async function handleConnect() {
 
     isServerRestarting = false;
     serverRestartBannerMessage = '';
-    hideDisconnectBanner();
+    signalingConnections++;
+    // The peers know me by another id: start over with new peer connections
+    if (myPeerId && myPeerId !== signalingSocket.id) removeAllPeers();
     myPeerId = signalingSocket.id;
     console.log('04. My peer id [ ' + myPeerId + ' ]');
 
-    await getButtons();
-    applyNoiseSuppressionDefault();
+    // Reconnected: join again to sync with the other peers, the banner is hidden once the server confirms it
+    if (isJoinRequested) return joinToChannel();
 
-    // If reconnecting, force rejoin to properly sync with other peers
-    if (localVideoMediaStream && localAudioMediaStream) {
-        await joinToChannel();
-    } else {
+    hideDisconnectBanner();
+
+    if (!isClientReady) {
+        isClientReady = true;
+        await getButtons();
+        applyNoiseSuppressionDefault();
         const hidePermissionHint = showPermissionHintIfNeeded();
         await initEnumerateDevices();
         await restoreCameraBackground().catch((error) => console.warn('Unable to restore camera background', error));
@@ -2214,7 +2253,15 @@ function handleServerInfo(config) {
         return roomIsBusy();
     }
 
-    initRoomTimeLimit(time_limit);
+    const isRejoin = isRoomJoined;
+    isRoomJoined = true;
+    isRejoining = false;
+    rejoinAttempts = 0;
+    hideDisconnectBanner();
+    expireAbsentPeers();
+
+    // A personal time limit keeps running
+    if (!isRejoin || time_limit) initRoomTimeLimit(time_limit);
 
     // Let start with some basic rules
     isPresenter = is_presenter;
@@ -2225,7 +2272,7 @@ function handleServerInfo(config) {
     console.log('New connection - presenter status from server:', isPresenter);
 
     // Peer identified if presenter or not then....
-    handleShortcuts();
+    if (!isRejoin) handleShortcuts();
 
     roomModeration?.setPolicy(config.moderation_policy);
     roomModeration?.update({ rules: config.moderation });
@@ -2241,17 +2288,21 @@ function handleServerInfo(config) {
     aiAccess?.restore();
     roomFollowMe?.join(config.follow_me);
 
-    if (notify && peers_count == 1) showShareCardWhenReady();
-    checkShareScreen();
+    if (!isRejoin) {
+        if (notify && peers_count == 1) showShareCardWhenReady();
+        checkShareScreen();
+    }
 
     restoreChat(config.call_id);
-    checkChatOnJoin();
+    if (!isRejoin) checkChatOnJoin();
 }
 
 /**
  * HOST_USER_AUTH enabled and peer not match valid username and password
  */
 function handleUnauthorized() {
+    // e.g. the server restarted and the host didn't open the protected room again yet
+    if (retryRejoin()) return;
     playSound('alert');
     Swal.fire({
         allowOutsideClick: false,
@@ -2707,14 +2758,18 @@ let oidcIdentity = { checked: false, name: null, token: null };
 async function loadOidcIdentity() {
     if (oidcIdentity.checked && !oidcIdentity.name) return;
     try {
-        const response = await fetch('/oidcIdentity', { credentials: 'same-origin' });
+        const response = await fetch('/oidcIdentity', {
+            credentials: 'same-origin',
+            signal: getRejoinSignal(),
+        });
         const data = response.ok ? await response.json() : null;
         oidcIdentity = data?.locked
             ? { checked: true, name: filterXSS(data.name), token: data.token }
             : { checked: true, name: null, token: null };
     } catch (err) {
         console.warn('OIDC identity not available', err);
-        oidcIdentity = { checked: true, name: null, token: null };
+        // Joining again: a network error does not make me someone else
+        if (!oidcIdentity.name) oidcIdentity = { checked: true, name: null, token: null };
     }
     if (!oidcIdentity.name && myToken) {
         try {
@@ -3949,7 +4004,16 @@ async function loadCameraBackgroundImage(event) {
     await useCameraBackgroundFile(file);
 }
 
-window.addEventListener('pagehide', () => cameraEffects?.stop());
+window.addEventListener('pagehide', () => {
+    cameraEffects?.stop();
+    // Leaving is not a lost connection: tell it to the server and to the peers
+    signalingSocket?.disconnect();
+    removeAllPeers();
+});
+window.addEventListener('pageshow', (event) => {
+    // Restored from the back/forward cache, after leaving the room
+    if (event.persisted) window.location.reload();
+});
 
 /**
  * Detects whether the camera stream is front-facing ('user') or rear-facing ('environment').
@@ -4717,6 +4781,14 @@ async function whoAreYouJoin() {
 }
 
 /**
+ * After a network change the browser can reuse a dead connection, where a request never ends: joining again can't wait
+ * @returns {AbortSignal|undefined}
+ */
+function getRejoinSignal() {
+    return isRejoining ? AbortSignal.timeout?.(REJOIN_REQUEST_TIMEOUT_MS) : undefined;
+}
+
+/**
  * Short-lived token proving the HTTP room creation policy (e.g. OIDC) allows this user to open the room
  * @param {string} room_id
  * @returns {Promise<string|null>} token or null
@@ -4725,6 +4797,7 @@ async function getCreateRoomToken(room_id) {
     try {
         const response = await fetch(`/createRoomToken?room=${encodeURIComponent(room_id)}`, {
             credentials: 'same-origin',
+            signal: getRejoinSignal(),
         });
         if (!response.ok) return null;
         const data = await response.json();
@@ -4744,6 +4817,7 @@ async function getOidcTokens(room_id) {
     try {
         const response = await fetch(`/oidcPresenterToken?room=${encodeURIComponent(room_id)}`, {
             credentials: 'same-origin',
+            signal: getRejoinSignal(),
         });
         if (!response.ok) return {};
         return (await response.json()) || {};
@@ -4758,8 +4832,17 @@ async function getOidcTokens(room_id) {
  */
 async function joinToChannel() {
     console.log('12. join to channel', roomId);
+    const isFirstJoin = !isJoinRequested;
+    const connection = signalingConnections;
+    isJoinRequested = true;
+    if (isFirstJoin) {
+        handleBodyOnMouseMove(); // show/hide bottomButtons ...
+        makeRoomPopupQR();
+    }
     await loadOidcIdentity();
     const [createRoomToken, oidcTokens] = await Promise.all([getCreateRoomToken(roomId), getOidcTokens(roomId)]);
+    // Disconnected in the meantime: each new connection joins by itself
+    if (connection !== signalingConnections) return;
     sendToServer('join', {
         join_data_time: getDataTimeString(),
         channel: roomId,
@@ -4787,8 +4870,6 @@ async function joinToChannel() {
         // Proof that the server moved me to this (breakout or main) room
         breakout_token: getBreakoutTicket(),
     });
-    handleBodyOnMouseMove(); // show/hide bottomButtons ...
-    makeRoomPopupQR();
 }
 
 /**
@@ -4806,10 +4887,17 @@ async function handleAddPeer(config) {
     const peer_video_status = peers[peer_id]['peer_video_status'];
     const peer_screen_status = peers[peer_id]['peer_screen_status'];
 
+    peerIceServers = iceServers;
+
     if (peer_id in peerConnections) {
-        // This could happen if the user joins multiple channels where the other peer is also in.
-        console.log('Already connected to peer', peer_id);
-        return;
+        if (!absentPeers.has(peer_id)) {
+            // This could happen if the user joins multiple channels where the other peer is also in.
+            console.log('Already connected to peer', peer_id);
+            return;
+        }
+        // Back after a signaling interruption: keep the peer connection if it survived
+        if (isPeerConnectionAlive(peer_id)) return resumePeer(config);
+        handleRemovePeer({ peer_id });
     }
 
     // Someone joined: the "Your meeting's ready" card has done its job
@@ -4828,16 +4916,7 @@ async function handleAddPeer(config) {
         if (peerConnection.signalingState === 'stable') applyPeerVideoView(peer_id);
     });
 
-    allPeers = peers;
-    // Ensure extras object exists for every peer to avoid undefined checks later
-    try {
-        for (const id in allPeers) {
-            if (!allPeers[id]) continue;
-            if (!allPeers[id].extras) allPeers[id].extras = {};
-        }
-    } catch (e) {
-        console.warn('[INIT EXTRAS] failed to normalize peers extras', e);
-    }
+    setAllPeers(peers);
 
     console.log('[RTCPeerConnection] - PEER_ID', peer_id); // the connected peer_id
     console.log('[RTCPeerConnection] - PEER-CONNECTIONS', peerConnections); // all peers connections in the room expect myself
@@ -4886,6 +4965,27 @@ async function handleAddPeer(config) {
 }
 
 /**
+ * Update the peers of the room, keeping the absent ones that are still connected to me
+ * @param {object} peers all peers info in the room
+ */
+function setAllPeers(peers) {
+    const roomPeers = { ...peers };
+    for (const peer_id of absentPeers.keys()) {
+        if (!roomPeers[peer_id] && allPeers[peer_id]) roomPeers[peer_id] = allPeers[peer_id];
+    }
+    allPeers = roomPeers;
+    // Ensure extras object exists for every peer to avoid undefined checks later
+    try {
+        for (const id in allPeers) {
+            if (!allPeers[id]) continue;
+            if (!allPeers[id].extras) allPeers[id].extras = {};
+        }
+    } catch (e) {
+        console.warn('[INIT EXTRAS] failed to normalize peers extras', e);
+    }
+}
+
+/**
  * Broadcast my current profile (name + avatar) to room peers
  */
 function emitMyPeerProfile() {
@@ -4907,7 +5007,7 @@ async function handlePeersConnectionStatus(peer_id) {
     peerConnections[peer_id].onconnectionstatechange = function (event) {
         const connectionStatus = event.currentTarget.connectionState;
         const signalingState = event.currentTarget.signalingState;
-        const peerName = allPeers[peer_id]['peer_name'];
+        const peerName = allPeers[peer_id]?.['peer_name'];
         console.log('[RTCPeerConnection] - CONNECTION', {
             peer_id: peer_id,
             peer_name: peerName,
@@ -4915,7 +5015,130 @@ async function handlePeersConnectionStatus(peer_id) {
             signalingState: signalingState,
         });
         updateConnectivityStatus();
+        if (event.currentTarget === peerConnections[peer_id]) handleIceState(peer_id, connectionStatus);
     };
+}
+
+/**
+ * The media path of a peer changed. It has nothing to do with the signaling connection:
+ * a broken path is renegotiated (ICE restart), without touching the tiles and the tracks.
+ * @param {string} peer_id socket.id
+ * @param {string} connectionState of the RTCPeerConnection
+ */
+function handleIceState(peer_id, connectionState) {
+    if (connectionState === 'connected') return clearIceRestart(peer_id);
+    if (connectionState === 'disconnected') {
+        // Don't wait for the failure, it takes long. If my network changed the signaling connection is dead too
+        checkSignaling();
+        if (!absentPeers.has(peer_id)) scheduleIceRestart(peer_id);
+        return;
+    }
+    if (connectionState !== 'failed') return;
+    if (!absentPeers.has(peer_id)) return scheduleIceRestart(peer_id);
+    // Neither media nor signaling. While I am offline too wait: it can be my network
+    if (absentPeers.get(peer_id)) handleRemovePeer({ peer_id });
+}
+
+/**
+ * Restart ICE until the peer is connected again, with an increasing delay
+ * @param {string} peer_id socket.id
+ */
+function scheduleIceRestart(peer_id) {
+    const pc = peerConnections[peer_id];
+    const restart = iceRestarts.get(peer_id) || { attempts: 0, timer: null };
+    if (!pc || restart.timer || restart.attempts >= ICE_RESTART_MAX_ATTEMPTS) return;
+    // Both sides see the failure: the second one steps in only if the first doesn't make it
+    const turnDelay = myPeerId < peer_id ? 0 : 3000;
+    const delay = turnDelay + Math.min(1000 * 2 ** restart.attempts, 15000) * (1 + Math.random() * 0.5);
+    restart.timer = setTimeout(() => {
+        restart.timer = null;
+        if (peerConnections[peer_id] !== pc || !canSignalPeer(peer_id)) return;
+        if (!['disconnected', 'failed'].includes(pc.connectionState)) return;
+        restart.attempts++;
+        console.log('[RTCPeerConnection] - ICE RESTART', { peer_id, attempt: restart.attempts });
+        sendRtcOffer(peer_id, { iceRestart: true });
+        scheduleIceRestart(peer_id);
+    }, delay);
+    iceRestarts.set(peer_id, restart);
+}
+
+function clearIceRestart(peer_id) {
+    clearTimeout(iceRestarts.get(peer_id)?.timer);
+    iceRestarts.delete(peer_id);
+}
+
+/**
+ * A dead connection (e.g. the device changed network) is noticed only after the ping timeout: ask the server for an
+ * answer now, and reconnect without it.
+ * @returns {Promise<boolean>} the signaling server answered
+ */
+async function checkSignaling() {
+    if (!signalingSocket.connected || isCheckingSignaling) return false;
+    isCheckingSignaling = true;
+    const connection = signalingConnections;
+    const isAlive = await new Promise((resolve) =>
+        signalingSocket.timeout(SIGNALING_CHECK_TIMEOUT_MS).emit('data', { method: 'ping' }, (err) => resolve(!err))
+    );
+    isCheckingSignaling = false;
+    if (connection !== signalingConnections) return false;
+    if (!isAlive && signalingSocket.connected) {
+        console.warn('Signaling server not answering, reconnect');
+        signalingSocket.io.engine.close();
+    }
+    return isAlive;
+}
+
+/**
+ * Reconnect without waiting for the next attempt
+ */
+function reconnectSignalingNow() {
+    signalingSocket.disconnect().connect();
+}
+
+/**
+ * The device moved to another network (e.g. Wi-Fi to mobile): the media paths in use are gone, even if the browser
+ * still shows them as connected for some seconds. Find new ones.
+ */
+async function handleNetworkChange() {
+    // Not active: I left, or the server closed my session
+    if (!signalingSocket?.active) return;
+    console.log('Network changed');
+    Object.values(peerConnections).forEach((pc) => (pc._isPathStale = true));
+    // The peers are resumed after joining again
+    if (!signalingSocket.connected) return reconnectSignalingNow();
+    if (!(await checkSignaling())) return;
+    for (const [peer_id, pc] of Object.entries(peerConnections)) {
+        if (!pc._isPathStale || !canSignalPeer(peer_id)) continue;
+        pc._isPathStale = false;
+        sendRtcOffer(peer_id, { iceRestart: true });
+    }
+}
+
+/**
+ * Detect the network changes. Browsers that don't notify them rely on the media state (see handleIceState)
+ */
+function handleNetworkEvents() {
+    // Many events come together for the same change
+    const onChange = () => {
+        clearTimeout(networkChangeTimer);
+        networkChangeTimer = setTimeout(handleNetworkChange, 300);
+    };
+    window.addEventListener('online', onChange);
+
+    // Its other properties (speed, latency) change all the time on the same network
+    const connection = navigator.connection;
+    let networkType = connection?.type;
+    connection?.addEventListener?.('change', () => {
+        if (connection.type === networkType) return;
+        networkType = connection.type;
+        if (networkType !== 'none') onChange();
+    });
+
+    // Back from the background, where the page may have been suspended
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden || !signalingSocket?.active) return;
+        signalingSocket.connected ? checkSignaling() : reconnectSignalingNow();
+    });
 }
 
 /**
@@ -5327,32 +5550,45 @@ function blobToArrayBuffer(blob) {
  * @param {string} peer_id socket.id
  */
 async function handleRtcOffer(peer_id) {
-    const pc = peerConnections[peer_id];
     // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/onnegotiationneeded
-    pc.onnegotiationneeded = () => {
-        console.log('Creating RTC offer to ' + allPeers[peer_id]['peer_name']);
-        // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/createOffer
-        pc.createOffer()
-            .then((local_description) => {
-                console.log('Local offer description is', local_description);
-                // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/setLocalDescription
-                pc.setLocalDescription(local_description)
-                    .then(() => {
-                        sendToServer('relaySDP', {
-                            peer_id: peer_id,
-                            session_description: local_description,
-                        });
-                        console.log('Offer setLocalDescription done!');
-                    })
-                    .catch((err) => {
-                        console.error('[Error] offer setLocalDescription', err);
-                        userLog('error', 'Offer setLocalDescription failed ' + err);
+    peerConnections[peer_id].onnegotiationneeded = () => sendRtcOffer(peer_id);
+}
+
+/**
+ * Create an offer and send it to the peer
+ * @param {string} peer_id socket.id
+ * @param {RTCOfferOptions} options
+ * @returns {Promise<void>}
+ */
+function sendRtcOffer(peer_id, options) {
+    const pc = peerConnections[peer_id];
+    // Without signaling there is no answer: resumePeer negotiates again once the peer is back
+    if (!pc || !canSignalPeer(peer_id)) return Promise.resolve();
+    console.log('Creating RTC offer to ' + allPeers[peer_id]['peer_name']);
+    // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/createOffer
+    return pc
+        .createOffer(options)
+        .then((local_description) => {
+            if (!canSignalPeer(peer_id)) return;
+            console.log('Local offer description is', local_description);
+            // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/setLocalDescription
+            return pc
+                .setLocalDescription(local_description)
+                .then(() => {
+                    sendToServer('relaySDP', {
+                        peer_id: peer_id,
+                        session_description: local_description,
                     });
-            })
-            .catch((err) => {
-                console.error('[Error] sending offer', err);
-            });
-    };
+                    console.log('Offer setLocalDescription done!');
+                })
+                .catch((err) => {
+                    console.error('[Error] offer setLocalDescription', err);
+                    userLog('error', 'Offer setLocalDescription failed ' + err);
+                });
+        })
+        .catch((err) => {
+            console.error('[Error] sending offer', err);
+        });
 }
 
 /**
@@ -5378,8 +5614,30 @@ function handleSessionDescription(config) {
         return;
     }
 
+    const isOffer = session_description.type === 'offer';
+
+    // The peer started over with a new peer connection, mine can't talk to it: do the same
+    if (!isSameRemoteConnection(pc, session_description.sdp)) {
+        console.warn('[RTCSessionDescription] the peer has a new peer connection, recreate mine', { peer_id });
+        recreatePeer(peer_id, !isOffer)
+            .then(() => isOffer && handleSessionDescription(config))
+            .catch((err) => console.error('[Error] recreatePeer', err));
+        return;
+    }
+
+    // Both sent an offer at the same time: one wins, the other rolls back its own and answers.
+    // While the answer to mine is being applied there is no collision, even if the state is not updated yet.
+    if (isOffer && pc.signalingState === 'have-local-offer' && !pc._isApplyingAnswer && myPeerId > peer_id) {
+        console.warn('[RTCSessionDescription] offer collision, waiting for the answer to mine', { peer_id });
+        return;
+    }
+
+    if (!isOffer) pc._isApplyingAnswer = true;
     // https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/setRemoteDescription
     pc.setRemoteDescription(remote_description)
+        .finally(() => {
+            if (!isOffer) pc._isApplyingAnswer = false;
+        })
         .then(() => {
             console.log('setRemoteDescription done!');
 
@@ -5488,21 +5746,36 @@ async function flushIceCandidates(peer_id) {
 
 /**
  * Disconnected from Signaling Server.
- * Tear down all of our peer connections and remove all the media divs.
+ * The media flows directly between the peers and does not need the server: keep the peer connections, the tiles and
+ * the local tracks. Socket.IO reconnects by itself, then joining again syncs who is in the room (see handleAddPeer
+ * and handleServerInfo).
  * @param {object} reason of disconnection
  */
 function handleDisconnect(reason) {
     console.log('Disconnected from signaling server', { reason: reason });
 
-    if (isServerRestarting) {
-        showServerRestartBanner(serverRestartBannerMessage);
-        // A server-initiated disconnect disables socket.io auto-reconnect, so resume it manually
-        if (reason === 'io server disconnect') signalingSocket.connect();
-    } else {
-        showDisconnectBanner();
-    }
-    checkRecording();
+    isPeerReconnected = true;
+    isRejoining = isJoinRequested;
 
+    // Not an interruption: I left, or the server closed my session (e.g. ejected, room time limit)
+    if (reason === 'io client disconnect') return removeAllPeers();
+    if (reason === 'io server disconnect' && !isServerRestarting) {
+        showDisconnectBanner();
+        checkRecording();
+        return removeAllPeers();
+    }
+
+    Object.keys(peerConnections).forEach(setPeerAbsent);
+    showConnectionBanner();
+
+    // A server-initiated disconnect disables socket.io auto-reconnect, so resume it manually
+    if (reason === 'io server disconnect') signalingSocket.connect();
+}
+
+/**
+ * Tear down all of our peer connections and remove all the media divs.
+ */
+function removeAllPeers() {
     for (const peer_id in peerConnections) {
         const peerScreenId = peer_id + '___screen';
         const peerVideoId = peer_id + '___video';
@@ -5564,9 +5837,188 @@ function handleDisconnect(reason) {
     peerVideoMediaElements = {};
     peerAudioMediaElements = {};
 
-    // Set reconnection flag to trigger proper rejoin
-    isPeerReconnected = true;
-    console.log('Set isPeerReconnected=true, will attempt to rejoin on reconnect');
+    [...absentPeers.keys(), ...iceRestarts.keys()].forEach(forgetPeerRecovery);
+}
+
+/**
+ * @returns {boolean} the media of at least one peer is flowing
+ */
+function hasLivePeers() {
+    return Object.values(peerConnections).some((pc) => pc.connectionState === 'connected');
+}
+
+/**
+ * @param {string} peer_id socket.id
+ * @returns {boolean} negotiation messages can reach the peer
+ */
+function canSignalPeer(peer_id) {
+    return signalingSocket.connected && !absentPeers.has(peer_id);
+}
+
+/**
+ * @param {string} peer_id socket.id
+ * @returns {boolean} the peer connection was established and can still be used, at most with an ICE restart
+ */
+function isPeerConnectionAlive(peer_id) {
+    // Closed by the other side: the peer left
+    if (['closing', 'closed'].includes(chatDataChannels[peer_id]?.readyState)) return false;
+    return ['connected', 'disconnected', 'failed'].includes(peerConnections[peer_id]?.connectionState);
+}
+
+/**
+ * Each peer connection has its own certificate: another one means that the peer created a new connection
+ * @param {RTCPeerConnection} pc
+ * @param {string} sdp received from the peer
+ * @returns {boolean}
+ */
+function isSameRemoteConnection(pc, sdp) {
+    const getFingerprint = (value) =>
+        /^a=fingerprint:(.+)$/im
+            .exec(value || '')?.[1]
+            .trim()
+            .toLowerCase();
+    const current = getFingerprint(pc.remoteDescription?.sdp);
+    const received = getFingerprint(sdp);
+    return !current || !received || current === received;
+}
+
+/**
+ * The peer can't be reached through the signaling server (it or I lost the connection): keep its media as it is
+ * @param {string} peer_id socket.id
+ */
+function setPeerAbsent(peer_id) {
+    forgetPeerRecovery(peer_id);
+    absentPeers.set(peer_id, null);
+    rollbackLocalOffer(peerConnections[peer_id]);
+    // The peer left while the connection was being lost
+    if (chatDataChannels[peer_id]?.readyState === 'closed') handleRemovePeer({ peer_id });
+}
+
+/**
+ * I am in the room and these peers are not: they have some time to come back
+ */
+function expireAbsentPeers() {
+    for (const [peer_id, timer] of absentPeers) {
+        if (timer) continue;
+        const isFailed = peerConnections[peer_id]?.connectionState === 'failed';
+        const timeout = isFailed ? FAILED_PEER_TIMEOUT_MS : ABSENT_PEER_TIMEOUT_MS;
+        absentPeers.set(
+            peer_id,
+            setTimeout(() => handleRemovePeer({ peer_id }), timeout)
+        );
+    }
+}
+
+function forgetPeerRecovery(peer_id) {
+    clearTimeout(absentPeers.get(peer_id));
+    absentPeers.delete(peer_id);
+    clearIceRestart(peer_id);
+}
+
+/**
+ * The answer to my pending offer is lost with the signaling connection
+ * @param {RTCPeerConnection} pc
+ */
+async function rollbackLocalOffer(pc) {
+    if (pc?.signalingState !== 'have-local-offer') return;
+    try {
+        await pc.setLocalDescription({ type: 'rollback' });
+    } catch (err) {
+        console.warn('[RTCPeerConnection] rollback failed', err);
+    }
+}
+
+/**
+ * The peer is back in the room and our peer connection survived: update what changed in the meantime.
+ * Who joined again sends an offer, with all the tracks added or removed by both while the signaling was down.
+ * @param {object} config addPeer data
+ */
+async function resumePeer(config) {
+    const { peer_id, should_create_offer, peers } = config;
+    const pc = peerConnections[peer_id];
+    console.log('[RTCPeerConnection] - RESUME', { peer_id, connectionState: pc.connectionState });
+
+    forgetPeerRecovery(peer_id);
+    setAllPeers(peers);
+    syncPeerStatus(peer_id);
+    msgerAddPeers(peers);
+
+    await rollbackLocalOffer(pc);
+    if (should_create_offer) {
+        const iceRestart = pc._isPathStale === true || pc.connectionState !== 'connected';
+        pc._isPathStale = false;
+        await sendRtcOffer(peer_id, { iceRestart });
+    } else {
+        // I was in the room all the time: my whiteboard is the current one
+        await wbUpdate();
+    }
+    if (pc.connectionState !== 'connected') scheduleIceRestart(peer_id);
+}
+
+/**
+ * Apply the peer info received with the join, for the status changes missed while the signaling was down
+ * @param {string} peer_id socket.id
+ */
+function syncPeerStatus(peer_id) {
+    const peer = allPeers[peer_id];
+    const isButtonOn = (id, onClass) => getId(peer_id + id)?.className === onClass;
+
+    handlePeerName({ peer_id, peer_name: peer.peer_name, peer_avatar: peer.peer_avatar });
+    updatePeerPresenterActions(peer_id);
+    setVideoPrivacyStatus(peer_id + '___video', peer.peer_privacy_status);
+
+    if (isButtonOn('_audioStatus', className.audioOn) !== !!peer.peer_audio_status) {
+        setPeerAudioStatus(peer_id, !!peer.peer_audio_status);
+    }
+    if (isButtonOn('_videoStatus', className.videoOn) !== !!peer.peer_video_status) {
+        setPeerVideoStatus(peer_id, !!peer.peer_video_status);
+    }
+
+    const handStatus = getId(peer_id + '_handStatus');
+    if (handStatus && (handStatus.style.display !== 'none') !== !!peer.peer_hand_status) {
+        setPeerHandStatus(peer_id, peer.peer_name, !!peer.peer_hand_status);
+    }
+
+    if (peer.peer_screen_status) {
+        handleScreenStart(peer_id, peer.extras);
+    } else if (getId(peer_id + '___screen')) {
+        handleScreenStop(peer_id, peer.peer_video);
+    }
+}
+
+/**
+ * Replace the peer connection with a new one
+ * @param {string} peer_id socket.id
+ * @param {boolean} should_create_offer
+ */
+async function recreatePeer(peer_id, should_create_offer) {
+    const peers = { ...allPeers };
+    handleRemovePeer({ peer_id });
+    await handleAddPeer({ peer_id, should_create_offer, iceServers: peerIceServers, peers });
+}
+
+/**
+ * The server refused to let me in again while my call is still running: try later before giving up
+ * @returns {boolean} false if there is nothing to save or it was refused too many times
+ */
+function retryRejoin() {
+    if (!isRejoining || !hasLivePeers() || rejoinAttempts >= REJOIN_MAX_ATTEMPTS) return false;
+    const connection = signalingConnections;
+    const delay = Math.min(1000 * 2 ** rejoinAttempts, 10000) * (0.5 + Math.random() * 0.5);
+    rejoinAttempts++;
+    setTimeout(() => {
+        if (connection === signalingConnections && signalingSocket.connected) joinToChannel();
+    }, delay);
+    return true;
+}
+
+/**
+ * Secret of this page, the server derives my peer id from it
+ * @returns {string}
+ */
+function createSessionKey() {
+    const bytes = window.crypto.getRandomValues(new Uint8Array(32));
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /**
@@ -5580,14 +6032,26 @@ function handleServerShutdown(data) {
     isServerRestarting = true;
     serverRestartBannerMessage = typeof data?.message === 'string' ? data.message.trim() : '';
     playSound('alert');
-    showServerRestartBanner(serverRestartBannerMessage);
+    showConnectionBanner();
+}
+
+/**
+ * A peer is no longer in the room. If it only lost the signaling connection, as I would do, keep its media
+ * while it comes back.
+ * @param {object} config data
+ */
+function handlePeerLeft(config) {
+    const { peer_id, connection_lost } = config;
+    if (!connection_lost || !isPeerConnectionAlive(peer_id)) return handleRemovePeer(config);
+    console.log('Peer lost the signaling connection, keep the peer connection', peer_id);
+    setPeerAbsent(peer_id);
+    expireAbsentPeers();
 }
 
 /**
  * When a user leaves a channel (or is disconnected from the signaling server) everyone will recieve a 'removePeer' message
  * telling them to trash the media channels they have open for those that peer. If it was this client that left a channel,
- * they'll also receive the removePeers. If this client was disconnected, they wont receive removePeers, but rather the
- * signaling_socket.on('disconnect') code will kick in and tear down all the peer sessions.
+ * they'll also receive the removePeers.
  * @param {object} config data
  */
 function handleRemovePeer(config) {
@@ -5663,6 +6127,7 @@ function handleRemovePeer(config) {
     delete fileDataChannels[peer_id];
     delete peerConnections[peer_id];
     delete pendingIceCandidates[peer_id];
+    forgetPeerRecovery(peer_id);
     updateConnectivityStatus();
     delete peerScreenMediaElements[peerScreenId];
     delete peerVideoMediaElements[peerVideoId];
@@ -17162,6 +17627,11 @@ function createChatDataChannel(peer_id) {
         // Video views that couldn't be sent before the channel was open
         videoVisibility?.refresh();
     };
+    const channel = chatDataChannels[peer_id];
+    channel.onclose = () => {
+        // The peer closed the connection: it left, but the server can't tell me
+        if (chatDataChannels[peer_id] === channel && absentPeers.has(peer_id)) handleRemovePeer({ peer_id });
+    };
 }
 
 /**
@@ -22761,6 +23231,8 @@ function handleLobby(data) {
             if (isPresenter) roomLobby?.update(data.peers);
             break;
         case 'waiting':
+            // My call is still running: wait without covering it
+            if (isRejoining && hasLivePeers()) break;
             showLobbyWaiting();
             break;
         case 'admitted':
@@ -27467,12 +27939,55 @@ async function exitRoom(url = null) {
             if (!(await confirmRecordingDownload(pendingRecordingDownload))) return;
             pendingRecordingDownload = null;
         }
+        await endCall(new URL(url || (redirectActive ? redirectURL : '/newcall'), window.location.href));
         url ? openURL(url) : redirectOnLeave();
     } catch (err) {
         handleRecordingError('Recording save failed: ' + err);
     } finally {
         isLeavingRoom = false;
     }
+}
+
+/**
+ * Close my side of the call before leaving the page: it works without the signaling server too
+ * @param {URL} destination page opened next
+ */
+async function endCall(destination) {
+    const isOffline = !signalingSocket.connected;
+    signalingSocket.disconnect();
+    if (!isOffline) return;
+
+    dismissDisconnectBanner();
+    removeAllPeers();
+    stopNoiseSuppressionPipeline();
+    cameraEffects?.stop();
+    [localVideoMediaStream, localAudioMediaStream, localScreenMediaStream, localScreenDisplayStream].forEach((stream) =>
+        stream?.getTracks().forEach((track) => track.stop())
+    );
+    // The browser would show an error page
+    if (destination.origin === window.location.origin) await waitForServer();
+}
+
+async function waitForServer() {
+    const isServerReachable = () =>
+        fetch('/images/logo.svg', { method: 'HEAD', cache: 'no-store' })
+            .then((response) => response.ok)
+            .catch(() => false);
+
+    if (await isServerReachable()) return;
+    Swal.fire({
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        background: swBg,
+        position: 'center',
+        icon: 'info',
+        title: 'You left the meeting',
+        text: 'The server is not reachable right now. You can close this page.',
+        showConfirmButton: false,
+    });
+    do {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+    } while (!(await isServerReachable()));
 }
 
 async function confirmRecordingDownload({ blob, file }) {
@@ -27877,6 +28392,31 @@ function showDisconnectBanner() {
 }
 
 /**
+ * Show that the signaling server is not connected, without covering a call that is still running.
+ */
+function showConnectionBanner() {
+    if (!hasLivePeers()) {
+        return isServerRestarting ? showServerRestartBanner(serverRestartBannerMessage) : showDisconnectBanner();
+    }
+    showDisconnectBanner();
+    if (!banner) return;
+    if (isServerRestarting) title.textContent = getServerRestartBannerTitle();
+    msg.textContent = [
+        isServerRestarting && serverRestartBannerMessage,
+        translateDialogText('Connection to the server was interrupted. Your call may continue while we reconnect.'),
+    ]
+        .filter(Boolean)
+        .join('\n\n');
+}
+
+/**
+ * @returns {string} title of the server restart banner, in the UI language
+ */
+function getServerRestartBannerTitle() {
+    return translateDialogText('{name} is updating').replace('{name}', () => brand.app?.name || 'MiroTalk');
+}
+
+/**
  * Default text of the server restart banner, in the UI language.
  * @returns {string}
  */
@@ -27896,13 +28436,19 @@ function showServerRestartBanner(message) {
     clearDisconnectBannerTimers();
     setDisconnectBannerMode('planned');
     icon.className = 'fa-solid fa-arrows-rotate';
-    title.textContent = translateDialogText('{name} is updating').replace(
-        '{name}',
-        () => brand.app?.name || 'MiroTalk'
-    );
+    title.textContent = getServerRestartBannerTitle();
     msg.textContent = message || getServerRestartBannerMessage();
     spinner.style.opacity = '1';
     revealDisconnectBanner();
+}
+
+/**
+ * Hide the disconnect banner at once.
+ */
+function dismissDisconnectBanner() {
+    if (!banner) return;
+    clearDisconnectBannerTimers();
+    banner.classList.remove('visible');
 }
 
 /**

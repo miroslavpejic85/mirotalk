@@ -42,7 +42,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.52
+ * @version 2.6.60
  *
  */
 
@@ -69,6 +69,7 @@ const { getJwtKeys } = require('./jwtSecret');
 const { encryptPayload, decryptPayload } = require('./tokenPayload');
 const MattermostController = require('./mattermost');
 const Validate = require('./validate');
+const PeerSession = require('./peerSession');
 const RoomPassword = require('./roomPassword');
 const RoomTimeLimit = require('./roomTimeLimit');
 const RoomPolls = require('./roomPolls');
@@ -171,6 +172,21 @@ const io = new Server({
         callback('Access denied from this IP address.', false);
     },
 }).listen(server);
+
+// Keep the same peer id (socket.id) when a client reconnects, so the peers recognize it and keep their peer connection
+io.use((socket, next) => {
+    const peer_id = PeerSession.getPeerId(socket.handshake.auth);
+    if (peer_id) {
+        const previousSocket = sockets[peer_id];
+        if (previousSocket) {
+            // The client is back before its old connection timed out
+            previousSocket.replaced = true;
+            previousSocket.disconnect(true);
+        }
+        socket.id = peer_id;
+    }
+    next();
+});
 
 // console.log(io);
 
@@ -1796,7 +1812,7 @@ io.sockets.on('connect', async (socket) => {
             await removePeerFrom(channel, socket, reason);
         }
         log.debug('[' + socket.id + '] disconnected', { reason: reason });
-        delete sockets[socket.id];
+        if (sockets[socket.id] === socket) delete sockets[socket.id];
     });
 
     /**
@@ -2119,8 +2135,11 @@ io.sockets.on('connect', async (socket) => {
         const lobbyOidcUser = lobbyAdmitted && socket.lobbyOidcUser?.channel === channel && socket.lobbyOidcUser.user;
         const oidcUser = getOidcTokenUser(oidc_user_token, channel) || lobbyOidcUser || null;
 
+        // Already in the room before losing the connection: the room access is not checked again
+        const isReturning = PeerSession.isReturningMember(channel, socket.id);
+
         // room locked by the participants can't join (peers moved by a breakout ticket were already in)
-        if (peers[channel]['lock'] === true && !breakoutTicket) {
+        if (peers[channel]['lock'] === true && !breakoutTicket && !isReturning) {
             if (RoomPassword.isBlocked(peer_ip, channel)) {
                 log.warn('[' + socket.id + '] [Warning] Room password attempts blocked', { ip: peer_ip, channel });
                 return socket.emit('roomIsLocked');
@@ -2145,13 +2164,14 @@ io.sockets.on('connect', async (socket) => {
 
         // Recover presenter status only from a disconnected socket. A live
         // presenter must never lose the role to another connection.
+        // The same peer id proves it is the same page, whose name can have changed while it was offline.
         for (const [existingPeerID, existingPresenter] of Object.entries(presenters[channel])) {
+            const isSamePeer = existingPeerID === socket.id;
             if (
-                existingPeerID !== socket.id &&
-                !sockets[existingPeerID]?.connected &&
+                (isSamePeer || !sockets[existingPeerID]?.connected) &&
                 existingPresenter &&
                 existingPresenter.is_presenter === true &&
-                existingPresenter.peer_name === peer_name &&
+                (isSamePeer || existingPresenter.peer_name === peer_name) &&
                 existingPresenter.peer_uuid === peer_uuid
             ) {
                 delete presenters[channel][existingPeerID];
@@ -2188,7 +2208,7 @@ io.sockets.on('connect', async (socket) => {
         const isPresenter = peer_token ? is_presenter : isPeerPresenter(channel, socket.id, peer_name, peer_uuid);
 
         // Room locked by the host for new participants, only presenters (or peers they admitted from the lobby) can still join
-        if (peers[channel]['joinLock'] === true && !isPresenter && !breakoutTicket && !lobbyAdmitted) {
+        if (peers[channel]['joinLock'] === true && !isPresenter && !breakoutTicket && !lobbyAdmitted && !isReturning) {
             log.debug('[' + socket.id + '] [Warning] Room Is Locked for new participants', channel);
             delete presenters[channel][socket.id];
             return socket.emit('roomIsJoinLocked');
@@ -2200,6 +2220,7 @@ io.sockets.on('connect', async (socket) => {
             !isPresenter &&
             !breakoutTicket &&
             !lobbyAdmitted &&
+            !isReturning &&
             !authenticatedUsername &&
             !verifiedPeerName
         ) {
@@ -4467,6 +4488,7 @@ io.sockets.on('connect', async (socket) => {
         if (!(channel in socket.channels)) {
             return log.debug('[' + socket.id + '] [Warning] not in ', channel);
         }
+        const connectionLost = PeerSession.isConnectionLost(socket, reason);
         try {
             // Handle WebHook
             if (webhook.enabled) {
@@ -4513,7 +4535,11 @@ io.sockets.on('connect', async (socket) => {
             delete channels[channel][socket.id];
             delete peers[channel][socket.id]; // delete peer data from the room
 
+            if (connectionLost) PeerSession.rememberLostMember(channel, socket.id);
+            else PeerSession.forgetMember(channel, socket.id);
+
             if (getPeerCount(channel) === 0) {
+                PeerSession.clear(channel);
                 // A main room emptied by its breakout rooms keeps its state for the returning peers
                 const keepMainRoomState = !!RoomBreakouts.get(channel);
                 if (keepMainRoomState) RoomBreakouts.saveMainState(channel, getRoomMeta(peers[channel]));
@@ -4549,8 +4575,10 @@ io.sockets.on('connect', async (socket) => {
         log.debug('[removePeerFrom] - connected peers grp by roomId', peers);
 
         for (let id in channels[channel]) {
-            await channels[channel][id].emit('removePeer', { peer_id: socket.id });
-            socket.emit('removePeer', { peer_id: id });
+            // connection_lost: the peers keep the media flowing while it reconnects
+            await channels[channel][id].emit('removePeer', { peer_id: socket.id, connection_lost: connectionLost });
+            // On server shutdown it still reaches the peer: the transports are closed after the sockets
+            socket.emit('removePeer', { peer_id: id, connection_lost: connectionLost });
             log.debug('[' + socket.id + '] emit removePeer [' + id + ']');
         }
 
@@ -5336,6 +5364,8 @@ function scheduleForcedDisconnect(room_id, peer_ids, sender_id) {
     for (const peer_id of peer_ids) {
         if (peer_id === sender_id || !isPeerInRoom(room_id, peer_id)) continue;
         const targetSocket = sockets[peer_id];
+        // Dropping the connection is not a way to stay in the call
+        if (targetSocket) targetSocket.forcedExit = true;
         const timer = setTimeout(() => {
             if (!targetSocket || !isPeerInRoom(room_id, peer_id) || sockets[peer_id] !== targetSocket) return;
             log.debug('Peer did not leave after kick out, closing its socket', { peer_id, room_id });

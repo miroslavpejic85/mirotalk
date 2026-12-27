@@ -60,6 +60,7 @@ describe('handleRemovePeer', () => {
             function applyOutputVolume() {}
             function updateConnectivityStatus() {}
             function unobserveVideoVisibility() {}
+            function forgetPeerRecovery() {}
             const peerVideoViews = {};
             const peerLastSpokeAt = new Map();
             const blockedAudioElements = new Set();
