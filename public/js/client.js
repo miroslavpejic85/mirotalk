@@ -18110,7 +18110,7 @@ function restoreChat(callId) {
 
 /**
  * Show the messages saved before the page reload.
- * Mine keep the previous peer id: they can no longer be edited or deleted for everyone.
+ * Mine keep the previous peer id: they can no longer be edited, and only presenters can delete them for everyone.
  */
 function restoreChatHistory() {
     isRestoringChat = true;
@@ -19306,9 +19306,9 @@ function deleteMessage(id) {
     const msgId = msgEl.dataset.msgId || '';
     const fromId = msgEl.dataset.fromId || '';
 
-    // Only the author can delete for everyone, and only messages actually shared with peers (not AI)
+    // The author and the presenters can delete for everyone, and only messages actually shared with peers (not AI)
     const isUndelivered = waitingMessages?.get(msgId)?.delivered === false;
-    const canDeleteForEveryone = !isUndelivered && isOwnSharedChatMessage(fromId, msgId);
+    const canDeleteForEveryone = !isUndelivered && canDeleteSharedChatMessage(fromId, msgId);
 
     playSound('newMessage');
     Swal.fire({
@@ -19371,19 +19371,30 @@ function handleDataChannelChatDelete(dataMessage, peer_id) {
     const msgId = dataMessage.msg_id.trim().replace(/[^a-zA-Z0-9:_-]/g, '');
     if (!msgId || msgId.length > 256) return;
 
+    // Messages don't pass through the server: every receiver checks the role, which comes from the server
+    const isFromPresenter = allPeers[peer_id]?.peer_presenter === true;
+
     const msgEls = msgerChat?.querySelectorAll(`.msg[data-msg-id="${msgId}"]`) || [];
     msgEls.forEach((msgEl) => {
-        // Only remove messages actually authored by the requesting peer
-        if (msgEl.dataset.fromId !== peer_id) return;
+        // Only presenters can remove messages authored by someone else
+        const authorId = msgEl.dataset.fromId || '';
+        if (authorId !== peer_id && !(isFromPresenter && authorId)) return;
 
+        const isMine = msgEl.classList.contains('right-msg');
         const isPrivate = msgEl.dataset.chatType === 'private';
         const chatPeer = msgEl.dataset.chatPeer || '';
 
         removeChatMessageElement(msgEl);
 
+        // My own messages are never counted as unread
+        if (isMine) return;
+
         if (isPrivate) {
-            if (!isConversationCurrentlyVisible('private', chatPeer, peer_id) && unreadMessages.private[peer_id] > 0) {
-                unreadMessages.private[peer_id]--;
+            if (
+                !isConversationCurrentlyVisible('private', chatPeer, authorId) &&
+                unreadMessages.private[authorId] > 0
+            ) {
+                unreadMessages.private[authorId]--;
                 refreshUnreadBadges();
             }
         } else if (!isConversationCurrentlyVisible('public') && unreadMessages.public > 0) {
@@ -19391,6 +19402,16 @@ function handleDataChannelChatDelete(dataMessage, peer_id) {
             refreshUnreadBadges();
         }
     });
+}
+
+/**
+ * Guests can delete for everyone only their own messages, presenters also those of the others (not AI)
+ * @param {string} fromId author peer id (empty for AI messages)
+ * @param {string} msgId message id
+ * @returns {boolean}
+ */
+function canDeleteSharedChatMessage(fromId, msgId) {
+    return isOwnSharedChatMessage(fromId, msgId) || (isPresenter && !!msgId && !!fromId);
 }
 
 /**

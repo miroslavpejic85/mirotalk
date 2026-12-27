@@ -58,6 +58,8 @@ describe('SweetAlert notification UX', function () {
         };
         swal.mixin.returns(swal);
         context = vm.createContext({
+            isPresenter: false,
+            allPeers: {},
             window: { Swal: swal },
             Swal: swal,
             document: dom.window.document,
