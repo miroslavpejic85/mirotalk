@@ -490,7 +490,7 @@ body {
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: var(--ds-radius-lg, 14px);
-    background: rgba(0, 0, 0, 0.35);
+    background: #000;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -558,7 +558,7 @@ body {
     text-align: center;
     border: 1px dashed transparent;
     border-radius: inherit;
-    background: rgba(0, 0, 0, 0.25);
+    background: #000;
     user-select: none;
     transition:
         background-color var(--ds-duration-base, 200ms) ease,
@@ -572,7 +572,7 @@ body {
 .init-video-off.clickable:hover,
 .init-video-off.clickable:focus-visible {
     border-color: rgba(255, 255, 255, 0.24);
-    background: rgba(255, 255, 255, 0.04);
+    background: #0a0a0a;
     outline: none;
 }
 
