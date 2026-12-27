@@ -142,6 +142,7 @@ describe('presenter role', function () {
                 remoteControl: { canAsk: () => isPresenter },
                 allPeers: { peer },
                 aiAccess: null,
+                activeConversation: { type: 'public', peerId: '' },
                 buttons: {
                     chat: { showChatGPTBtn: true },
                     remote: {
@@ -152,7 +153,10 @@ describe('presenter role', function () {
                 },
                 getId: (id) => document.getElementById(id),
             });
-            vm.runInContext(['setPresenterBadge', 'updatePeerPresenterActions'].map(extract).join('\n'), context);
+            vm.runInContext(
+                ['setPresenterBadge', 'getPeerChatGPTAction', 'updatePeerPresenterActions'].map(extract).join('\n'),
+                context
+            );
             context.updatePeerPresenterActions('peer');
             return [...document.querySelectorAll('button')]
                 .filter((btn) => dom.window.getComputedStyle(btn.parentElement).display !== 'none')

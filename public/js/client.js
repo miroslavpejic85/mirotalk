@@ -287,6 +287,9 @@ const msgerSidebarDropDownContent = getId('msgerSidebarDropDownContent');
 
 const msgerClean = getId('msgerClean');
 const msgerSaveBtn = getId('msgerSaveBtn');
+const msgerAiActions = getId('msgerAiActions');
+const msgerAllowChatGPTBtn = getId('msgerAllowChatGPTBtn');
+const msgerRemoveChatGPTBtn = getId('msgerRemoveChatGPTBtn');
 const msgerRoomChatItem = getId('msgerRoomChatItem');
 const msgerConversationTitle = getId('msgerConversationTitle');
 const msgerBackBtn = getId('msgerBackBtn');
@@ -10790,6 +10793,10 @@ function setChatRoomBtn() {
         userLog('info', 'No chat messages to save');
     });
 
+    // AI assistants access of the person in the private conversation
+    msgerAllowChatGPTBtn.addEventListener('click', () => setMsgerPeerAiAccess('chatGPT', true));
+    msgerRemoveChatGPTBtn.addEventListener('click', () => setMsgerPeerAiAccess('chatGPT', false));
+
     // leave the private conversation
     msgerBackBtn.addEventListener('click', msgerBack);
 
@@ -18978,6 +18985,8 @@ function updateConversationUi() {
             item.value.toLowerCase() === activeConversation.peerName.toLowerCase();
         item.classList.toggle('active', isActive);
     });
+
+    updateMsgerAiActions();
 }
 
 function filterMessagesByConversation() {
@@ -22663,6 +22672,32 @@ function updateFileSharingTools() {
 }
 
 /**
+ * What I can do for the access of a participant to ChatGPT
+ * @param {string} peer_id socket.id
+ * @returns {null|'allow'|'remove'}
+ */
+function getPeerChatGPTAction(peer_id) {
+    if (!buttons.chat.showChatGPTBtn || !aiAccess || !allPeers[peer_id]) return null;
+    return aiAccess.getPeerAction('chatGPT', peer_id, !!allPeers[peer_id].peer_presenter);
+}
+
+/**
+ * Chat menu: the same AI access choices of the participants list, for the person in the private conversation
+ */
+function updateMsgerAiActions() {
+    const chatGPTAction =
+        activeConversation.type === 'private' ? getPeerChatGPTAction(activeConversation.peerId) : null;
+    elemDisplay(msgerAllowChatGPTBtn, chatGPTAction === 'allow', 'flex');
+    elemDisplay(msgerRemoveChatGPTBtn, chatGPTAction === 'remove', 'flex');
+    msgerAiActions.classList.toggle('hidden', !chatGPTAction);
+}
+
+function setMsgerPeerAiAccess(provider, allowed) {
+    closeMsgerDropdownMenus();
+    if (activeConversation.type === 'private') aiAccess?.setPeer(provider, activeConversation.peerId, allowed);
+}
+
+/**
  * Show on a participant (video menu and participants list) the actions my role allows, its presenter and AI badges
  * @param {string} peer_id socket.id
  */
@@ -22672,7 +22707,7 @@ function updatePeerPresenterActions(peer_id) {
     const canMakePresenter = isPresenter && showPresenterRoleBtn && !peer_presenter;
     const canRemoteControl = !!remoteControl?.canAsk();
     const canRemovePresenter = isPresenter && showPresenterRoleBtn && !!peer_presenter_granted;
-    const chatGPTAction = buttons.chat.showChatGPTBtn && aiAccess?.getPeerAction('chatGPT', peer_id, !!peer_presenter);
+    const chatGPTAction = getPeerChatGPTAction(peer_id);
 
     const actions = {
         _geoLocation: showGeoLocationBtn,
@@ -22707,6 +22742,8 @@ function updatePeerPresenterActions(peer_id) {
 
     const hasChatGPT = buttons.chat.showChatGPTBtn && aiAccess?.hasPeerBadge('chatGPT', peer_id, !!peer_presenter);
     getId(peer_id + '_pAiBadge')?.classList.toggle('hidden', !hasChatGPT);
+
+    if (peer_id === activeConversation.peerId) updateMsgerAiActions();
 }
 
 /**
