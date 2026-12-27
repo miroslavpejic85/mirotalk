@@ -5719,12 +5719,10 @@ async function gracefulShutdown(signal) {
 
     try {
         // 1. Notify all connected clients the server is restarting,
-        // then give the message time to flush before tearing anything down
+        // then give the message time to flush before tearing anything down.
+        // The client shows its own branded and translated text (an optional { message } overrides it)
         log.debug('Notifying clients about server shutdown...');
-        io.emit('serverShutdown', {
-            message:
-                'MiroTalk is updating. You may be briefly disconnected while the server restarts. Please reconnect in a moment.',
-        });
+        io.emit('serverShutdown');
         await new Promise((resolve) => setTimeout(resolve, SHUTDOWN_NOTIFY_DELAY_MS));
 
         // 2. Cleanup HTML injector

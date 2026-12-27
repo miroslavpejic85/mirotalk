@@ -725,9 +725,7 @@ const spinner = getId('disconnectBannerSpinner');
 let disconnectBannerRafId = null;
 let disconnectBannerHideTimer = null;
 let isServerRestarting = false; // Set when the server announces a planned shutdown (e.g. update/redeploy)
-const defaultServerRestartBannerMessage =
-    'MiroTalk is updating.\nYou may be briefly disconnected while the server restarts.\nPlease reconnect in a moment.';
-let serverRestartBannerMessage = defaultServerRestartBannerMessage;
+let serverRestartBannerMessage = ''; // Custom message sent by the server, empty = default translated one
 
 //....
 
@@ -2125,7 +2123,7 @@ async function handleConnect() {
     console.log('03. Connected to signaling server');
 
     isServerRestarting = false;
-    serverRestartBannerMessage = defaultServerRestartBannerMessage;
+    serverRestartBannerMessage = '';
     hideDisconnectBanner();
     myPeerId = signalingSocket.id;
     console.log('04. My peer id [ ' + myPeerId + ' ]');
@@ -5580,8 +5578,7 @@ function handleServerShutdown(data) {
     console.warn('Signaling server shutdown', data);
     if (isServerRestarting) return;
     isServerRestarting = true;
-    serverRestartBannerMessage =
-        typeof data?.message === 'string' && data.message.trim() ? data.message : defaultServerRestartBannerMessage;
+    serverRestartBannerMessage = typeof data?.message === 'string' ? data.message.trim() : '';
     playSound('alert');
     showServerRestartBanner(serverRestartBannerMessage);
 }
@@ -27880,15 +27877,30 @@ function showDisconnectBanner() {
 }
 
 /**
+ * Default text of the server restart banner, in the UI language.
+ * @returns {string}
+ */
+function getServerRestartBannerMessage() {
+    return [
+        translateDialogText("We're applying improvements, and you'll be reconnected shortly."),
+        translateDialogText('Thanks for your understanding!'),
+    ].join('\n\n');
+}
+
+/**
  * Show a persistent banner indicating the signaling server is restarting (planned update).
+ * @param {string} message custom message, empty = default one
  */
 function showServerRestartBanner(message) {
     if (!banner) return;
     clearDisconnectBannerTimers();
     setDisconnectBannerMode('planned');
-    icon.className = 'fa-solid fa-server';
-    title.textContent = 'Server restarting';
-    msg.textContent = message || defaultServerRestartBannerMessage;
+    icon.className = 'fa-solid fa-arrows-rotate';
+    title.textContent = translateDialogText('{name} is updating').replace(
+        '{name}',
+        () => brand.app?.name || 'MiroTalk'
+    );
+    msg.textContent = message || getServerRestartBannerMessage();
     spinner.style.opacity = '1';
     revealDisconnectBanner();
 }
