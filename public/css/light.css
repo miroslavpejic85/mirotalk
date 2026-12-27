@@ -47,6 +47,11 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
     color-scheme: dark;
 }
 
+/* The lighter hover of the dark themes would wash out the white text */
+[data-scheme='light'] .init-video-off.clickable:is(:hover, :focus-visible) {
+    background: rgba(0, 0, 0, 0.35);
+}
+
 [data-scheme='light'] [data-camera-off='true'] {
     background: #ececf0;
 }
