@@ -46,6 +46,10 @@ const FUNCTIONS = [
     'appendMessage',
     'removeChatMessageElement',
     'isOwnSharedChatMessage',
+    'canDeleteSharedChatMessage',
+    'isChatMessageOnlyMine',
+    'canDeleteChatMessage',
+    'updateChatDeleteButtons',
     'applyChatMessageEdit',
     'markChatMessageEdited',
     'emitMsg',
@@ -77,6 +81,7 @@ function createClient(id, name, storage = {}, tab = {}, { callId = 'call-1', isR
         let waitingMessages = null, chatHistory = null, isRestoringChat = false, chatDataChannels = {}, peerConnections = {}, allPeers = {};
         let activeConversation = { type: 'public', peerName: '', peerId: '' };
         const getId = (elId) => document.getElementById(elId);
+        const isPresenter = false;
         const msgerChat = getId('msgerChat'), msgerInput = getId('input');
         const filterXSS = (s) => String(s === false ? '' : s ?? '');
         const streamMessage = (el, s) => (el.innerHTML = 'streaming ' + s);

@@ -60,6 +60,7 @@ describe('SweetAlert notification UX', function () {
         context = vm.createContext({
             isPresenter: false,
             allPeers: {},
+            CHAT_GPT_NAME: 'ChatGPT',
             window: { Swal: swal },
             Swal: swal,
             document: dom.window.document,
@@ -379,7 +380,11 @@ describe('SweetAlert notification UX', function () {
         it(`${confirmed ? 'performs' : 'cancels'} message deletion only after the centered confirmation`, async () => {
             const remove = sinon.spy();
             context.images = { delete: 'delete.svg' };
-            context.getId = sinon.stub().returns({ remove, dataset: {} });
+            context.getId = sinon.stub().returns({
+                remove,
+                isConnected: true,
+                dataset: { chatType: 'private', chatPeer: 'ChatGPT' },
+            });
             context.refreshMessageGrouping = sinon.spy();
             context.toggleMsgerEmptyNotice = sinon.spy();
             const functionStart = client.indexOf('function deleteMessage(');
@@ -391,7 +396,7 @@ describe('SweetAlert notification UX', function () {
             assert.equal(options.title, 'Delete');
             assert.equal(options.focusCancel, true);
             assert.equal(options.customClass.confirmButton, 'mirotalk-swal-destructive');
-            assert.equal(options.showDenyButton, false);
+            assert.equal(options.text, 'Delete this message?');
             sinon.assert.notCalled(remove);
             close({ isConfirmed: confirmed });
             await Promise.resolve();
@@ -401,13 +406,13 @@ describe('SweetAlert notification UX', function () {
     }
 
     for (const fromId of ['me', 'peer-2']) {
-        it(`${fromId === 'me' ? 'offers' : 'hides'} delete for everyone on ${fromId === 'me' ? 'own' : 'peer'} messages`, async () => {
+        it(`${fromId === 'me' ? 'deletes own messages for everyone' : 'does not delete peer messages'}`, async () => {
             const remove = sinon.spy();
             context.images = { delete: 'delete.svg' };
             context.myPeerId = 'me';
             context.chatMessages = [{ msgId: 'm-1' }, { msgId: 'm-2' }];
             context.chatMessageRaw = new Map([['m-1', 'raw']]);
-            context.getId = sinon.stub().returns({ remove, dataset: { msgId: 'm-1', fromId } });
+            context.getId = sinon.stub().returns({ remove, isConnected: true, dataset: { msgId: 'm-1', fromId } });
             context.sendToDataChannel = sinon.spy();
             context.refreshMessageGrouping = sinon.spy();
             context.toggleMsgerEmptyNotice = sinon.spy();
@@ -415,12 +420,13 @@ describe('SweetAlert notification UX', function () {
             const functionEnd = client.indexOf('\nfunction copyToClipboard(', functionStart);
             vm.runInContext(client.slice(functionStart, functionEnd), context);
             context.deleteMessage('message-1');
-            const options = swal.fire.firstCall.args[0];
             const isOwn = fromId === 'me';
-            assert.equal(options.showDenyButton, isOwn);
-            assert.equal(options.confirmButtonText, isOwn ? 'Delete for me' : 'Delete');
-            close({ isDenied: true });
-            await Promise.resolve();
+            assert.equal(swal.fire.callCount, isOwn ? 1 : 0);
+            if (isOwn) {
+                assert.equal(swal.fire.firstCall.args[0].text, 'Delete this message for everyone?');
+                close({ isConfirmed: true });
+                await Promise.resolve();
+            }
             assert.equal(remove.callCount, isOwn ? 1 : 0);
             assert.equal(context.sendToDataChannel.callCount, isOwn ? 1 : 0);
             if (isOwn) {
@@ -608,7 +614,7 @@ describe('SweetAlert notification UX', function () {
             const source = client.slice(functionStart, functionEnd);
             assert.match(source, /position: 'center'/);
             assert.match(source, /showCancelButton: true/);
-            assert.match(source, /if \(result.isConfirmed\)/);
+            assert.match(source, /if \(!?result.isConfirmed/);
         });
     }
 

@@ -2290,6 +2290,7 @@ function applyPresenterStatus() {
     updateEditorSaveTools();
     updateWhiteboardSaveBtn();
     updateFileSharingTools();
+    updateChatDeleteButtons();
     roomPolls?.render(); // presenter can manage every poll
 
     if (isRulesActive) {
@@ -17879,7 +17880,7 @@ function cleanMessages() {
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
-        confirmButtonText: 'Clear chat',
+        confirmButtonText: 'Clear chat for me',
         cancelButtonText: 'Cancel',
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
@@ -18176,6 +18177,7 @@ function getChatMessageEntry(msgEl) {
  */
 function setChatMessageAuthor(msgEl, peer_id) {
     msgEl.dataset.fromId = peer_id;
+    updateChatDeleteButtons([msgEl]);
     const entry = getChatMessageEntry(msgEl);
     if (entry) entry.fromId = peer_id;
     saveChatHistory();
@@ -18802,6 +18804,9 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
     chatMessagesId++;
     toggleMsgerEmptyNotice();
 
+    const msgEl = message?.closest('.msg');
+    if (msgEl) updateChatDeleteButtons([msgEl]);
+
     return message?.id || '';
 }
 
@@ -19304,42 +19309,66 @@ function deleteMessage(id) {
     const msgEl = getId(id);
     if (!msgEl) return;
 
-    const msgId = msgEl.dataset.msgId || '';
-    const fromId = msgEl.dataset.fromId || '';
-
-    // The author and the presenters can delete for everyone, and only messages actually shared with peers (not AI)
-    const isUndelivered = waitingMessages?.get(msgId)?.delivered === false;
-    const canDeleteForEveryone = !isUndelivered && canDeleteSharedChatMessage(fromId, msgId);
+    if (!canDeleteChatMessage(msgEl)) return;
 
     playSound('newMessage');
     Swal.fire({
         background: swBg,
         position: 'center',
         title: 'Delete',
-        text: 'Delete this message?',
+        text: isChatMessageOnlyMine(msgEl) ? 'Delete this message?' : 'Delete this message for everyone?',
         imageUrl: images.delete,
         showCancelButton: true,
-        showDenyButton: canDeleteForEveryone,
         focusCancel: true,
-        customClass: { confirmButton: 'mirotalk-swal-destructive', denyButton: 'mirotalk-swal-destructive' },
-        confirmButtonText: canDeleteForEveryone ? 'Delete for me' : 'Delete',
-        denyButtonText: 'Delete for everyone',
+        customClass: { confirmButton: 'mirotalk-swal-destructive' },
+        confirmButtonText: 'Delete',
         cancelButtonText: 'Cancel',
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
-        if (result.isConfirmed) {
-            removeChatMessageElement(msgEl);
-            playSound('delete');
-        } else if (result.isDenied && canDeleteForEveryone) {
+        // Checked again: my role can change, or the message be delivered, while the dialog is open
+        if (!result.isConfirmed || !msgEl.isConnected || !canDeleteChatMessage(msgEl)) return;
+
+        if (!isChatMessageOnlyMine(msgEl)) {
             sendToDataChannel({
                 type: 'chatDelete',
-                msg_id: msgId,
+                msg_id: msgEl.dataset.msgId,
                 fromId: myPeerId,
             });
-            removeChatMessageElement(msgEl);
-            playSound('delete');
         }
+        removeChatMessageElement(msgEl);
+        playSound('delete');
+    });
+}
+
+/**
+ * Nobody else has the message: ChatGPT conversation, or still waiting for people to join
+ * @param {HTMLElement} msgEl
+ * @returns {boolean}
+ */
+function isChatMessageOnlyMine(msgEl) {
+    const { msgId, fromId, chatType, chatPeer } = msgEl.dataset;
+    if (!fromId && chatType === 'private' && chatPeer === CHAT_GPT_NAME) return true;
+    return waitingMessages?.get(msgId)?.delivered === false;
+}
+
+/**
+ * Never offer a delete that would leave the message to the others
+ * @param {HTMLElement} msgEl
+ * @returns {boolean}
+ */
+function canDeleteChatMessage(msgEl) {
+    return isChatMessageOnlyMine(msgEl) || canDeleteSharedChatMessage(msgEl.dataset.fromId, msgEl.dataset.msgId);
+}
+
+/**
+ * Show the delete button only on the messages I can delete
+ * @param {Iterable<HTMLElement>} msgEls
+ */
+function updateChatDeleteButtons(msgEls = msgerChat.querySelectorAll('.msg')) {
+    msgEls.forEach((msgEl) => {
+        const deleteBtn = msgEl.querySelector('button[id^="msg-delete-"]');
+        if (deleteBtn) deleteBtn.style.display = canDeleteChatMessage(msgEl) ? '' : 'none';
     });
 }
 

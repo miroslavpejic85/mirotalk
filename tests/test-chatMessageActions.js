@@ -51,6 +51,8 @@ function setup() {
     vm.runInContext(
         `const CHAT_GPT_NAME = 'ChatGPT';
         const myPeerId = 'me';
+        const isPresenter = false;
+        const waitingMessages = null;
         const isSpeechSynthesisSupported = true;
         const speechUtterances = new Map();
         const isMobileDevice = true;
@@ -78,6 +80,10 @@ function setup() {
             'speechElementText',
             'isValidHttpURL',
             'isOwnSharedChatMessage',
+            'isChatMessageOnlyMine',
+            'canDeleteChatMessage',
+            'canDeleteSharedChatMessage',
+            'updateChatDeleteButtons',
         ]
             .map(extractFunction)
             .join('\n')}
@@ -85,7 +91,9 @@ function setup() {
         context
     );
     const buttons = (n) =>
-        [...window.document.querySelectorAll(`#msg-${n} button[id^="msg-"]`)].map((b) => b.id.split('-')[1]);
+        [...window.document.querySelectorAll(`#msg-${n} button[id^="msg-"]`)]
+            .filter((b) => b.style.display !== 'none')
+            .map((b) => b.id.split('-')[1]);
     return { ...context.api, window, buttons, copied, spoken };
 }
 
@@ -119,8 +127,8 @@ describe('chat message actions', () => {
 
     it('hides Speech for image messages in the ChatGPT chat', () => {
         const { appendMessage, buttons } = setup();
-        appendMessage('Me', '', 'right', `<img src="${GIF_URL}">`, false, null, 'ChatGPT');
-        appendMessage('ChatGPT', '', 'left', 'Hi, how can I help?', false, null, 'Me');
+        appendMessage('Me', '', 'right', `<img src="${GIF_URL}">`, true, null, 'ChatGPT');
+        appendMessage('ChatGPT', '', 'left', 'Hi, how can I help?', true, null, 'Me');
         assert.deepEqual(buttons(0), ['delete', 'copy', 'reaction']);
         assert.deepEqual(buttons(1), ['delete', 'copy', 'reaction', 'speech']);
     });
@@ -137,8 +145,9 @@ describe('chat message actions', () => {
             for (const id of Object.keys(allPeers)) {
                 const { window } = new JSDOM('<div id="msgerChat"></div>');
                 const chat = window.document.getElementById('msgerChat');
-                const state = { answer: 'isDenied', canDeleteForEveryone: null };
+                const state = { dialog: null, whileOpen() {} };
                 const context = vm.createContext({
+                    CHAT_GPT_NAME: 'ChatGPT',
                     allPeers,
                     myPeerId: id,
                     isPresenter: id === HOST,
@@ -158,8 +167,9 @@ describe('chat message actions', () => {
                     swBg: '',
                     Swal: {
                         fire: async (options) => {
-                            state.canDeleteForEveryone = options.showDenyButton;
-                            return { [state.answer]: true };
+                            state.dialog = options.text;
+                            state.whileOpen();
+                            return { isConfirmed: true };
                         },
                     },
                     sendToDataChannel: (data) =>
@@ -172,8 +182,11 @@ describe('chat message actions', () => {
                         'deleteMessage',
                         'removeChatMessageElement',
                         'handleDataChannelChatDelete',
-                        'canDeleteSharedChatMessage',
                         'isOwnSharedChatMessage',
+                        'isChatMessageOnlyMine',
+                        'canDeleteChatMessage',
+                        'canDeleteSharedChatMessage',
+                        'updateChatDeleteButtons',
                     ]
                         .map(extractFunction)
                         .join('\n'),
@@ -181,42 +194,46 @@ describe('chat message actions', () => {
                 );
                 clients[id] = { chat, context, state };
             }
-            const show = (id, from, type = 'public') => {
+            const show = (id, from, type = 'public', chatPeer = '') => {
                 const side = from === id ? 'right' : 'left';
                 clients[id].chat.innerHTML =
-                    `<div id="msg-0" class="msg ${side}-msg" data-msg-id="m-1" data-from-id="${from}" data-chat-type="${type}"></div>`;
+                    `<div id="msg-0" class="msg ${side}-msg" data-msg-id="m-1" data-from-id="${from}" data-chat-type="${type}" data-chat-peer="${chatPeer}"><button id="msg-delete-0"></button></div>`;
+                clients[id].context.updateChatDeleteButtons();
             };
             const post = (from, to = Object.keys(clients)) => {
                 const type = to.length === 3 ? 'public' : 'private';
                 to.forEach((id) => show(id, from, type));
             };
-            const remove = async (id, answer = 'isDenied') => {
-                clients[id].state.answer = answer;
+            const remove = async (id) => {
                 clients[id].context.deleteMessage('msg-0');
                 await new Promise((r) => setImmediate(r));
-                return clients[id].state.canDeleteForEveryone;
+                return clients[id].state.dialog;
             };
+            const hasBin = (id) => clients[id].chat.querySelector('button').style.display !== 'none';
             const left = () => Object.keys(clients).filter((id) => clients[id].chat.children.length);
-            return { clients, show, post, remove, left };
+            return { clients, show, post, remove, hasBin, left };
         }
 
+        const FOR_EVERYONE = 'Delete this message for everyone?';
+
         it('lets guests delete only their own messages', async () => {
-            const { clients, post, remove, left } = setupRoom();
+            const { clients, post, remove, hasBin, left } = setupRoom();
             post('ann');
-            assert.equal(await remove('bob', 'isDismissed'), false);
+            assert.deepEqual([HOST, 'ann', 'bob'].map(hasBin), [true, true, false]);
+            assert.equal(await remove('bob'), null);
 
             // Not even with a forged request
             clients.bob.context.sendToDataChannel({ type: 'chatDelete', msg_id: 'm-1', fromId: 'ann' });
             assert.deepEqual(left(), [HOST, 'ann', 'bob']);
 
-            assert.equal(await remove('ann'), true);
+            assert.equal(await remove('ann'), FOR_EVERYONE);
             assert.deepEqual(left(), []);
         });
 
         it('lets the host delete the messages of the others', async () => {
             const { clients, post, remove, left } = setupRoom();
             post('ann');
-            assert.equal(await remove(HOST), true);
+            assert.equal(await remove(HOST), FOR_EVERYONE);
             assert.deepEqual(left(), []);
             // The message was never unread for its author
             assert.equal(clients.ann.context.unreadMessages.public, 2);
@@ -226,28 +243,61 @@ describe('chat message actions', () => {
         it('lets the host delete a private message received from a guest, for both', async () => {
             const { post, remove, left } = setupRoom();
             post('ann', [HOST, 'ann']);
-            assert.equal(await remove(HOST), true);
+            assert.equal(await remove(HOST), FOR_EVERYONE);
             assert.deepEqual(left(), []);
         });
 
         it('lets the host delete own messages sent before a page reload', async () => {
             const { post, remove, left } = setupRoom();
             post('host-before-reload');
-            assert.equal(await remove(HOST), true);
+            assert.equal(await remove(HOST), FOR_EVERYONE);
             assert.deepEqual(left(), []);
         });
 
-        it('keeps the message for the others with "Delete for me"', async () => {
-            const { post, remove, left } = setupRoom();
-            post('ann');
-            await remove(HOST, 'isConfirmed');
-            assert.deepEqual(left(), ['ann', 'bob']);
+        it('hides the bin of guest messages sent before a page reload, instead of deleting them only locally', async () => {
+            const { post, remove, hasBin, left } = setupRoom();
+            post('ann-before-reload');
+            assert.equal(hasBin('ann'), false);
+            assert.equal(await remove('ann'), null);
+            assert.deepEqual(left(), [HOST, 'ann', 'bob']);
         });
 
-        it('offers only a local delete for ChatGPT messages', async () => {
-            const { show, remove } = setupRoom();
-            show(HOST, '', 'private');
-            assert.equal(await remove(HOST), false);
+        it('follows a role change, also while the dialog is open', async () => {
+            const { clients, post, remove, hasBin, left } = setupRoom();
+            post('ann');
+            const { context, state } = clients[HOST];
+            state.whileOpen = () => (context.isPresenter = false);
+            assert.equal(await remove(HOST), FOR_EVERYONE);
+            assert.deepEqual(left(), [HOST, 'ann', 'bob']);
+
+            context.updateChatDeleteButtons();
+            assert.equal(hasBin(HOST), false);
+        });
+
+        it('deletes for everyone a message delivered while the dialog is open', async () => {
+            const { clients, post, remove, left } = setupRoom();
+            const waiting = { delivered: false };
+            clients.ann.context.waitingMessages = { get: () => waiting, remove() {} };
+            post('ann');
+            clients.ann.state.whileOpen = () => (waiting.delivered = true);
+            assert.equal(await remove('ann'), 'Delete this message?');
+            assert.deepEqual(left(), []);
+        });
+
+        it('deletes ChatGPT messages without telling the others', async () => {
+            const { clients, show, remove, left } = setupRoom();
+            let sent = 0;
+            clients.bob.context.sendToDataChannel = () => sent++;
+            show('bob', '', 'private', 'ChatGPT');
+            assert.equal(await remove('bob'), 'Delete this message?');
+            assert.deepEqual(left(), []);
+            assert.equal(sent, 0);
+        });
+
+        it('has no bin on file notices, which are not shared messages', () => {
+            const { show, hasBin } = setupRoom();
+            show(HOST, '');
+            assert.equal(hasBin(HOST), false);
         });
     });
 
