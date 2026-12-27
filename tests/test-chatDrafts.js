@@ -42,6 +42,7 @@ describe('unsent chat messages', () => {
             getId: () => null,
             clearUnreadMessages: noop,
             updateConversationUi: noop,
+            updateMsgerBackBtn: noop,
             filterMessagesByConversation: noop,
             checkLineBreaks: noop,
             refreshUnreadBadges: noop,

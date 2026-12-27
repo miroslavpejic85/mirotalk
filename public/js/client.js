@@ -944,6 +944,8 @@ const PANEL_SLIDE_OUT_MS = 200; // keep in sync with .panel-slide-out in client.
 let isChatRoomVisible = false;
 let isParticipantsVisible = false;
 let isChatOpenedByParticipantsBtn = false;
+let isConversationPickedFromList = false; // the open conversation was picked in the participants list
+let isMsgerBackBtnToList = false;
 let isOpeningParticipants = false;
 let isCaptionBoxVisible = false;
 let isChatEmojiVisible = false;
@@ -10789,10 +10791,7 @@ function setChatRoomBtn() {
     });
 
     // leave the private conversation
-    msgerBackBtn.addEventListener('click', () => {
-        setActiveConversation('public');
-        if (!isMobileDevice) msgerInput.focus();
-    });
+    msgerBackBtn.addEventListener('click', msgerBack);
 
     // close chat room
     msgerClose.addEventListener('click', (e) => {
@@ -17127,6 +17126,43 @@ function syncChatToolbarButtons() {
         participantsBtn.setAttribute('aria-pressed', participantsActive ? 'true' : 'false');
         participantsBtn.setAttribute('aria-expanded', participantsActive ? 'true' : 'false');
     }
+    updateMsgerBackBtn();
+}
+
+function isParticipantsListShown() {
+    if (isChatPinned) return msgerDraggable.classList.contains('msger-pinned-sidebar-open');
+    if (isMobileDevice || window.innerWidth <= 820) return isParticipantsVisible;
+    return true; // floating: always beside the chat
+}
+
+function isMsgerBackToList() {
+    return isConversationPickedFromList && !isParticipantsListShown();
+}
+
+function updateMsgerBackBtn() {
+    const toList = isMsgerBackToList();
+    if (toList === isMsgerBackBtnToList) return;
+    isMsgerBackBtnToList = toList;
+    setTippy(msgerBackBtn, toList ? 'Back to participants' : 'Back to everyone', 'bottom');
+}
+
+/**
+ * Leave the private conversation: back to the participants list it was picked from, or to everyone
+ */
+function msgerBack() {
+    if (!isMsgerBackToList()) {
+        setActiveConversation('public');
+        if (!isMobileDevice) msgerInput.focus();
+        return;
+    }
+    if (isChatPinned) {
+        openPinnedParticipantsSidebar();
+        syncChatToolbarButtons();
+        return;
+    }
+    // On small screens the list has no Everyone entry: closing it must show the public chat, not this one again
+    setActiveConversation('public');
+    syncParticipantsPanelVisibility(true);
 }
 
 function shouldDockParticipantsPanel() {
@@ -18988,6 +19024,7 @@ function setActiveConversation(type = 'public', peerName = '', peerId = '') {
     };
     switchChatDraft();
     isChatOpenedByParticipantsBtn = false; // the chat is in use now: closing the participants returns to it
+    isConversationPickedFromList = false;
 
     if (type === 'private' && peerId) {
         clearUnreadMessages('private', peerId);
@@ -18996,6 +19033,7 @@ function setActiveConversation(type = 'public', peerName = '', peerId = '') {
     }
 
     updateConversationUi();
+    updateMsgerBackBtn();
     filterMessagesByConversation();
 
     if (isChatRoomVisible) {
@@ -19979,6 +20017,7 @@ function addMsgerPrivateBtn(
         }
         const selectedPeerId = msgerPrivateBtn.dataset.peerId || peerId;
         setActiveConversation('private', msgerPrivateBtn.dataset.value, selectedPeerId);
+        isConversationPickedFromList = true;
         msgerDraggable.classList.remove('msger-pinned-sidebar-open');
         if (shouldDockParticipantsPanel()) {
             msgerCPBtn.classList.remove('active');
@@ -19986,6 +20025,7 @@ function addMsgerPrivateBtn(
         } else {
             syncParticipantsPanelVisibility(false);
         }
+        updateMsgerBackBtn();
         msgerInput.focus();
     });
 
