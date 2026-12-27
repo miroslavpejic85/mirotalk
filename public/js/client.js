@@ -2288,6 +2288,7 @@ function applyPresenterStatus() {
     setPresenterBadge(getId('myScreenPeerName'), isPresenter);
     updateEditorLockUI();
     updateEditorSaveTools();
+    updateWhiteboardSaveBtn();
     updateFileSharingTools();
     roomPolls?.render(); // presenter can manage every poll
 
@@ -22580,6 +22581,7 @@ function handleModeration(data) {
     elemDisplay(msgerSaveBtn, canSaveChat(), 'inline');
     updateFileSharingTools();
     updateEditorSaveTools();
+    updateWhiteboardSaveBtn();
 }
 
 /**
@@ -25014,9 +25016,17 @@ function wbCanvasClear() {
 }
 
 /**
+ * Whiteboard: hide the save button when a presenter blocked it for the participants
+ */
+function updateWhiteboardSaveBtn() {
+    elemDisplay(whiteboardSaveBtn, !roomModeration?.isBlocked('whiteboard_cant_save'), 'flex');
+}
+
+/**
  * Whiteboard: save as images png
  */
 function wbCanvasSaveImg() {
+    if (roomModeration?.block('whiteboard_cant_save')) return;
     // Export the board area plus any content outside it, at scene scale, whatever the current view
     const board = wbGetBoardRect();
     const content = wbGetContentRect() || board;

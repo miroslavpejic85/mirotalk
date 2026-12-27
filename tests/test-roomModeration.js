@@ -209,6 +209,7 @@ describe('room moderation', () => {
                 elemDisplay: (el, isShown, mode) => (el.style.display = isShown ? mode : 'none'),
                 updateFileSharingTools() {},
                 updateEditorSaveTools() {},
+                updateWhiteboardSaveBtn() {},
             });
             vm.runInContext(`${extract('canSaveChat')}\n${extract('handleModeration')}`, context);
             const isShownWith = (status) => {
@@ -235,6 +236,7 @@ describe('room moderation', () => {
                 canSaveChat: () => true,
                 elemDisplay() {},
                 updateEditorSaveTools() {},
+                updateWhiteboardSaveBtn() {},
                 sendFileInfo: {},
                 sendFileDiv: {},
                 sendProgress: {},
@@ -303,6 +305,7 @@ describe('room moderation', () => {
                 canSaveChat: () => true,
                 elemDisplay: (el, isShown, mode) => el.style && (el.style.display = isShown ? mode : 'none'),
                 updateFileSharingTools() {},
+                updateWhiteboardSaveBtn() {},
                 getDataTimeString: () => '',
                 saveBlobToFile: (blob, name) => saved.push(name),
                 copyTextToClipboard: async (text) => copied.push(text),
@@ -347,6 +350,47 @@ describe('room moderation', () => {
             assert.equal(isHidden(), false);
             assert.equal(isPrevented('copy', root.firstChild), false);
             assert.deepEqual([copied.length, saved.length], [1, 1]);
+        });
+
+        it('blocks saving the whiteboard for the participants only', () => {
+            const saved = [];
+            const whiteboardSaveBtn = dom.window.document.getElementById('whiteboardSaveBtn');
+            const context = vm.createContext({
+                roomModeration: moderation,
+                whiteboardSaveBtn,
+                msgerSaveBtn: {},
+                canSaveChat: () => true,
+                elemDisplay: (el, isShown, mode) => el.style && (el.style.display = isShown ? mode : 'none'),
+                updateFileSharingTools() {},
+                updateEditorSaveTools() {},
+                wbIsExporting: false,
+                wbGetBoardRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+                wbGetContentRect: () => null,
+                wbCanvas: { getZoom: () => 1, viewportTransform: [1, 0, 0, 1, 0, 0], toDataURL: () => 'data:' },
+                getDataTimeString: () => '',
+                saveDataToFile: (dataURL, name) => saved.push(name),
+                playSound() {},
+            });
+            const names = ['handleModeration', 'updateWhiteboardSaveBtn', 'wbCanvasSaveImg'];
+            vm.runInContext(names.map(extract).join('\n'), context);
+            const isHidden = () => whiteboardSaveBtn.style.display === 'none';
+
+            context.handleModeration({ rules: { whiteboard_cant_save: true } });
+            context.wbCanvasSaveImg();
+            assert.equal(isHidden(), true);
+            assert.deepEqual([saved.length, notices.length], [0, 1]);
+
+            isPresenter = true;
+            context.updateWhiteboardSaveBtn();
+            context.wbCanvasSaveImg();
+            assert.equal(isHidden(), false);
+            assert.equal(saved.length, 1);
+
+            isPresenter = false;
+            context.handleModeration({ rules: { whiteboard_cant_save: false } });
+            context.wbCanvasSaveImg();
+            assert.equal(isHidden(), false);
+            assert.equal(saved.length, 2);
         });
 
         it('drops the chat messages of restricted peers on the receiver', () => {

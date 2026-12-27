@@ -48,6 +48,10 @@ const MODERATION_NOTICES = {
         on: t('The presenter does not allow participants to save or copy the editor'),
         off: t('You can save and copy the editor again'),
     }),
+    whiteboard_cant_save: (t) => ({
+        on: t('The presenter does not allow participants to save the whiteboard'),
+        off: t('You can save the whiteboard again'),
+    }),
 };
 
 /** A held key or repeated clicks must not stack the same notice */
