@@ -34,6 +34,8 @@ python3 token.py # rename token in something else
 
 The server response will contain a meeting URL that can be embedded in your client using an iframe.
 
+The `meeting` folder also has `getMeeting`, `endMeeting`, `removePeer` and `peerAction` (mute, stop camera or screen share). See [all endpoints](https://docs.mirotalk.com/mirotalk-p2p/api/) for the settings they need.
+
 ---
 
 ## Choose what participants can use

@@ -29,7 +29,6 @@ dependencies: {
     nodemailer              : https://www.npmjs.com/package/nodemailer
     openai                  : https://www.npmjs.com/package/openai
     socket.io               : https://www.npmjs.com/package/socket.io
-    swagger-ui-express      : https://www.npmjs.com/package/swagger-ui-express
     uuid                    : https://www.npmjs.com/package/uuid
 }
 */
@@ -41,7 +40,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.64
+ * @version 2.6.70
  *
  */
 
@@ -418,7 +417,6 @@ function getBreakoutTicket(token, roomId, peerUuid) {
 
 // Swagger config
 const yaml = require('js-yaml');
-const swaggerUi = require('swagger-ui-express');
 const swaggerDocument = yaml.load(fs.readFileSync(path.join(__dirname, '/../api/swagger.yaml'), 'utf8'));
 
 // Api config
@@ -427,6 +425,7 @@ const apiBasePath = '/api/v1'; // api endpoint path
 const api_docs = host + apiBasePath + '/docs'; // api docs
 const api_key_secret = config.api.keySecret;
 const api_disabled = config.api.disabled;
+const api_manage_meetings = config.api.manageMeetings === true;
 
 // Ngrok config
 const ngrok = require('@ngrok/ngrok');
@@ -853,7 +852,9 @@ app.use(
         },
     })
 ); // Parse URL-encoded bodies
-app.use(apiBasePath + '/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument)); // api docs
+// API docs (Scalar), generated from app/api/swagger.yaml
+app.get(apiBasePath + '/docs/openapi.json', (req, res) => res.json(swaggerDocument));
+app.use(apiBasePath + '/docs', express.static(path.join(__dirname, '../api/docs')));
 
 app.use((req, res, next) => {
     const ipAddress = getIP(req);
@@ -1401,7 +1402,7 @@ app.get('/:roomId', (req, res) => {
 
 /**
     MiroTalk API v1
-    For api docs we use: https://swagger.io/
+    For api docs we use: https://github.com/scalar/scalar
 */
 
 // request stats list
@@ -1553,6 +1554,65 @@ app.post(`${apiBasePath}/join`, (req, res) => {
         join: joinURL,
     });
 });
+
+// request meeting details endpoint
+app.get(`${apiBasePath}/meeting/:room`, (req, res) => {
+    handleMeetingRequest(req, res, 'get meeting', !api_disabled.includes('meetings'), (api) =>
+        api.getMeeting(peers, req.params.room)
+    );
+});
+
+// request end meeting endpoint
+app.delete(`${apiBasePath}/meeting/:room`, (req, res) => {
+    const { room } = req.params;
+    handleMeetingRequest(req, res, 'end meeting', api_manage_meetings, (api) =>
+        api.endMeeting(peers, room, req.body?.message, { rooms: getRoomFamily(room), kickPeer: kickPeerByApi })
+    );
+});
+
+// request remove participant endpoint
+app.delete(`${apiBasePath}/meeting/:room/peer/:peerId`, (req, res) => {
+    const { room, peerId } = req.params;
+    handleMeetingRequest(req, res, 'remove participant', api_manage_meetings, (api) =>
+        api.removePeer(peers, room, peerId, req.body?.message, { kickPeer: kickPeerByApi })
+    );
+});
+
+// request participant action endpoint
+app.post(`${apiBasePath}/meeting/:room/peer/:peerId/action`, (req, res) => {
+    const { room, peerId } = req.params;
+    handleMeetingRequest(req, res, 'participant action', api_manage_meetings, (api) =>
+        api.peerAction(peers, room, peerId, req.body?.action, {
+            sendAction: (peer_id, peer_action) =>
+                sockets[peer_id]?.emit('peerAction', { peer_id, peer_name: 'API', peer_action }),
+        })
+    );
+});
+
+function handleMeetingRequest(req, res, name, allowed, run) {
+    if (!allowed) {
+        return res.status(403).json({
+            success: false,
+            error: 'This endpoint has been disabled. Please contact the administrator for further information.',
+        });
+    }
+    const { host, authorization } = req.headers;
+    const api = new ServerApi(host, authorization, api_key_secret);
+    if (!api.isAuthorized()) {
+        log.debug(`MiroTalk ${name} - Unauthorized`, { header: req.headers, body: req.body });
+        return res.status(403).json({ error: 'Unauthorized!' });
+    }
+    if (api.usesDefaultSecret()) {
+        return res.status(403).json({ success: false, error: 'Set your own API_KEY_SECRET to use this endpoint.' });
+    }
+    const { status = 200, ...result } = run(api);
+    res.status(status).json(result);
+    log.debug(`MiroTalk ${name} - Authorized`, { header: req.headers, params: req.params, result });
+}
+
+function kickPeerByApi(room_id, peer_id, reason) {
+    kickPeer(room_id, peer_id, { peer_name: 'API', peer_kicked_reason: reason, banned: false });
+}
 
 /*
     MiroTalk Slack app v1
@@ -3718,9 +3778,6 @@ io.sockets.on('connect', async (socket) => {
         if (isPresenter && isPeerInRoom(room_id, peer_id)) {
             log.debug('[' + socket.id + '] kick out peer [' + peer_id + '] from room_id [' + room_id + ']');
 
-            // A kicked peer cannot use its breakout ticket to get past the room lock
-            revokeBreakoutTickets(sockets[peer_id]);
-
             // Presenters can't be banned
             const banned =
                 ban === true &&
@@ -3731,16 +3788,8 @@ io.sockets.on('connect', async (socket) => {
                     identity: sockets[peer_id]?.authIdentity,
                 });
 
-            await sendToPeer(peer_id, sockets, 'kickOut', {
-                peer_name: peers[room_id][socket.id].peer_name,
-                peer_kicked_reason: peer_kicked_reason,
-                banned,
-            });
-
-            // An ejected participant can't come back with the role it was given during the meeting
-            if (isGrantedPresenter(room_id, peer_id)) delete presenters[room_id][peer_id];
-
-            scheduleForcedDisconnect(room_id, [peer_id], socket.id);
+            const sender_name = peers[room_id][socket.id].peer_name;
+            kickPeer(room_id, peer_id, { peer_name: sender_name, peer_kicked_reason, banned }, socket.id);
         }
     });
 
@@ -5386,6 +5435,25 @@ function scheduleForcedDisconnect(room_id, peer_ids, sender_id) {
         }, FORCED_EXIT_GRACE_MS);
         timer.unref?.();
     }
+}
+
+/**
+ * Ask a peer to leave the room, and make sure it does
+ * @param {string} room_id
+ * @param {string} peer_id
+ * @param {object} notice who removed it and why, shown to the peer
+ * @param {string} [sender_id] socket id of the presenter performing the action
+ */
+function kickPeer(room_id, peer_id, notice, sender_id) {
+    // A kicked peer cannot use its breakout ticket to get past the room lock
+    revokeBreakoutTickets(sockets[peer_id]);
+
+    sockets[peer_id]?.emit('kickOut', notice);
+
+    // An ejected participant can't come back with the role it was given during the meeting
+    if (isGrantedPresenter(room_id, peer_id)) delete presenters[room_id][peer_id];
+
+    scheduleForcedDisconnect(room_id, [peer_id], sender_id);
 }
 
 /**

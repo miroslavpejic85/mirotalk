@@ -116,6 +116,63 @@ describe('test-api', () => {
             const result = serverApi.getMeetings(roomList);
             result.should.deepEqual(roomList);
         });
+
+        it('should never return the password of a locked room', () => {
+            const roomList = { room1: { lock: true, password: 'secret', peer1: {} } };
+            serverApi.getMeetings(roomList).should.deepEqual({ room1: { lock: true, peer1: {} } });
+            roomList.room1.password.should.equal('secret');
+        });
+    });
+
+    describe('meeting management', () => {
+        const peers = {
+            room1: { lock: true, password: 'secret', peer1: { peer_name: 'John', peer_audio_status: true } },
+            breakout1: { peer2: { peer_name: 'Jane' } },
+        };
+
+        it('should return the participants without the room settings', () => {
+            const { meeting } = serverApi.getMeeting(peers, 'room1');
+            meeting.peers.should.have.length(1);
+            meeting.peers[0].should.containEql({ id: 'peer1', name: 'John', audio: true, video: false });
+            JSON.stringify(meeting).should.not.containEql('secret');
+        });
+
+        it('should report missing rooms, participants and invalid actions', () => {
+            const kickPeer = sinon.stub();
+            const sendAction = sinon.stub();
+
+            for (const room of ['nope', '__proto__', 'constructor']) {
+                serverApi.getMeeting(peers, room).status.should.equal(404);
+                serverApi.endMeeting(peers, room, '', { kickPeer }).status.should.equal(404);
+            }
+            for (const id of ['nope', 'password']) {
+                serverApi.removePeer(peers, 'room1', id, '', { kickPeer }).status.should.equal(404);
+                serverApi.peerAction(peers, 'room1', id, 'mute', { sendAction }).status.should.equal(404);
+            }
+            for (const action of ['ejectAll', 'toString', undefined]) {
+                serverApi.peerAction(peers, 'room1', 'peer1', action, { sendAction }).status.should.equal(400);
+            }
+            kickPeer.called.should.be.false();
+            sendAction.called.should.be.false();
+        });
+
+        it('should end the meeting for everyone, breakout rooms included', () => {
+            const kickPeer = sinon.stub();
+            const rooms = ['room1', 'breakout1'];
+            serverApi.endMeeting(peers, 'room1', ' Time\nis up ', { rooms, kickPeer }).success.should.be.true();
+            kickPeer.args.should.deepEqual([
+                ['room1', 'peer1', 'Time is up'],
+                ['breakout1', 'peer2', 'Time is up'],
+            ]);
+        });
+
+        it('should map actions to the notifications the clients handle', () => {
+            const sendAction = sinon.stub();
+            for (const action of ['mute', 'stopVideo', 'stopScreen']) {
+                serverApi.peerAction(peers, 'room1', 'peer1', action, { sendAction }).success.should.be.true();
+            }
+            sendAction.args.map(([, action]) => action).should.deepEqual(['muteAudio', 'hideVideo', 'stopScreen']);
+        });
     });
 
     describe('getActiveRooms', () => {

@@ -9,6 +9,26 @@ const config = require('./config');
 const { getJwtKeys } = require('./jwtSecret');
 const RoomBreakouts = require('./roomBreakouts');
 const JWT_EXP = config.jwt.exp;
+const DEFAULT_API_KEY_SECRET = 'mirotalkp2p_default_secret';
+const KICK_REASON_MAX_LENGTH = 200;
+const ROOM_META_KEYS = new Set(['lock', 'password', 'joinLock']);
+// API action name => 'peerAction' notification the participant's app already handles
+const PEER_ACTIONS = { mute: 'muteAudio', stopVideo: 'hideVideo', stopScreen: 'stopScreen' };
+
+function getRoomPeers(peers, room) {
+    if (!Object.hasOwn(peers, room)) return [];
+    return Object.entries(peers[room]).filter(([key]) => !ROOM_META_KEYS.has(key));
+}
+
+function findPeerError(peers, room, peerId) {
+    const roomPeers = getRoomPeers(peers, room);
+    if (!roomPeers.length) return { success: false, status: 404, error: 'Room not found' };
+    if (!roomPeers.some(([id]) => id === peerId)) {
+        return { success: false, status: 404, error: 'Participant not found' };
+    }
+    return null;
+}
+
 module.exports = class ServerApi {
     constructor(host = null, authorization = null, api_key_secret = null) {
         this._host = host;
@@ -23,14 +43,27 @@ module.exports = class ServerApi {
         return true;
     }
 
+    usesDefaultSecret() {
+        return this._api_key_secret === DEFAULT_API_KEY_SECRET;
+    }
+
+    // Plain-text reason shown to the participants (clients render it as text)
+    static normalizeReason(message) {
+        if (typeof message !== 'string') return '';
+        return message
+            .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+            .trim()
+            .slice(0, KICK_REASON_MAX_LENGTH)
+            .trim();
+    }
+
     getStats(peers, timestamp = new Date().toISOString()) {
-        const metaKeys = new Set(['lock', 'password', 'joinLock']);
         let totalRooms = 0;
         let totalPeers = 0;
 
         for (const room_id in peers) {
             totalRooms++; // Increment room count
-            totalPeers += Object.keys(peers[room_id]).filter((k) => !metaKeys.has(k)).length;
+            totalPeers += Object.keys(peers[room_id]).filter((k) => !ROOM_META_KEYS.has(k)).length;
         }
 
         return {
@@ -41,7 +74,6 @@ module.exports = class ServerApi {
     }
 
     getActiveRooms(roomList) {
-        const metaKeys = new Set(['lock', 'password', 'joinLock']);
         return Object.entries(roomList).map(([roomId, room]) => {
             // Breakout room display name given by the presenter
             const name = RoomBreakouts.isBreakoutRoom(roomId)
@@ -50,7 +82,10 @@ module.exports = class ServerApi {
             return {
                 id: roomId,
                 ...(name ? { name } : {}),
-                peers: room && typeof room === 'object' ? Object.keys(room).filter((k) => !metaKeys.has(k)).length : 0,
+                peers:
+                    room && typeof room === 'object'
+                        ? Object.keys(room).filter((k) => !ROOM_META_KEYS.has(k)).length
+                        : 0,
                 // Same form as the client's getJoinRoomPath(), so # ? / % in the name survive
                 join: this.getProtocol() + this._host + '/join/' + this.encodeRoomPath(roomId),
             };
@@ -70,10 +105,61 @@ module.exports = class ServerApi {
     getMeetings(peers) {
         const meetings = {};
         for (const room_id in peers) {
-            const meeting = peers[room_id];
+            // The password of a locked room is never exposed
+            const { password, ...meeting } = peers[room_id];
             meetings[room_id] = meeting;
         }
         return meetings;
+    }
+
+    getMeeting(peers, room) {
+        const roomPeers = getRoomPeers(peers, room);
+        if (!roomPeers.length) return { success: false, status: 404, error: 'Room not found' };
+        return {
+            success: true,
+            meeting: {
+                roomId: room,
+                peers: roomPeers.map(([id, peer]) => ({
+                    id,
+                    name: peer.peer_name,
+                    presenter: Boolean(peer.peer_presenter),
+                    video: Boolean(peer.peer_video_status),
+                    audio: Boolean(peer.peer_audio_status),
+                    screen: Boolean(peer.peer_screen_status),
+                    hand: Boolean(peer.peer_hand_status),
+                    os: peer.os || '',
+                    browser: peer.browser || '',
+                })),
+            },
+        };
+    }
+
+    // rooms: the room plus its breakout rooms
+    endMeeting(peers, room, message, { rooms = [room], kickPeer }) {
+        const targets = rooms.flatMap((roomId) => getRoomPeers(peers, roomId).map(([id]) => [roomId, id]));
+        if (!targets.length) return { success: false, status: 404, error: 'Room not found' };
+        const reason = ServerApi.normalizeReason(message);
+        for (const [roomId, id] of targets) kickPeer(roomId, id, reason);
+        return { success: true, message: 'Meeting ended', room };
+    }
+
+    removePeer(peers, room, peerId, message, { kickPeer }) {
+        const error = findPeerError(peers, room, peerId);
+        if (error) return error;
+        kickPeer(room, peerId, ServerApi.normalizeReason(message));
+        return { success: true, message: 'Participant removed', room, peerId };
+    }
+
+    // Like the same action from a presenter: the participant's app applies it and can undo it
+    peerAction(peers, room, peerId, action, { sendAction }) {
+        if (!Object.hasOwn(PEER_ACTIONS, action)) {
+            const actions = Object.keys(PEER_ACTIONS).join(', ');
+            return { success: false, status: 400, error: `Invalid action, use one of: ${actions}` };
+        }
+        const error = findPeerError(peers, room, peerId);
+        if (error) return error;
+        sendAction(peerId, PEER_ACTIONS[action]);
+        return { success: true, message: 'Action sent', room, peerId, action };
     }
 
     getMeetingURL() {

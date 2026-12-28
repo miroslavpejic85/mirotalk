@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.6.64 - Configuration File
+ * MiroTalk P2P v.2.6.70 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -390,6 +390,7 @@ module.exports = {
     api: {
         keySecret: process.env.API_KEY_SECRET,
         disabled: parseJsonEnv(process.env.API_DISABLED, ['token', 'meetings']),
+        manageMeetings: getEnvBoolean(process.env.API_MANAGE_MEETINGS), // End meetings, remove or mute participants
     },
 
     // ==========================================
