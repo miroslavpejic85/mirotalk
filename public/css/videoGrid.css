@@ -307,6 +307,12 @@ body.video-buttons-on-hover .tile-center-bar > .navbar-session-time {
     display: none;
 }
 
+/* Camera status: my own does nothing on click, and a camera that is off already shows the avatar. Kept in the DOM,
+   client.js reads the status from it */
+.tile-center-bar > :is(#myVideoStatusIcon, .fa-video-slash) {
+    display: none;
+}
+
 .tile-session-time {
     z-index: 8;
     position: absolute;
