@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.62
+ * @version 2.6.63
  *
  */
 
@@ -11406,8 +11406,7 @@ function setChatRoomBtn() {
 
     // on input check 4emoji from map
     msgerInput.oninput = function () {
-        if (isChatPasteTxt) return;
-        this.value = replaceEmojiShortcuts(this.value);
+        if (!isChatPasteTxt) this.value = replaceEmojiShortcuts(this.value);
         checkLineBreaks();
     };
 
@@ -11416,9 +11415,21 @@ function setChatRoomBtn() {
         checkLineBreaks();
     };
 
+    // The text wraps differently when the chat is opened, pinned or resized
+    if (typeof ResizeObserver !== 'undefined') {
+        let inputWidth = 0;
+        new ResizeObserver(() => {
+            if (msgerInput.offsetWidth === inputWidth) return;
+            inputWidth = msgerInput.offsetWidth;
+            requestAnimationFrame(checkLineBreaks);
+        }).observe(msgerInput);
+    }
+
     // clean input msg txt
     msgerCleanTextBtn.addEventListener('click', (e) => {
+        isChatPasteTxt = false;
         cleanMessageInput();
+        if (!isMobileDevice) msgerInput.focus();
     });
 
     // paste to input msg txt
@@ -12129,6 +12140,7 @@ function setChatEmojiBtn() {
  */
 function addEmojiToMsg(data, event) {
     msgerInput.value += data.native;
+    checkLineBreaks();
     if (event?.shiftKey) return;
     hideChatEmojiPicker();
     if (!isMobileDevice) msgerInput.focus();
@@ -19255,6 +19267,7 @@ function pasteToMessageInput() {
             msgerInput.value += text;
             isChatPasteTxt = true;
             checkLineBreaks();
+            if (!isMobileDevice) msgerInput.focus();
         })
         .catch((err) => {
             console.error('Failed to read clipboard contents: ', err);
@@ -21018,7 +21031,7 @@ function getLineBreaks(text) {
 }
 
 /**
- * Check chat input line breaks and value length
+ * Fit the chat input to its text: one line when empty, then it grows up to maxHeight
  */
 function checkLineBreaks() {
     if (!msgerInput) return;
@@ -21027,7 +21040,8 @@ function checkLineBreaks() {
 
     const minHeight = 52;
     const maxHeight = 160;
-    const nextHeight = Math.min(Math.max(msgerInput.scrollHeight, minHeight), maxHeight);
+    const borders = msgerInput.offsetHeight - msgerInput.clientHeight;
+    const nextHeight = Math.min(Math.max(msgerInput.scrollHeight + borders, minHeight), maxHeight);
 
     msgerInput.style.height = `${nextHeight}px`;
 }

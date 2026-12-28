@@ -104,4 +104,20 @@ describe('unsent chat messages', () => {
         context.setActiveConversation('private', 'Alice', 'a1');
         assert.equal(context.msgerInput.value, 'secret');
     });
+
+    it('keeps fitting the input to the text typed after a paste', () => {
+        const start = clientJs.indexOf('    msgerInput.oninput = function () {');
+        const end = clientJs.indexOf('\n    };\n', clientJs.indexOf('    msgerInput.onpaste = ', start)) + 7;
+        let fits = 0;
+        context.checkLineBreaks = () => fits++;
+        context.replaceEmojiShortcuts = (text) => text.replace(':)', '🙂');
+        vm.runInContext(clientJs.slice(start, end), context);
+
+        context.msgerInput.onpaste();
+        fits = 0;
+        context.msgerInput.value = 'pasted :)';
+        context.msgerInput.oninput();
+        assert.equal(fits, 1);
+        assert.equal(context.msgerInput.value, 'pasted :)', 'pasted text is kept as it is');
+    });
 });
