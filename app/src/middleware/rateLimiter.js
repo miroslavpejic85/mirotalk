@@ -40,4 +40,17 @@ const createRoomTokenLimiter = rateLimit({
     keyGenerator: getClientIP,
 });
 
-module.exports = { loginLimiter, createRoomTokenLimiter };
+// Waiting page email alert: public endpoint that sends an email, so cap request volume per IP.
+const waitingAlertWindowMinutes = 10;
+const waitingAlertLimiter = rateLimit({
+    windowMs: waitingAlertWindowMinutes * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        message: `Too many waiting alerts. Please try again after ${plural(waitingAlertWindowMinutes)}.`,
+    },
+    keyGenerator: getClientIP,
+});
+
+module.exports = { loginLimiter, createRoomTokenLimiter, waitingAlertLimiter };

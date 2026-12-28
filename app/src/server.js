@@ -40,7 +40,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.70
+ * @version 2.6.71
  *
  */
 
@@ -113,7 +113,7 @@ const nodemailer = require('./lib/nodemailer');
 
 const packageJson = require('../../package.json');
 
-const { loginLimiter, createRoomTokenLimiter } = require('./middleware/rateLimiter');
+const { loginLimiter, createRoomTokenLimiter, waitingAlertLimiter } = require('./middleware/rateLimiter');
 const { isOidcConfiguredPresenter } = require('./oidcPresenter');
 const { parseHostUsers, isRoomAllowedForUser } = require('./hostUsers');
 
@@ -1060,6 +1060,24 @@ app.post('/isRoomActive', (req, res) => {
     } else {
         res.status(400).json({ message: 'Unauthorized' });
     }
+});
+
+// A guest is still on the "Waiting for host" page: let the host know by email
+app.post('/waitingAlert', waitingAlertLimiter, (req, res) => {
+    const { roomId } = checkXSS(req.body) || {};
+
+    if (!(hostCfg.protected || hostCfg.user_auth || OIDC.enabled)) {
+        return res.status(400).json({ message: 'Unauthorized' });
+    }
+    if (!Validate.isValidRoomName(roomId) || roomId.length > 256) {
+        return res.status(400).json({ message: 'Invalid room' });
+    }
+
+    const roomActive = Object.prototype.hasOwnProperty.call(peers, roomId);
+    if (!roomActive) nodemailer.sendWaitingAlert({ room_id: roomId });
+
+    // Same answer whether the email was sent or not: the page is public
+    res.status(200).json({ message: true });
 });
 
 // Check if Widget room active (exists)
@@ -2299,7 +2317,15 @@ io.sockets.on('connect', async (socket) => {
         ) {
             delete presenters[channel][socket.id];
             socket.lobbyOidcUser = { channel, user: oidcUser };
-            return holdInLobby(channel, cfg, peer_name, peer_avatar);
+            holdInLobby(channel, cfg, peer_name, peer_avatar);
+            const { osName, osVersion, browserName, browserVersion } = peer_info || {};
+            nodemailer.sendWaitingAlert({
+                room_id: channel,
+                peer_name: peer_name,
+                os: osName ? `${osName} ${osVersion}` : '',
+                browser: browserName ? `${browserName} ${browserVersion}` : '',
+            }); // .env EMAIL_WAITING_ALERT=true
+            return;
         }
 
         // Security: only a presenter can start the room-wide time limit (first one wins, can't be changed later)

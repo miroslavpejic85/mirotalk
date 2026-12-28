@@ -1,6 +1,7 @@
 'use strict';
 
 const nodemailer = require('nodemailer');
+const he = require('he');
 const Logs = require('../logs');
 const log = new Logs('NodeMailer');
 
@@ -9,6 +10,7 @@ const config = require('../config');
 // Email config
 const emailCfg = {
     alert: config.email.alert,
+    waiting: config.email.waiting,
     host: config.email.host,
     port: config.email.port,
     username: config.email.username,
@@ -68,6 +70,38 @@ function sendEmailAlert(event, data) {
     }
 
     if (subject && body) sendEmail(subject, body);
+}
+
+const WAITING_ROOM_COOLDOWN_MS = 10 * 60 * 1000; // one email per room, whatever the number of guests waiting
+const WAITING_ALERTS_WINDOW_MS = 60 * 60 * 1000;
+const WAITING_ALERTS_MAX = 30; // whole server: the waiting page is public and room names can be made up
+let waitingAlerts = []; // { room_id, time } of the alerts sent in the last hour
+
+/**
+ * Email the alerts recipient that a guest is waiting in the lobby or on the "Waiting for host" page
+ * @param {object} data { room_id, peer_name, os, browser }
+ * @returns {boolean} true if sent
+ */
+function sendWaitingAlert(data) {
+    if (!emailCfg.waiting || !isConfigValid(emailCfg)) return false;
+
+    const { room_id } = data;
+    const now = Date.now();
+
+    waitingAlerts = waitingAlerts.filter(({ time }) => now - time < WAITING_ALERTS_WINDOW_MS);
+
+    if (waitingAlerts.some((alert) => alert.room_id === room_id && now - alert.time < WAITING_ROOM_COOLDOWN_MS)) {
+        return false;
+    }
+
+    if (waitingAlerts.length >= WAITING_ALERTS_MAX) {
+        log.warn('Waiting alert skipped, too many alerts in the last hour', { room_id });
+        return false;
+    }
+
+    waitingAlerts.push({ room_id, time: now });
+    sendEmail(`MiroTalk P2P - A guest is waiting in Room ${room_id}`, getWaitingBody(data));
+    return true;
 }
 
 /**
@@ -157,6 +191,42 @@ function getJoinRoomBody(data) {
 }
 
 /**
+ * Get Waiting guest body template
+ * @param {object} data
+ * @returns string
+ */
+function getWaitingBody(data) {
+    const { peer_name, room_id, os, browser } = data;
+
+    // Configured URL, not the request Host header: anyone can trigger this email with a forged one
+    const roomUrl = `${String(config.server.host).replace(/\/+$/, '')}/join/${encodeRoomPath(room_id)}`;
+
+    const rows = [
+        ['User', peer_name || 'Guest'],
+        ['Os', os],
+        ['Browser', browser],
+        ['Room', room_id],
+        ['Date, Time', getCurrentDataTime()],
+    ].filter(([, value]) => value);
+
+    const cell = 'border: 1px solid #dddddd; text-align: left; padding: 8px;';
+    const escape = (value) => he.encode(he.decode(String(value)));
+
+    return `
+        <h1>A guest is waiting for you</h1>
+        <table style="font-family: arial, sans-serif; border-collapse: collapse; width: 100%;">
+            ${rows
+                .map(
+                    ([label, value]) =>
+                        `<tr><td style="${cell}">${label}</td><td style="${cell}">${escape(value)}</td></tr>`
+                )
+                .join('')}
+        </table>
+        <p><a href="${he.encode(roomUrl)}">Join the room</a></p>
+    `;
+}
+
+/**
  * Encode a room name for a /join/<room> link
  * @param {string} roomId
  * @returns string
@@ -182,5 +252,6 @@ function getCurrentDataTime() {
 
 module.exports = {
     sendEmailAlert,
+    sendWaitingAlert,
     emailCfg,
 };

@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.6.70 - Configuration File
+ * MiroTalk P2P v.2.6.71 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -593,6 +593,7 @@ module.exports = {
     // ==========================================
     email: {
         alert: process.env.EMAIL_ALERT === 'true' || false,
+        waiting: process.env.EMAIL_WAITING_ALERT === 'true', // also alert when a guest waits in the lobby or for the host, needs alert
         host: process.env.EMAIL_HOST,
         port: Number(process.env.EMAIL_PORT),
         username: process.env.EMAIL_USERNAME,

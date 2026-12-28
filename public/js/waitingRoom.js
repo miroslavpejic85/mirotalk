@@ -12,12 +12,14 @@ const waitingRoomNameEl = document.getElementById('waitingRoomName');
 const waitingRoomNameText = document.getElementById('waitingRoomNameText');
 const waitingElapsedText = document.getElementById('waitingElapsedText');
 const pollInterval = 5000;
+const waitingAlertDelay = 15000; // a host only passing by to log in must not trigger the email
 
 // Store the room in the session for auto-join from the landing page after successful login
 window.sessionStorage.roomID = roomId;
 
 let intervalId = null;
 let roomActive = false;
+let waitingAlertSent = false;
 const waitStartTime = Date.now();
 let elapsedTimerId = null;
 
@@ -124,6 +126,7 @@ function checkRoom() {
                     'waitingRoomWaiting',
                     'Waiting for host to start the meeting...'
                 );
+                sendWaitingAlert();
                 scheduleCheck();
             }
         })
@@ -134,6 +137,16 @@ function checkRoom() {
             );
             scheduleCheck();
         });
+}
+
+// Let the host know by email that someone is waiting (when enabled on the server)
+function sendWaitingAlert() {
+    if (waitingAlertSent || Date.now() - waitStartTime < waitingAlertDelay) return;
+    waitingAlertSent = true;
+
+    axios.post('/waitingAlert', { roomId: roomId }).catch(function (error) {
+        console.warn('Waiting alert not sent', error.message);
+    });
 }
 
 function scheduleCheck() {
