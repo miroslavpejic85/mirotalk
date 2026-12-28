@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.63
+ * @version 2.6.64
  *
  */
 
@@ -6550,8 +6550,70 @@ function syncButtonsBarReserve() {
  * Center the horizontal buttons bar over the video area (75% wide) when chat/caption is pinned
  */
 function updateButtonsBarPinnedOffset() {
-    if (isMobileDevice || mainButtonsBarPosition !== 'horizontal') return;
-    setSP('--bottom-btns-left', isSidePanelPinned() ? '37.5%' : buttonsBarPositionMap.horizontal['--bottom-btns-left']);
+    if (!isMobileDevice && mainButtonsBarPosition === 'horizontal') {
+        const { '--bottom-btns-left': center } = buttonsBarPositionMap.horizontal;
+        setSP('--bottom-btns-left', isSidePanelPinned() ? '37.5%' : center);
+    }
+    syncButtonsBarSize();
+}
+
+// Sizes of the buttons bar, biggest first. maxWidth: windows up to this width never use a bigger size.
+// minButton: how far its buttons may shrink before trying the next size.
+const BUTTONS_BAR_SIZES = [
+    { name: 'full' },
+    { name: 'small', maxWidth: 830, minButton: 38 },
+    { name: 'compact', maxWidth: 500, minButton: 26 }, // Swap camera and screen share move into the settings extra menu
+];
+const BUTTONS_BAR_MARGIN = 8;
+
+/**
+ * Fit the buttons bar in the free space: window width (minus a pinned side panel), or height when the bar is vertical
+ */
+function syncButtonsBarSize() {
+    if (!bottomButtons.offsetWidth) return; // Hidden: synced again when shown
+    const isVertical = bottomButtons.dataset.position === 'vertical';
+    const space = getButtonsBarSpace(isVertical);
+    const buttonSize = isVertical ? '--toolbar-btn-height' : '--toolbar-btn-width';
+    const wasCompact = bottomButtons.dataset.size === 'compact';
+
+    bottomButtons.style.setProperty('--toolbar-space', `${space}px`);
+    bottomButtons.toggleAttribute('data-wrap', !fitButtonsBar(isVertical, space, buttonSize));
+    if (wasCompact !== (bottomButtons.dataset.size === 'compact')) updateSettingsExtraGroups();
+}
+
+function fitButtonsBar(isVertical, space, buttonSize) {
+    const sizes = BUTTONS_BAR_SIZES.filter((_, i) => !(window.innerWidth <= BUTTONS_BAR_SIZES[i + 1]?.maxWidth));
+    bottomButtons.removeAttribute('data-wrap');
+
+    for (const { name, minButton } of sizes) {
+        bottomButtons.dataset.size = name;
+        bottomButtons.style.removeProperty('--toolbar-btn-width');
+        bottomButtons.style.removeProperty('--toolbar-btn-height');
+
+        const excess = (isVertical ? bottomButtons.offsetHeight : bottomButtons.offsetWidth) - space;
+        if (excess <= 0) return true;
+        if (!minButton) continue;
+
+        const button = parseFloat(getComputedStyle(bottomButtons).getPropertyValue(buttonSize));
+        const fitted = Math.floor(button - excess / countButtonsBarButtons());
+        bottomButtons.style.setProperty(buttonSize, `${Math.max(fitted, minButton)}px`);
+        if (fitted >= minButton) return true;
+    }
+    return false;
+}
+
+function getButtonsBarSpace(isVertical) {
+    if (isVertical) return window.innerHeight - BUTTONS_BAR_MARGIN * 2;
+    // From the variable, not from the computed left: that one is animated while a panel is pinned
+    const left = getComputedStyle(document.documentElement).getPropertyValue('--bottom-btns-left');
+    const center = (window.innerWidth * (parseFloat(left) || 50)) / 100;
+    return Math.floor(Math.min(center, window.innerWidth - center) * 2) - BUTTONS_BAR_MARGIN * 2;
+}
+
+// Main buttons only: the chevrons and the menus keep their size
+function countButtonsBarButtons() {
+    const buttons = bottomButtons.querySelectorAll(':scope > button, :scope > div > button');
+    return [...buttons].filter((btn) => btn.offsetWidth).length || 1;
 }
 
 /**
@@ -14123,8 +14185,8 @@ function setMySettingsExtraBtns() {
 }
 
 /**
- * Compact screens (keep in sync with the toolbar media query in client.css): swap camera and screen share
- * leave the bottom bar so it fits one row, and labeled stand-ins in the settings extra menu mirror them.
+ * Compact buttons bar (see syncButtonsBarSize): swap camera and screen share leave the bar so it fits one row,
+ * and labeled stand-ins in the settings extra menu mirror them.
  */
 function setToolbarOverflow() {
     const swapCameraMenuBtn = getId('swapCameraMenuBtn');
@@ -14329,8 +14391,14 @@ function handleBodyOnMouseMove() {
         isButtonsBarOver = false;
     });
 
-    // Show/hide, wrapping on small screens and position changes all resize the bar
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncButtonsBarReserve).observe(bottomButtons);
+    window.addEventListener('resize', syncButtonsBarSize);
+    // Show/hide, buttons added or removed, wrapping and position changes all resize the bar
+    if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => {
+            syncButtonsBarReserve();
+            requestAnimationFrame(syncButtonsBarSize);
+        }).observe(bottomButtons);
+    }
 
     checkButtonsBarAndMenu();
 }
@@ -15434,7 +15502,9 @@ function setButtonsBarAndMenuVisible(visible) {
     // "Always show video controls": the video headers never auto-hide with the bar
     if (visible || !lsSettings.keep_video_buttons_visible) toggleClassElements('navbar', visible ? 'flex' : 'none');
     toggleClassElements('videoPeerName', visible ? '' : 'none');
+    const isShowing = visible && bottomButtons.style.display !== 'flex';
     elemDisplay(bottomButtons, visible, 'flex');
+    if (isShowing) syncButtonsBarSize();
     isButtonsVisible = visible;
 }
 

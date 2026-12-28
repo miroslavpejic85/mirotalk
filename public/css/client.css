@@ -1288,6 +1288,16 @@ body {
     border: none !important;
 }
 
+/* Natural width, so the bar can be measured against the free space */
+#bottomButtons:not([data-position='vertical']) {
+    width: max-content;
+}
+
+#bottomButtons > *,
+#bottomButtons .split-btn > button {
+    flex-shrink: 0;
+}
+
 /* Subtle panel behind the buttons. Drawn on a pseudo-element: backdrop-filter on #bottomButtons itself
    would become the backdrop root of its dropdown menus and break their own blur. */
 #bottomButtons::before {
@@ -1792,6 +1802,57 @@ body {
     #bottomButtons button {
         transition: none;
     }
+}
+
+/* syncButtonsBarSize (client.js) picks the biggest data-size that fits the free space, then shrinks the buttons if needed:
+   small = same buttons, tighter; compact = swap camera / screen share live in the settings extra menu.
+   :where() keeps the specificity of the full size rules. */
+#bottomButtons:where([data-size='small'], [data-size='compact']) {
+    --toolbar-btn-width: 42px;
+    --toolbar-btn-height: 42px;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 14px;
+}
+#bottomButtons:where([data-size='compact']) {
+    --toolbar-btn-width: 38px;
+    --toolbar-btn-height: 38px;
+}
+#bottomButtons:where([data-size='small'], [data-size='compact']) button {
+    width: var(--toolbar-btn-width);
+    height: var(--toolbar-btn-height);
+    padding: 0;
+    margin: 0;
+    font-size: 1.1rem;
+}
+#bottomButtons:where([data-size='compact']) button {
+    font-size: 0.95rem;
+}
+#bottomButtons:where([data-size='small'], [data-size='compact']):not([data-position='vertical']) #leaveRoomBtn {
+    width: calc(var(--toolbar-btn-width) + 10px);
+}
+#bottomButtons:where([data-size='small'], [data-size='compact']) .device-dropdown-toggle {
+    width: 22px;
+    height: var(--toolbar-btn-height);
+}
+#bottomButtons:where([data-size='compact']) .device-dropdown-toggle {
+    width: 19px;
+}
+#bottomButtons:where([data-size='small'], [data-size='compact']) .device-dropdown-toggle i {
+    font-size: 0.8rem;
+}
+
+#bottomButtons.has-toolbar-overflow[data-size='compact'] > :is(#swapCameraBtn, #screenShareBtn),
+#bottomButtons:not([data-size='compact']) #settingsExtraMenu .toolbar-overflow-item {
+    display: none !important;
+}
+
+/* Fallback only: wrap onto a second row instead of squeezing buttons or pushing Leave off-screen. */
+#bottomButtons[data-wrap]:not([data-position='vertical']) {
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    max-width: var(--toolbar-space);
+    row-gap: 6px;
 }
 
 #participantsBtn {
@@ -4929,88 +4990,11 @@ button {
     .mySettingsMain {
         flex-direction: column;
     }
-    #bottomButtons {
-        gap: 0.3rem;
-        padding: 4px;
-    }
-    #bottomButtons button {
-        width: 42px;
-        height: 42px;
-        padding: 8px;
-        margin: 0 1px;
-        font-size: 1.1rem;
-    }
-    #bottomButtons .device-dropdown-toggle {
-        width: 24px;
-        height: 42px;
-    }
-    #bottomButtons .device-dropdown-toggle i {
-        font-size: 0.8rem;
-    }
-    #bottomButtons:not([data-position='vertical']) #leaveRoomBtn {
-        width: 54px;
-    }
 }
 
 @media screen and (max-width: 500px) {
     #mySettings {
         width: calc(100vw - 18px);
-    }
-    /* Compact bar: swap camera / screen share move to the settings extra menu (setToolbarOverflow in client.js)
-       so the controls stay on one row, like Google Meet on phones. */
-    #bottomButtons.has-toolbar-overflow > #swapCameraBtn,
-    #bottomButtons.has-toolbar-overflow > #screenShareBtn {
-        display: none !important;
-    }
-    #bottomButtons {
-        /* 8 buttons (mic, camera, hand, chat, participants, view, settings, leave) + 2 chevrons fit one row down to ~420px */
-        --compact-btn-width: clamp(26px, calc((100vw - 114px) / 8), 38px);
-        gap: 0.3rem;
-        padding: 3px;
-        border-radius: 14px;
-    }
-    /* Fallback only: wrap onto a second row instead of squeezing buttons or pushing Leave off-screen. */
-    #bottomButtons:not([data-position='vertical']) {
-        flex-wrap: wrap;
-        width: max-content;
-        max-width: calc(100vw - 16px);
-        row-gap: 6px;
-    }
-    #bottomButtons > *,
-    #bottomButtons .split-btn > button {
-        flex-shrink: 0;
-    }
-    #bottomButtons button {
-        width: var(--compact-btn-width);
-        height: 38px;
-        font-size: 0.95rem;
-        padding: 8px 0;
-        margin: 0 1px;
-    }
-    #bottomButtons .device-dropdown-toggle {
-        width: 19px;
-        height: 38px;
-    }
-    #bottomButtons .device-dropdown-toggle i {
-        font-size: 0.8rem;
-    }
-    #bottomButtons:not([data-position='vertical']) #leaveRoomBtn {
-        width: calc(var(--compact-btn-width) + 10px);
-    }
-}
-
-@media screen and (max-width: 360px) {
-    #bottomButtons {
-        --compact-btn-width: clamp(26px, calc((100vw - 96px) / 8), 38px);
-        gap: 0.15rem;
-        padding: 2px;
-    }
-}
-
-/* Settings extra menu stand-ins for toolbar buttons: compact screens only. */
-@media screen and (min-width: 501px) {
-    #settingsExtraMenu .toolbar-overflow-item {
-        display: none !important;
     }
 }
 
