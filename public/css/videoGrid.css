@@ -291,6 +291,75 @@
     }
 }
 
+/* Camera tiles: controls in the center of the video, session time alone in the corner. Not with "Always show video
+   controls" (they would always cover the face) nor on screen shares (they would cover the content) */
+body.video-buttons-on-hover :is(#myVideoWrap, [id$='_videoWrap']) > .tile-center-bar {
+    inset: 0;
+    margin: auto;
+    height: max-content;
+    animation: fadeIn 0.15s ease-out;
+    transition:
+        opacity 0.2s ease,
+        visibility 0.2s;
+}
+
+body.video-buttons-on-hover .tile-center-bar > .navbar-session-time {
+    display: none;
+}
+
+.tile-session-time {
+    z-index: 8;
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    display: none;
+    align-items: center;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 10px;
+    background: var(--navbar-bg);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: var(--ink);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums; /* same width every second */
+    pointer-events: none;
+}
+
+body.video-buttons-on-hover .tile-session-time {
+    display: flex;
+}
+
+/* The mouse rests on the video (tileControls.js): uncover the face */
+body.video-buttons-on-hover.tile-controls-idle
+    :is(#myVideoWrap, [id$='_videoWrap'])
+    > .tile-center-bar:not(:hover, :has(:focus-visible)) {
+    opacity: 0;
+    visibility: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    /* Keyboard focus only: after a click the button keeps the focus, and the bar would stay over the face */
+    body.video-buttons-on-hover
+        :has(> .tile-center-bar):not(:hover, :has(:focus-visible))
+        > :is(.tile-center-bar:not(.menu-open), .tile-center-bar:not(.menu-open) ~ .tile-session-time) {
+        display: none !important;
+    }
+}
+
+/* Without a mouse: a tap on the tile shows them */
+@media not all and (hover: hover) and (pointer: fine) {
+    body.video-buttons-on-hover
+        :has(> .tile-center-bar):not([data-controls-shown])
+        > :is(.tile-center-bar:not(.menu-open), .tile-session-time) {
+        display: none !important;
+    }
+}
+
+.screen-cam-overlay > .tile-session-time {
+    display: none !important;
+}
+
 #videoPinMediaContainer .navbar {
     padding: 5px 10px 5px 5px;
     gap: 3px;
@@ -1096,7 +1165,8 @@
 }
 
 @container camera (max-width: 250px) {
-    .navbar > .navbar-compact-action {
+    .navbar > .navbar-compact-action,
+    .tile-session-time {
         display: none !important;
     }
 
@@ -1181,6 +1251,10 @@
 .navbar-dropdown-item {
     display: flex !important;
     white-space: nowrap;
+}
+
+.navbar-dropdown-item.in-bar {
+    display: none !important;
 }
 
 /* On/off toggles (pin, focus, PiP, privacy, mirror): gray highlight plus a checkmark, so "on" doesn't read as hover */

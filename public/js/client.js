@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.61
+ * @version 2.6.62
  *
  */
 
@@ -2000,6 +2000,29 @@ function initDocumentListeners() {
         if (!e.target.closest('.navbar-dropdown')) {
             document.querySelectorAll('.navbar-dropdown-content.show').forEach((el) => el.classList.remove('show'));
         }
+    });
+    initTileControls();
+}
+
+/**
+ * Camera tile controls: shown on hover or, without a mouse, by tapping the tile. They hide when the pointer rests.
+ */
+function initTileControls() {
+    const hideTapped = () => {
+        document.querySelectorAll('[data-controls-shown]').forEach((el) => el.removeAttribute('data-controls-shown'));
+    };
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    new TileControls(canHover ? undefined : hideTapped);
+
+    // On click, not touchstart: the tap that shows the controls must not also press the one under the finger
+    [videoMediaContainer, videoPinMediaContainer].forEach((container) => {
+        container?.addEventListener('click', (e) => {
+            if (e.target.closest('.navbar, .tile-badges')) return;
+            const tile = e.target.closest('[id$="ideoWrap"]');
+            const show = !!tile && !tile.hasAttribute('data-controls-shown');
+            hideTapped();
+            if (show) tile.setAttribute('data-controls-shown', '');
+        });
     });
 }
 
@@ -7433,6 +7456,7 @@ async function loadLocalMedia(stream, kind) {
             // html elements
             const myVideoNavBar = document.createElement('div');
             const myCurrentSessionTime = document.createElement('span');
+            const myTileSessionTime = document.createElement('span');
             const myVideoPeerName = document.createElement('p');
             const myHandStatusIcon = document.createElement('button');
             const myVideoToImgBtn = document.createElement('button');
@@ -7456,6 +7480,8 @@ async function loadLocalMedia(stream, kind) {
             //my current session time
             myCurrentSessionTime.setAttribute('id', 'myCurrentSessionTime');
             myCurrentSessionTime.className = 'notranslate navbar-session-time';
+            // Same time in the tile corner, while the controls are centered
+            myTileSessionTime.className = 'notranslate tile-session-time';
 
             // my peer name
             myVideoPeerName.setAttribute('id', 'myVideoPeerName');
@@ -7538,7 +7564,7 @@ async function loadLocalMedia(stream, kind) {
             myPitchBar.style.height = '1%';
 
             // my video nav bar
-            myVideoNavBar.className = 'navbar fadein';
+            myVideoNavBar.className = 'navbar tile-center-bar fadein';
 
             myVideoNavBar.appendChild(myCurrentSessionTime);
 
@@ -7610,6 +7636,7 @@ async function loadLocalMedia(stream, kind) {
 
             // add elements to video wrap div
             myVideoWrap.appendChild(myVideoNavBar);
+            myVideoWrap.appendChild(myTileSessionTime);
             myVideoWrap.appendChild(createTileBadges(myAudioStatusIcon, myHandStatusIcon));
             myVideoWrap.appendChild(myVideoAvatarImage);
             myVideoWrap.appendChild(myLocalMedia);
@@ -8128,7 +8155,7 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             remotePitchMeter.appendChild(remotePitchBar);
 
             // remote video nav bar
-            remoteVideoNavBar.className = 'navbar fadein';
+            remoteVideoNavBar.className = 'navbar tile-center-bar fadein';
 
             // remote dropdown menu (replaces old expand-video)
             remoteDropdownDiv.className = 'navbar-dropdown';
@@ -8850,17 +8877,27 @@ function createResponsiveDropdownItem(sourceButton, label, tier = 'secondary') {
     proxyButton.removeAttribute('style');
     proxyButton.addEventListener('click', () => sourceButton.click());
     // Toggle buttons (pin, focus, PiP, privacy) mark their on state by coloring the source button
-    return createDropdownItem(proxyButton, label, null, null, () => sourceButton.style.color === 'var(--state-on)');
+    const item = createDropdownItem(
+        proxyButton,
+        label,
+        null,
+        null,
+        () => sourceButton.style.color === 'var(--state-on)'
+    );
+    // No duplicate in the menu while the navbar has room for the button itself
+    if (tier === 'compact') item._isInBar = () => sourceButton.getClientRects().length > 0;
+    return item;
 }
 
 /**
- * Highlight the dropdown items whose toggle is currently on
+ * Highlight the dropdown items whose toggle is currently on, and hide the ones already in the navbar
  * @param {HTMLElement} dropdownContent the dropdown content panel
  */
 function refreshDropdownActiveItems(dropdownContent) {
     if (!dropdownContent) return;
     dropdownContent.querySelectorAll('.navbar-dropdown-item').forEach((item) => {
         if (typeof item._isActive === 'function') item.classList.toggle('active', !!item._isActive());
+        if (typeof item._isInBar === 'function') item.classList.toggle('in-bar', item._isInBar());
     });
 }
 
@@ -8903,8 +8940,10 @@ function createResponsiveDropdownRangeItem(sourceRange, label, iconClass) {
  */
 function handleDropdownEvents(dropdownDiv, dropdownBtn, dropdownContent) {
     let closeTimer = null;
+    let openTimer = null;
 
     function showDropdown() {
+        clearTimeout(openTimer);
         if (closeTimer) {
             clearTimeout(closeTimer);
             closeTimer = null;
@@ -8952,11 +8991,17 @@ function handleDropdownEvents(dropdownDiv, dropdownBtn, dropdownContent) {
         }, 200);
     }
 
-    // Desktop: open on hover
-    dropdownDiv.addEventListener('mouseenter', () => showDropdown());
+    // Desktop: open on hover. In the center of the video, not when the mouse is only crossing the tile
+    dropdownDiv.addEventListener('mouseenter', () => {
+        if (!dropdownDiv.closest('.tile-center-bar')) return showDropdown();
+        clearTimeout(openTimer);
+        openTimer = setTimeout(showDropdown, 150);
+    });
+    dropdownBtn.addEventListener('click', () => showDropdown());
 
     // Close with delay when mouse leaves both the button and the dropdown content
     dropdownDiv.addEventListener('mouseleave', (e) => {
+        clearTimeout(openTimer);
         if (!dropdownContent.contains(e.relatedTarget)) {
             scheduleClose();
         }
@@ -10865,10 +10910,9 @@ function startSessionTime() {
     setInterval(function printTime() {
         const callElapsedTime = getTimeToString(Date.now() - callStartTime);
         mySessionTime.innerText = callElapsedTime;
-        const myCurrentSessionTime = getId('myCurrentSessionTime');
-        if (myCurrentSessionTime) {
-            myCurrentSessionTime.innerText = callElapsedTime;
-        }
+        document.querySelectorAll('.navbar-session-time, .tile-session-time').forEach((el) => {
+            el.innerText = callElapsedTime;
+        });
     }, 1000);
 }
 
