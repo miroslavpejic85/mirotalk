@@ -2982,9 +2982,7 @@ body {
 .msg-img {
     width: 40px;
     height: 40px;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: cover;
+    object-fit: cover;
     border-radius: 50%;
     border: 2px solid rgba(var(--ink-rgb), 0.14);
 }
@@ -5633,10 +5631,12 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 }
 
 #myProfileAvatar {
+    flex-shrink: 0;
     margin-top: 10px;
     width: 64px;
     height: 64px;
-    border-radius: 50px;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 #captionEveryoneStopBtn {

@@ -1390,6 +1390,7 @@ body.video-buttons-on-hover.tile-controls-idle
     width: var(--vmi-wh);
     height: var(--vmi-wh);
     border-radius: 50%;
+    object-fit: cover;
     /*center*/
     top: 50%;
     left: 50%;
