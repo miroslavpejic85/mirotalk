@@ -18785,7 +18785,7 @@ async function sendChatMessage(text) {
     // Translate my outgoing message (not for the ChatGPT conversation)
     if (fromInput && !isChatGPTConversationActive() && !(await translateChatInput())) return;
 
-    const rawMsg = filterXSS((fromInput ? msgerInput.value : text).trim());
+    const rawMsg = (fromInput ? msgerInput.value : text).trim();
     if (fromInput) msgerInput.value = rawMsg;
     const msg = checkMsg(rawMsg);
 
@@ -18800,7 +18800,7 @@ async function sendChatMessage(text) {
 
     if (activeConversation.type === 'private' && activeConversation.peerId === CHAT_GPT_PEER_ID) {
         appendMessage(myPeerName, rightChatAvatar, 'right', msg, true, msgId, CHAT_GPT_NAME);
-        await getChatGPTmessage(unescapeTags(rawMsg));
+        await getChatGPTmessage(rawMsg);
     } else if (activeConversation.type === 'private' && activeConversation.peerName) {
         emitMsg(myPeerName, myPeerAvatar, activeConversation.peerName, msg, true, myPeerId, msgId);
         appendMessage(myPeerName, rightChatAvatar, 'right', msg, true, msgId, activeConversation.peerName, myPeerId);
@@ -20311,7 +20311,7 @@ function editMessage(id) {
     }).then((result) => {
         if (!result.isConfirmed || !msgEl.isConnected) return;
 
-        const newText = filterXSS(result.value);
+        const newText = result.value;
         if (newText === currentText) return;
 
         const msg = checkMsg(newText);
@@ -20827,7 +20827,7 @@ function addMsgerPrivateBtn(
 
     function sendPrivateMessage() {
         if (roomModeration?.block('chat_cant_use') || roomModeration?.block('chat_cant_privately')) return;
-        msgerPrivateMsgInput.value = filterXSS(msgerPrivateMsgInput.value.trim());
+        msgerPrivateMsgInput.value = msgerPrivateMsgInput.value.trim();
         const pMsg = checkMsg(msgerPrivateMsgInput.value);
         if (!pMsg) {
             msgerPrivateMsgInput.value = '';
@@ -20902,32 +20902,38 @@ function addMsgerPrivateBtn(
 
 /**
  * Check Message
- * @param {string} txt passed text
+ * @param {string} txt text as typed (not filtered yet, or < and > would be escaped twice)
  * @returns {string} html format
  */
 function checkMsg(txt) {
     const text = filterXSS(txt);
     if (text.trim().length == 0) return;
-    if (isHtml(text)) return sanitizeHtml(text);
+    if (isHtml(text)) return sanitizeHtml(txt);
     if (isValidHttpURL(text) || /^(mailto|tel):\S+$/i.test(text)) {
         if (isImageURL(text)) return getImage(text);
         //if (isVideoTypeSupported(text)) return getIframe(text);
         return getLink(text);
     }
-    if (isChatMarkdownOn) {
-        // marked escapes code by itself
-        const walkTokens = (token) => {
-            if (['code', 'codespan'].includes(token.type)) token.text = unescapeTags(token.text);
-        };
-        return marked.parse(text, { walkTokens });
-    }
+    if (isChatMarkdownOn) return renderMarkdown(txt);
     if (isChatPasteTxt && getLineBreaks(text) > 1) {
         isChatPasteTxt = false;
-        return getPre(text);
+        return getPre(txt);
     }
-    if (getLineBreaks(text) > 1) return getPre(text);
+    if (getLineBreaks(text) > 1) return getPre(txt);
     console.log('CheckMsg', text);
     return text;
+}
+
+/**
+ * Render Markdown, tags are shown as typed
+ * @param {string} txt
+ * @returns {string} html format
+ */
+function renderMarkdown(txt) {
+    // &LT; is also "<", but differs from a typed &lt;. Links like <https://example.com> are Markdown
+    const html = marked.parse(txt.replace(/<(?!https?:\/\/[^\s<>]+>)/gi, '&LT;'));
+    // marked escapes it once more in code
+    return filterXSS(html.replace(/&amp;LT;/g, '&lt;'));
 }
 
 /**
@@ -21058,24 +21064,14 @@ function getLink(text) {
 }
 
 /**
- * filterXSS escapes < and >: undo it for text that is escaped again when it becomes HTML
- * @param {string} text
- * @returns {string}
- */
-function unescapeTags(text) {
-    return text.replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-}
-
-/**
  * Get pre
  * @param {string} txt
  * @returns pre
  */
 function getPre(txt) {
-    const text = unescapeTags(filterXSS(txt));
     const pre = document.createElement('pre');
     const div = document.createElement('div');
-    pre.textContent = text;
+    pre.textContent = txt;
     div.appendChild(pre);
     console.log('GetPre', div.firstChild.outerHTML);
     return div.firstChild.outerHTML;
