@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.73
+ * @version 2.6.75
  *
  */
 
@@ -18800,7 +18800,7 @@ async function sendChatMessage(text) {
 
     if (activeConversation.type === 'private' && activeConversation.peerId === CHAT_GPT_PEER_ID) {
         appendMessage(myPeerName, rightChatAvatar, 'right', msg, true, msgId, CHAT_GPT_NAME);
-        await getChatGPTmessage(msg);
+        await getChatGPTmessage(unescapeTags(rawMsg));
     } else if (activeConversation.type === 'private' && activeConversation.peerName) {
         emitMsg(myPeerName, myPeerAvatar, activeConversation.peerName, msg, true, myPeerId, msgId);
         appendMessage(myPeerName, rightChatAvatar, 'right', msg, true, msgId, activeConversation.peerName, myPeerId);

@@ -225,4 +225,41 @@ describe('test-xss', () => {
             sanitized.should.equal('<a>x</a>');
         });
     });
+
+    describe('11. Too complex HTML', () => {
+        const hostile = {
+            'nested tags': '<table><tr><td>'.repeat(3000),
+            'closing tags the parser ignores': '<div><table><tr><td></div></td></tr></table>'.repeat(3000),
+            'closing tags in attributes and comments': '<div title="</div>"><!--</div>-->'.repeat(3000),
+            'many attributes': `<a ${Array.from({ length: 30000 }, (_, i) => `a${i}`).join(' ')}>x</a>`,
+            'many elements': '<p>x</p>'.repeat(100000),
+        };
+
+        for (const [name, html] of Object.entries(hostile)) {
+            it(`should drop ${name} without freezing the server`, () => {
+                const start = Date.now();
+                checkXSS({ a: html }).should.deepEqual({ a: '' });
+                (Date.now() - start).should.be.below(1000);
+            });
+        }
+
+        it('should limit all the strings of a call together', () => {
+            const start = Date.now();
+            checkXSS(Array(50000).fill('<p>x</p>')).at(-1).should.equal('');
+            (Date.now() - start).should.be.below(3000);
+        });
+
+        it('should keep big data without tags and long formatted text', () => {
+            const canvas = JSON.stringify({ text: 'a < b', src: 'x'.repeat(2000000) });
+            checkXSS({ canvas }).canvas.length.should.be.above(2000000);
+            const text = '<p>line</p>'.repeat(3000);
+            checkXSS(text).should.equal(text);
+        });
+
+        it('should never return the original data on errors', () => {
+            const nested = JSON.parse('['.repeat(20000) + ']'.repeat(20000));
+            checkXSS({ peer_name: '<img src=x onerror=alert(1)>', nested }).should.deepEqual({});
+            checkXSS(nested).should.deepEqual([]);
+        });
+    });
 });
