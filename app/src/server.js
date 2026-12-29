@@ -40,7 +40,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.77
+ * @version 2.6.80
  *
  */
 
@@ -64,6 +64,7 @@ const fs = require('fs');
 const checkXSS = require('./xss.js');
 const ServerApi = require('./api');
 const { getJwtKeys } = require('./jwtSecret');
+const { getIceServers } = require('./iceServers');
 const { encryptPayload, decryptPayload } = require('./tokenPayload');
 const MattermostController = require('./mattermost');
 const Validate = require('./validate');
@@ -440,22 +441,10 @@ const webhook = {
 
 // Stun (https://bloggeek.me/webrtcglossary/stun/)
 // Turn (https://bloggeek.me/webrtcglossary/turn/)
-const iceServers = [];
-const stunServerUrl = config.webrtc.stun.url;
-const turnServerUrl = config.webrtc.turn.url;
-const turnServerUsername = config.webrtc.turn.username;
-const turnServerCredential = config.webrtc.turn.credential;
-const stunServerEnabled = config.webrtc.stun.enabled;
 const turnServerEnabled = config.webrtc.turn.enabled;
-// Stun is mandatory for not internal network
-if (stunServerEnabled && stunServerUrl) iceServers.push({ urls: stunServerUrl });
-// Turn is recommended if direct peer to peer connection is not possible
-if (turnServerEnabled && turnServerUrl && turnServerUsername && turnServerCredential) {
-    iceServers.push({ urls: turnServerUrl, username: turnServerUsername, credential: turnServerCredential });
-}
 
 // Test Stun and Turn connection with query params
-// const testStunTurn = host + '/icetest?iceServers=' + JSON.stringify(iceServers);
+// const testStunTurn = host + '/icetest?iceServers=' + JSON.stringify(getIceServers(config.webrtc));
 const testStunTurn = host + '/icetest';
 
 // IP Lookup
@@ -1760,7 +1749,7 @@ function getServerConfig(tunnel = false) {
             allowedOrigins: embedAllowedOrigins.length ? embedAllowedOrigins : 'any',
             csp: embedCsp ? embedCsp.csp : 'not set (embedding allowed from any origin)',
         },
-        iceServers: iceServers,
+        iceServers: getIceServers(config.webrtc),
         test_ice_servers: testStunTurn,
         email: nodemailer.emailCfg.alert ? nodemailer.emailCfg : false,
 
@@ -4542,6 +4531,7 @@ io.sockets.on('connect', async (socket) => {
      * @param {string} channel room id
      */
     async function addPeerTo(channel) {
+        const iceServers = getIceServers(config.webrtc);
         for (let id in channels[channel]) {
             // offer false
             await channels[channel][id].emit('addPeer', {

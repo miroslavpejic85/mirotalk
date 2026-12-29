@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.6.77 - Configuration File
+ * MiroTalk P2P v.2.6.80 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -223,6 +223,8 @@ module.exports = {
     // ==========================================
     // WebRTC ICE Servers
     // ==========================================
+    // turn.secret (optional), for your own coturn: same value as its static-auth-secret.
+    // Participants get temporary credentials instead of username and credential.
     webrtc: {
         stun: {
             enabled: getEnvBoolean(process.env.STUN_SERVER_ENABLED),
@@ -233,6 +235,7 @@ module.exports = {
             url: process.env.TURN_SERVER_URL,
             username: process.env.TURN_SERVER_USERNAME,
             credential: process.env.TURN_SERVER_CREDENTIAL,
+            secret: process.env.TURN_SERVER_SECRET,
         },
     },
 

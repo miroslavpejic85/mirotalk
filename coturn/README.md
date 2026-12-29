@@ -35,6 +35,8 @@ Set up `CoTURN` with Docker for NAT traversal and media relay in WebRTC applicat
     user=username:password
     ```
 
+    More secure: use temporary credentials, see `use-auth-secret` in the template and `TURN_SERVER_SECRET` in the MiroTalk P2P `.env`.
+
 ### 3. Verify Files
 
 Ensure `turnserver.conf` and `docker-compose.yml` are in the same directory.
