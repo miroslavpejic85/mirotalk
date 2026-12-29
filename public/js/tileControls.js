@@ -5,7 +5,7 @@
  * hide them once the pointer rests. Not while the ⋮ menu is open, nor (in CSS) under the pointer or keyboard focus.
  */
 class TileControls {
-    static MOUSE_REST = 2000;
+    static MOUSE_REST = 3000;
     static TOUCH_REST = 4000;
 
     /**
