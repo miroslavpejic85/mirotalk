@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.72
+ * @version 2.6.73
  *
  */
 
@@ -20914,7 +20914,13 @@ function checkMsg(txt) {
         //if (isVideoTypeSupported(text)) return getIframe(text);
         return getLink(text);
     }
-    if (isChatMarkdownOn) return marked.parse(text);
+    if (isChatMarkdownOn) {
+        // marked escapes code by itself
+        const walkTokens = (token) => {
+            if (['code', 'codespan'].includes(token.type)) token.text = unescapeTags(token.text);
+        };
+        return marked.parse(text, { walkTokens });
+    }
     if (isChatPasteTxt && getLineBreaks(text) > 1) {
         isChatPasteTxt = false;
         return getPre(text);
@@ -21052,12 +21058,21 @@ function getLink(text) {
 }
 
 /**
+ * filterXSS escapes < and >: undo it for text that is escaped again when it becomes HTML
+ * @param {string} text
+ * @returns {string}
+ */
+function unescapeTags(text) {
+    return text.replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+/**
  * Get pre
  * @param {string} txt
  * @returns pre
  */
 function getPre(txt) {
-    const text = filterXSS(txt);
+    const text = unescapeTags(filterXSS(txt));
     const pre = document.createElement('pre');
     const div = document.createElement('div');
     pre.textContent = text;
