@@ -344,6 +344,7 @@ describe('AI access', () => {
         const sockets = [];
         let openAI;
         let paidRequests = 0;
+        let lastMessages = null; // received by the provider
         let serverProcess;
 
         async function startServer(env) {
@@ -438,8 +439,8 @@ describe('AI access', () => {
                     await answer;
                     await sleep(100);
                 },
-                ask: async (context = []) => {
-                    const data = as({ peer_id: socket.id, method: 'getChatGPT', params: { prompt: 'hi', context } });
+                ask: async (context = [], prompt = 'hi') => {
+                    const data = as({ peer_id: socket.id, method: 'getChatGPT', params: { prompt, context } });
                     return (await socket.timeout(5000).emitWithAck('data', data)).message;
                 },
             };
@@ -456,7 +457,9 @@ describe('AI access', () => {
 
         before((done) => {
             openAI = http.createServer((req, res) => {
-                req.resume().on('end', () => {
+                let body = '';
+                req.on('data', (chunk) => (body += chunk)).on('end', () => {
+                    lastMessages = JSON.parse(body).messages;
                     paidRequests++;
                     res.setHeader('Content-Type', 'application/json');
                     res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'answer' } }] }));
@@ -472,6 +475,16 @@ describe('AI access', () => {
         describe('without an allowlist', () => {
             before(() => startServer({}));
             after(stopServer);
+
+            it('sends the prompt and its history to the provider as they were typed', async () => {
+                const guest = await join('gpt-text', 'guest');
+                const text = 'what is List<String> and %2F in a url?\n&lt;b&gt;';
+                assert.equal(await guest.ask([{ role: 'user', content: text }], text), 'answer');
+                assert.deepEqual(
+                    lastMessages.slice(-2).map(({ content }) => content),
+                    [text, text]
+                );
+            });
 
             it('follows the choice of the presenters, who only can change it', async () => {
                 const host = await join('gpt-modes', 'host');

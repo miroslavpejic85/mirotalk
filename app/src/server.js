@@ -40,7 +40,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.72
+ * @version 2.6.75
  *
  */
 
@@ -1943,7 +1943,9 @@ io.sockets.on('connect', async (socket) => {
                 if (denial) return cb({ message: denial });
                 // https://platform.openai.com/docs/api-reference/completions/create
                 try {
-                    const { time, prompt, context: history } = params || {};
+                    const { time } = params || {};
+                    // As typed: checkXSS decodes %2F and drops List<String>, and only the sender gets the answer
+                    const { prompt, context: history } = dataObj.params || {};
                     const { error: refused, context } = prepareAiRequest(room_id, socket, prompt, history);
                     if (refused) return cb({ message: refused });
 
