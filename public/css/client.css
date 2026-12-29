@@ -3059,6 +3059,11 @@ body {
     hyphens: auto;
 }
 
+/* Plain text: keep the line breaks and the indentation. Links, Markdown and <pre> have their own elements */
+.msg-text > span:not(:has(*)) {
+    white-space: pre-wrap;
+}
+
 .msg-text hr {
     margin: 10px 0 8px;
     border: 0;

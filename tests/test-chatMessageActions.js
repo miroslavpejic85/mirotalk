@@ -125,6 +125,21 @@ describe('chat message actions', () => {
         assert.deepEqual(spoken, ['hello there']);
     });
 
+    it('keeps the line breaks of plain text, not the ones between HTML elements', () => {
+        const { appendMessage, window } = setup();
+        const style = window.document.createElement('style');
+        style.textContent = read('public/css/client.css');
+        window.document.head.appendChild(style);
+
+        const whiteSpace = (msg) => {
+            const id = appendMessage('Bob', '', 'left', msg, false, 'bob_1', '', 'bob');
+            return window.getComputedStyle(window.document.getElementById(id)).whiteSpace;
+        };
+        assert.equal(whiteSpace('first line\nsecond line'), 'pre-wrap');
+        assert.equal(whiteSpace('&lt;ul&gt;\n  &lt;li&gt;one&lt;/li&gt;\n&lt;/ul&gt;'), 'pre-wrap');
+        assert.notEqual(whiteSpace('<h1>Title</h1>\n<p>text</p>\n'), 'pre-wrap');
+    });
+
     it('hides Speech for image messages in the ChatGPT chat', () => {
         const { appendMessage, buttons } = setup();
         appendMessage('Me', '', 'right', `<img src="${GIF_URL}">`, true, null, 'ChatGPT');
