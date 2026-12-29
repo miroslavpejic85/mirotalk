@@ -110,6 +110,11 @@ class HtmlInjector {
                 this.loadFileToCache(filePath);
                 log.debug(`Reloaded file ${filePath} into cache`);
             })
+            // A file missing for a while (e.g. replaced on deploy) comes back as 'add', not 'change'
+            .on('add', (filePath) => {
+                log.debug(`File restored: ${filePath}`);
+                this.loadFileToCache(filePath);
+            })
             .on('error', (error) => {
                 log.error(`Watcher error: ${error.message}`);
             });
