@@ -15,12 +15,13 @@ const getClientIP = (req) => ipKeyGenerator(req.ip || req.socket?.remoteAddress)
 
 const plural = (minutes) => `${minutes} minute${minutes == 1 ? '' : 's'}`;
 
-// Login attempts limit
+// Login attempts limit. Only failed logins count, or users sharing an IP (office, school) would block each other
 const maxAttempts = config.host.maxLoginAttempts;
 const minBlockTime = config.host.minLoginBlockTime; // in minutes
 const loginLimiter = rateLimit({
     windowMs: minBlockTime * 60 * 1000, // 15 minutes default
     max: maxAttempts,
+    skipSuccessfulRequests: true,
     message: {
         message: `Too many login attempts. Please try again after ${plural(minBlockTime)}.`,
     },

@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.7.21 - Configuration File
+ * MiroTalk P2P v.2.7.22 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -140,6 +140,7 @@ module.exports = {
         // - allowed_rooms : optional, rooms the user can open/join with this login ('*' = all, default)
         // Empty by default: a shipped username/password is a public credential, set your own.
         users: parseHostUsers(process.env.HOST_USERS),
+        // Failed logins per client IP before temporary block (behind a reverse proxy set TRUST_PROXY, or all clients share the proxy IP)
         maxLoginAttempts: process.env.HOST_MAX_LOGIN_ATTEMPTS || 5,
         minLoginBlockTime: process.env.HOST_MIN_LOGIN_BLOCK_TIME || 15, // in minutes
         // /createRoomToken rate limit (per IP)
