@@ -1615,9 +1615,11 @@ class VideoEffectsPanel {
         });
 
         this.barViews = this.barViews.filter((view) => view.bar.isConnected);
+        // The chips sit on the camera picture: nothing to show without it
+        const showBars = this.isAnythingActive() && (!this.camera || this.camera.isOn());
         this.barViews.forEach((view) => {
             this.renderActiveBar(view.bar, view);
-            view.container.classList.toggle('hidden', !this.isAnythingActive());
+            view.container.classList.toggle('hidden', !showBars);
         });
         this.onStateChange(this.isAnythingActive());
     }

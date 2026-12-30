@@ -301,6 +301,23 @@ describe('visual effects panel', () => {
         panel.destroy();
     });
 
+    it('hides the pre-join chips while the camera is off, and keeps the effect', async () => {
+        const camera = { isOn: () => true };
+        const panel = new window.VideoEffectsPanel(new window.MiroTalkVideoEffects(), { camera });
+        const chips = window.document.getElementById('drawer');
+        panel.mountActiveBar(chips);
+        await panel.selectPreset('sepia');
+        assert.ok(!chips.classList.contains('hidden'));
+        camera.isOn = () => false;
+        panel.sync();
+        assert.ok(chips.classList.contains('hidden'));
+        assert.equal(panel.engine.getState().filterPreset, 'sepia');
+        camera.isOn = () => true;
+        panel.sync();
+        assert.ok(!chips.classList.contains('hidden'));
+        panel.destroy();
+    });
+
     describe('background and auto framing', () => {
         let panel;
         let background;

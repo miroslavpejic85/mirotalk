@@ -2,6 +2,11 @@
 # Visual effects panel (Settings > Visual effects and pre-join drawer)
 --------------------------------------------------------------*/
 
+/* The icon classes set their own display, which beats the hidden attribute */
+:is(#tabVideoEffectsBtn, #initVideoEffectsBtn, #initAutoFramingBtn)[hidden] {
+    display: none !important;
+}
+
 /* Background and auto framing controls replaced by the panel */
 .vfx-merged {
     display: none !important;
