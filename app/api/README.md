@@ -2,11 +2,13 @@
 
 ## Create a Meeting
 
-To initiate a meeting, send an HTTP request to MiroTalk’s server with your API key. Replace the default secret key in `.env` with your own.
+To initiate a meeting, send an HTTP request to MiroTalk’s server with your API key. Set your own `API_KEY_SECRET` in `.env`, every request is refused while it is empty or still the old published default:
 
 ```bash
-API_KEY_SECRET=mirotalkp2p_default_secret
+API_KEY_SECRET=your_api_key_secret # generate it with: openssl rand -hex 32
 ```
+
+Then use the same value in the examples below.
 
 Use the following examples to make API calls:
 

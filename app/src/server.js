@@ -1450,7 +1450,7 @@ app.get(`${apiBasePath}/stats`, (req, res) => {
             header: req.headers,
             body: req.body,
         });
-        return res.status(403).json({ error: 'Unauthorized!' });
+        return res.status(403).json({ error: api.getUnauthorizedError() });
     }
     // Get stats
     const { timestamp, totalRooms, totalPeers } = api.getStats(peers);
@@ -1486,7 +1486,7 @@ app.post(`${apiBasePath}/token`, (req, res) => {
             header: req.headers,
             body: req.body,
         });
-        return res.status(403).json({ error: 'Unauthorized!' });
+        return res.status(403).json({ error: api.getUnauthorizedError() });
     }
     const { error } = parseTokenPermissions(req.body);
     if (error) return res.status(400).json({ error });
@@ -1517,7 +1517,7 @@ app.get(`${apiBasePath}/meetings`, (req, res) => {
             header: req.headers,
             body: req.body,
         });
-        return res.status(403).json({ error: 'Unauthorized!' });
+        return res.status(403).json({ error: api.getUnauthorizedError() });
     }
     // Get meetings
     const meetings = api.getMeetings(peers);
@@ -1545,7 +1545,7 @@ app.post(`${apiBasePath}/meeting`, (req, res) => {
             header: req.headers,
             body: req.body,
         });
-        return res.status(403).json({ error: 'Unauthorized!' });
+        return res.status(403).json({ error: api.getUnauthorizedError() });
     }
     const meetingURL = api.getMeetingURL();
     res.json({ meeting: meetingURL });
@@ -1571,7 +1571,7 @@ app.post(`${apiBasePath}/join`, (req, res) => {
             header: req.headers,
             body: req.body,
         });
-        return res.status(403).json({ error: 'Unauthorized!' });
+        return res.status(403).json({ error: api.getUnauthorizedError() });
     }
     const { error } = parseTokenPermissions(req.body?.token);
     if (error) return res.status(400).json({ error });
@@ -1629,10 +1629,7 @@ function handleMeetingRequest(req, res, name, allowed, run) {
     const api = new ServerApi(host, authorization, api_key_secret);
     if (!api.isAuthorized()) {
         log.debug(`MiroTalk ${name} - Unauthorized`, { header: req.headers, body: req.body });
-        return res.status(403).json({ error: 'Unauthorized!' });
-    }
-    if (api.usesDefaultSecret()) {
-        return res.status(403).json({ success: false, error: 'Set your own API_KEY_SECRET to use this endpoint.' });
+        return res.status(403).json({ error: api.getUnauthorizedError() });
     }
     const { status = 200, ...result } = run(api);
     res.status(status).json(result);
@@ -1860,9 +1857,11 @@ server.listen(port, null, async () => {
         log.info('Server config', getServerConfig());
     }
 
-    // Warn if default secrets are still in use
-    if (api_key_secret === 'mirotalkp2p_default_secret') {
-        log.warn('WARNING: API_KEY_SECRET is set to the default value. Change it before deploying!');
+    // Warn if secrets are missing or still the published defaults
+    if (!ServerApi.isOwnSecret(api_key_secret)) {
+        log.warn(
+            'WARNING: API_KEY_SECRET is unset or set to the default value. REST API requests will be rejected until you set your own (e.g. "openssl rand -hex 32")'
+        );
     }
     if ((hostCfg.protected || hostCfg.user_auth) && !hostCfg.users.length && !OIDC.enabled) {
         log.warn('WARNING: HOST_USERS is empty, nobody will be able to log in. Set HOST_USERS in .env');

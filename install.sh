@@ -91,30 +91,41 @@ copy_if_missing() {
     log info "Created ${destination_file} from ${source_file}"
 }
 
-# JWT_KEY is required (min 32 chars): generate one unless a valid value is already set,
-# so re-running the installer never invalidates existing tokens.
-ensure_jwt_key() {
+# Generate a random secret unless a valid value is already set, so re-running the installer
+# never invalidates existing tokens or API clients.
+ensure_secret() {
+    local name="$1"
+    local min_length="$2"
+    local published_defaults=" ${*:3} "
+    local key="^[[:space:]]*(export[[:space:]]+)?${name}[[:space:]]*="
     local current
 
-    current="$(grep -E '^JWT_KEY=' "$ENV_FILE" | tail -n 1 | sed -E 's/^JWT_KEY=//; s/[[:space:]]*#.*$//' || true)"
-    if [[ "${#current}" -ge 32 && "$current" != 'mirotalk_jwt_secret' && "$current" != 'mirotalkp2p_jwt_secret' ]]; then
-        log info "Keeping existing JWT_KEY in ${ENV_FILE}"
+    current="$(grep -E "$key" "$ENV_FILE" | tail -n 1 | sed -E "s/${key}[[:space:]]*//; s/[[:space:]]*#.*\$//; s/[[:space:]]+\$//; s/^\"(.*)\"\$/\1/; s/^'(.*)'\$/\1/" || true)"
+    if [[ "${#current}" -ge "$min_length" && "$published_defaults" != *" $current "* ]]; then
+        log info "Keeping existing ${name} in ${ENV_FILE}"
         return
     fi
 
-    log info 'Generating JWT_KEY...'
+    log info "Generating ${name}..."
     local secret
     secret="$(openssl rand -hex 32)"
 
-    if grep -qE '^JWT_KEY=' "$ENV_FILE"; then
-        sed -i -E "s|^JWT_KEY=.*|JWT_KEY=${secret}|" "$ENV_FILE"
+    if grep -qE "$key" "$ENV_FILE"; then
+        sed -i -E "s|${key}.*|${name}=${secret}|" "$ENV_FILE"
     else
-        printf '\nJWT_KEY=%s\n' "$secret" >> "$ENV_FILE"
+        printf '\n%s=%s\n' "$name" "$secret" >> "$ENV_FILE"
     fi
 
     if [[ -n "${SUDO_UID:-}" && -n "${SUDO_GID:-}" ]]; then
         chown "$SUDO_UID:$SUDO_GID" "$ENV_FILE"
     fi
+}
+
+ensure_secrets() {
+    # Required, the server won't start without it (min 32 chars)
+    ensure_secret JWT_KEY 32 mirotalk_jwt_secret mirotalkp2p_jwt_secret
+    # Required to use the REST API
+    ensure_secret API_KEY_SECRET 1 mirotalk_default_secret mirotalkp2p_default_secret
 }
 
 run_as_project_user() {
@@ -196,7 +207,7 @@ if confirm 'Use Docker?' y; then
         die "Docker Compose v2 is required (the command is 'docker compose')."
 
     copy_if_missing "$ENV_TEMPLATE" "$ENV_FILE"
-    ensure_jwt_key
+    ensure_secrets
     copy_if_missing "$COMPOSE_TEMPLATE" "$COMPOSE_FILE"
 
     if confirm 'Use the official Docker image?' y; then
@@ -224,7 +235,7 @@ else
 
     copy_if_missing "$CONFIG_TEMPLATE" "$CONFIG_FILE"
     copy_if_missing "$ENV_TEMPLATE" "$ENV_FILE"
-    ensure_jwt_key
+    ensure_secrets
 
     log info 'Installing npm dependencies from the lockfile'
     run_as_project_user npm ci

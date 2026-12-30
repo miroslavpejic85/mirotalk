@@ -9,7 +9,8 @@ const config = require('./config');
 const { getJwtKeys } = require('./jwtSecret');
 const RoomBreakouts = require('./roomBreakouts');
 const JWT_EXP = config.jwt.exp;
-const DEFAULT_API_KEY_SECRET = 'mirotalkp2p_default_secret';
+// Published in the templates over time, never accepted
+const DEFAULT_API_KEY_SECRETS = ['mirotalkp2p_default_secret', 'mirotalk_default_secret'];
 const KICK_REASON_MAX_LENGTH = 200;
 const ROOM_META_KEYS = new Set(['lock', 'password', 'joinLock']);
 // API action name => 'peerAction' notification the participant's app already handles
@@ -36,15 +37,22 @@ module.exports = class ServerApi {
         this._api_key_secret = api_key_secret;
     }
 
+    // False while API_KEY_SECRET is unset or still a published default: the REST API stays closed
+    static isOwnSecret(secret) {
+        return typeof secret === 'string' && secret !== '' && !DEFAULT_API_KEY_SECRETS.includes(secret);
+    }
+
     isAuthorized() {
-        if (!this._api_key_secret || typeof this._api_key_secret !== 'string') return false;
+        if (!ServerApi.isOwnSecret(this._api_key_secret)) return false;
         if (!this._authorization || typeof this._authorization !== 'string') return false;
         if (this._authorization !== this._api_key_secret) return false;
         return true;
     }
 
-    usesDefaultSecret() {
-        return this._api_key_secret === DEFAULT_API_KEY_SECRET;
+    getUnauthorizedError() {
+        return ServerApi.isOwnSecret(this._api_key_secret)
+            ? 'Unauthorized!'
+            : 'Set your own API_KEY_SECRET to use the REST API.';
     }
 
     // Plain-text reason shown to the participants (clients render it as text)

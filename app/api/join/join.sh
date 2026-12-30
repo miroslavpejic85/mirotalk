@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Configuration
-API_KEY_SECRET="mirotalkp2p_default_secret"
+API_KEY_SECRET="your_api_key_secret"
 MIROTALK_URL="https://p2p.mirotalk.com/api/v1/join"
 # Alternative URLs:
 # MIROTALK_URL="http://localhost:3000/api/v1/join"

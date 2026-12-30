@@ -70,7 +70,7 @@ paths:
             tags:
                 - 'meeting'
             summary: 'Get meeting'
-            description: "Check if a meeting is active and who is in it. Requires 'meetings' not to be in API_DISABLED and your own API_KEY_SECRET. Use the participant id to remove a participant or send an action."
+            description: "Check if a meeting is active and who is in it. Requires 'meetings' not to be in API_DISABLED. Use the participant id to remove a participant or send an action."
             parameters:
                 - in: path
                   name: room
@@ -87,14 +87,14 @@ paths:
                     schema:
                         $ref: '#/definitions/MeetingDetailsResponse'
                 '403':
-                    description: 'Unauthorized, endpoint disabled or default API_KEY_SECRET'
+                    description: 'Unauthorized or endpoint disabled'
                 '404':
                     description: 'Room not found'
         delete:
             tags:
                 - 'meeting'
             summary: 'End meeting'
-            description: 'Remove everyone from an active meeting and its breakout rooms, with an optional reason shown to them. Requires API_MANAGE_MEETINGS=true and your own API_KEY_SECRET.'
+            description: 'Remove everyone from an active meeting and its breakout rooms, with an optional reason shown to them. Requires API_MANAGE_MEETINGS=true.'
             parameters:
                 - in: path
                   name: room
@@ -118,7 +118,7 @@ paths:
                     schema:
                         $ref: '#/definitions/EndMeetingResponse'
                 '403':
-                    description: 'Unauthorized, endpoint disabled or default API_KEY_SECRET'
+                    description: 'Unauthorized or endpoint disabled'
                 '404':
                     description: 'Room not found'
     /meeting/{room}/peer/{peerId}:
@@ -126,7 +126,7 @@ paths:
             tags:
                 - 'meeting'
             summary: 'Remove participant'
-            description: 'Remove a participant from an active meeting, with an optional reason shown to them. They are not banned and can join again. Requires API_MANAGE_MEETINGS=true and your own API_KEY_SECRET.'
+            description: 'Remove a participant from an active meeting, with an optional reason shown to them. They are not banned and can join again. Requires API_MANAGE_MEETINGS=true.'
             parameters:
                 - in: path
                   name: room
@@ -155,7 +155,7 @@ paths:
                     schema:
                         $ref: '#/definitions/ParticipantResponse'
                 '403':
-                    description: 'Unauthorized, endpoint disabled or default API_KEY_SECRET'
+                    description: 'Unauthorized or endpoint disabled'
                 '404':
                     description: 'Room or participant not found'
     /meeting/{room}/peer/{peerId}/action:
@@ -163,7 +163,7 @@ paths:
             tags:
                 - 'meeting'
             summary: 'Mute, stop camera or screen share'
-            description: "Ask a participant's app to mute the microphone, stop the camera or stop the screen share, the same way a presenter does. The participant can turn it back on. Requires API_MANAGE_MEETINGS=true and your own API_KEY_SECRET."
+            description: "Ask a participant's app to mute the microphone, stop the camera or stop the screen share, the same way a presenter does. The participant can turn it back on. Requires API_MANAGE_MEETINGS=true."
             parameters:
                 - in: path
                   name: room
@@ -194,7 +194,7 @@ paths:
                 '400':
                     description: 'Invalid action'
                 '403':
-                    description: 'Unauthorized, endpoint disabled or default API_KEY_SECRET'
+                    description: 'Unauthorized or endpoint disabled'
                 '404':
                     description: 'Room or participant not found'
     /join:
@@ -308,7 +308,7 @@ securityDefinitions:
         type: 'apiKey'
         name: 'authorization'
         in: 'header'
-        description: 'Format like this: authorization: {API_KEY_SECRET}'
+        description: 'Format like this: authorization: {API_KEY_SECRET}. Every request is refused while API_KEY_SECRET is unset or still the old published default.'
 
 definitions:
     StatsResponse:

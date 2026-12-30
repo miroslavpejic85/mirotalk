@@ -412,7 +412,7 @@ module.exports = {
     // API
     // ==========================================
     api: {
-        keySecret: process.env.API_KEY_SECRET,
+        keySecret: process.env.API_KEY_SECRET, // Your own (openssl rand -hex 32), the REST API is refused without it
         disabled: parseJsonEnv(process.env.API_DISABLED, ['token', 'meetings']),
         manageMeetings: getEnvBoolean(process.env.API_MANAGE_MEETINGS), // End meetings, remove or mute participants
     },

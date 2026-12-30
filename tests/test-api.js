@@ -35,6 +35,20 @@ describe('test-api', () => {
             serverApi = new ServerApi(host, 'wrong-key', apiKeySecret);
             serverApi.isAuthorized().should.be.false();
         });
+
+        it('should refuse the published default secrets, also when they match', () => {
+            for (const secret of ['mirotalkp2p_default_secret', 'mirotalk_default_secret']) {
+                serverApi = new ServerApi(host, secret, secret);
+                serverApi.isAuthorized().should.be.false();
+                serverApi.getUnauthorizedError().should.match(/API_KEY_SECRET/);
+            }
+        });
+
+        it('should refuse every request when the secret is not set', () => {
+            for (const unset of [undefined, '']) {
+                new ServerApi(host, unset, unset).isAuthorized().should.be.false();
+            }
+        });
     });
 
     describe('getStats', () => {

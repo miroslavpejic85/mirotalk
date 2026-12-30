@@ -5,7 +5,7 @@ async function getStats() {
         // Use dynamic import with await
         const { default: fetch } = await import('node-fetch');
 
-        const API_KEY_SECRET = 'mirotalkp2p_default_secret';
+        const API_KEY_SECRET = 'your_api_key_secret';
         const MIROTALK_URL = 'https://p2p.mirotalk.com/api/v1/stats';
         //const MIROTALK_URL = 'http://localhost:3000/api/v1/stats';
 
