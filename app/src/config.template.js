@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.7.22 - Configuration File
+ * MiroTalk P2P v.2.7.23 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -65,7 +65,7 @@ module.exports = {
         host: process.env.HOST || `http://localhost:${port}`,
         environment: process.env.NODE_ENV || 'development',
         // Number of reverse proxies in front of the server (X-Forwarded-For is read from the right), false to ignore
-        // the header, true to use its first entry (only if the proxy overwrites it)
+        // the header, true is the same as 1
         trustProxy: getEnvBoolean(process.env.TRUST_PROXY) || Number(process.env.TRUST_PROXY) || false,
 
         /**

@@ -25,11 +25,16 @@ describe('test-clientIp', () => {
         (getForwardedIp({ 'x-forwarded-for': ' ' }, 1) === null).should.be.true();
     });
 
-    it('resolves TRUST_PROXY to false, a hop count or true', () => {
+    it('resolves TRUST_PROXY to false or a hop count', () => {
         resolveTrustProxy({ server: { trustProxy: false } }, {}).should.be.false();
         resolveTrustProxy({ server: { trustProxy: 2 } }, {}).should.equal(2);
-        resolveTrustProxy({ server: { trustProxy: true } }, {}).should.be.true();
         resolveTrustProxy({ server: { trustProxy: -1 } }, {}).should.be.false();
+    });
+
+    it('counts TRUST_PROXY=true as one proxy, never using the entries added by the client', () => {
+        const trustProxy = resolveTrustProxy({ server: { trustProxy: true } }, { TRUST_PROXY: 'true' });
+        trustProxy.should.equal(1);
+        getForwardedIp(forged, trustProxy).should.equal('203.0.113.7');
     });
 
     it('supports the hop count with an older config.js, without overriding an explicit false', () => {
