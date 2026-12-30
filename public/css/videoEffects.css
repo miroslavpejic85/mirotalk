@@ -801,7 +801,8 @@
     flex: 1 1 100%;
     box-sizing: border-box;
     width: 100%;
-    max-height: 470px;
+    max-height: clamp(220px, calc(100vh - 290px), 470px);
+    max-height: clamp(220px, calc(100dvh - 290px), 470px);
     padding: 12px;
     overflow-y: auto;
     border-radius: var(--ds-radius-lg, 14px);
@@ -894,6 +895,14 @@
     #initVideoEffectsDrawer {
         max-height: 56vh;
         border-radius: 16px 16px 12px 12px;
+    }
+}
+
+/* Phones turned sideways: next to the preview, as tall as the compact card allows */
+@media screen and (min-width: 560px) and (max-height: 540px) {
+    #initVideoEffectsDrawer {
+        max-height: calc(100vh - 150px);
+        max-height: calc(100dvh - 150px);
     }
 }
 
