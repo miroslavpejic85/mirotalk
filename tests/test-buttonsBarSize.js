@@ -13,9 +13,9 @@ const sizeSource = client.slice(
 
 describe('buttons bar size', () => {
     const BUTTONS = 9;
-    const BUTTON_SIZE = { full: 50, small: 42, compact: 38 };
+    const BUTTON_SIZE = { full: 48, small: 42, compact: 38 };
     // Everything but the main buttons: chevrons, gaps, padding
-    const EXTRAS = { full: 273, small: 152, compact: 129 };
+    const EXTRAS = { full: 230, small: 152, compact: 129 };
     let dom;
     let groupUpdates;
 
@@ -38,8 +38,8 @@ describe('buttons bar size', () => {
         const size = () => bar.dataset.size || 'full';
         const button = () => parseFloat(bar.style.getPropertyValue(prop)) || BUTTON_SIZE[size()];
         const length = () => BUTTONS * button() + EXTRAS[size()];
-        Object.defineProperty(bar, 'offsetWidth', { get: () => (isVertical ? 105 : length()) });
-        Object.defineProperty(bar, 'offsetHeight', { get: () => (isVertical ? length() : 70) });
+        Object.defineProperty(bar, 'offsetWidth', { get: () => (isVertical ? 94 : length()) });
+        Object.defineProperty(bar, 'offsetHeight', { get: () => (isVertical ? length() : 64) });
         bar.querySelectorAll('button').forEach((btn) => Object.defineProperty(btn, 'offsetWidth', { get: button }));
         window.getComputedStyle = (el) => ({
             getPropertyValue: (name) => el.style.getPropertyValue(name) || `${BUTTON_SIZE[size()]}px`,
@@ -51,7 +51,7 @@ describe('buttons bar size', () => {
     afterEach(() => dom.window.close());
 
     it('keeps the full size when there is room', () => {
-        assert.deepEqual(fit({ width: 1280 }), { size: 'full', length: 723, wraps: false });
+        assert.deepEqual(fit({ width: 1280 }), { size: 'full', length: 662, wraps: false });
     });
 
     it('fits windows between the phone and the full size without hiding buttons', () => {

@@ -1274,7 +1274,7 @@ body {
     z-index: 12;
     display: none;
     position: fixed;
-    padding: 10px;
+    padding: 8px;
     top: var(--bottom-btns-top);
     left: var(--bottom-btns-left);
     bottom: var(--bottom-btns-bottom);
@@ -1282,7 +1282,7 @@ body {
     flex-direction: var(--bottom-btns-flex-direction);
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 6px;
     margin-bottom: var(--bottom-btns-margin-bottom);
     border-radius: 18px;
     border: none !important;
@@ -1492,10 +1492,10 @@ body {
 }
 
 #bottomButtons button {
-    width: 50px;
-    height: 50px;
-    padding: 10px;
-    font-size: 1.6rem;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    font-size: 1.5rem;
     color: var(--btn-bar-bg-color);
     background: transparent;
     border: none !important;
@@ -1548,8 +1548,8 @@ body {
 
 /* Quick device picker (Start Audio/Video) */
 #bottomButtons .device-dropdown-toggle {
-    width: 35px;
-    height: 50px;
+    width: 30px;
+    height: 48px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
