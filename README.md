@@ -299,7 +299,7 @@ We are grateful to our past sponsors for their support!
 <details open>
 <summary>✨ EffectsSDK</summary>
 
-<a href="https://effectssdk.ai/"><picture><source media="(prefers-color-scheme: dark)" srcset="public/sponsors/EffectsSDK-logo.png"><img src="public/sponsors/EffectsSDK.png" alt="EffectsSDK" width="398"></picture></a>
+<a href="https://effectssdk.ai/"><picture><source media="(prefers-color-scheme: dark)" srcset="public/sponsors/EffectsSDK-logo.png"><img src="public/sponsors/EffectsSDK.png" alt="EffectsSDK" width="200"></picture></a>
 
 Enhance your video conferencing with **advanced virtual backgrounds** and **noise suppression**. EffectsSDK offers powerful SDKs and plugins for fast integration.
 
