@@ -323,6 +323,26 @@ describe('test-Validator', () => {
             parsed.objects.should.have.length(1);
             parsed.objects[0].src.should.equal(safeImg);
         });
+
+        it('should drop unsafe URLs nested in other objects, and the other ways fabric.js loads one', () => {
+            const url = 'http://10.0.0.1/a.svg';
+            const safe = { type: 'group', objects: [{ type: 'image', src: 'data:image/png;base64,AA' }] };
+            const cfg = {
+                wbCanvasJson: JSON.stringify({
+                    backgroundImage: { type: 'image', src: url },
+                    background: '#000000',
+                    objects: [
+                        safe,
+                        { type: 'group', objects: [{ type: 'image', src: url }] },
+                        { type: 'group', objects: url },
+                        { type: 'path', sourcePath: url },
+                        { type: 'rect', fill: { type: 'pattern', source: url } },
+                    ],
+                }),
+            };
+            checkValidator.sanitizeWbCanvasJson(cfg);
+            JSON.parse(cfg.wbCanvasJson).should.deepEqual({ background: '#000000', objects: [safe] });
+        });
     });
 
     describe('6. sanitizeAvatarURL', () => {

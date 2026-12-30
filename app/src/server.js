@@ -40,7 +40,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.85
+ * @version 2.6.90
  *
  */
 
@@ -71,6 +71,7 @@ const { encryptPayload, decryptPayload } = require('./tokenPayload');
 const MattermostController = require('./mattermost');
 const Validate = require('./validate');
 const PeerSession = require('./peerSession');
+const { PeerRelay, getClientConfig } = require('./peerRelay');
 const RoomPassword = require('./roomPassword');
 const RoomTimeLimit = require('./roomTimeLimit');
 const RoomPolls = require('./roomPolls');
@@ -1931,6 +1932,20 @@ io.sockets.on('connect', async (socket) => {
     });
 
     /**
+     * Messages the peers exchange directly over the DataChannels, relayed here to who can't be reached that way.
+     * Same payload and checks for both: { id, ts, to } comes after the payload, old clients don't send it.
+     * @param {string} event
+     * @param {function} handler (cfg, relay) => Promise, relay is null when the message is for the whole room
+     */
+    function onPeerMessage(event, handler) {
+        socket.on(event, async (cfg, meta, ack) => {
+            const relay = PeerRelay.parse(socket.id, meta, ack);
+            await handler(cfg, relay);
+            await relay?.confirm();
+        });
+    }
+
+    /**
      * Handle incoming data, res with a callback
      */
     socket.on('data', async (dataObj, ack) => {
@@ -2440,6 +2455,9 @@ io.sockets.on('connect', async (socket) => {
             ai_access: getAiAccessState(channel, socket.id),
             follow_me: RoomFollowMe.get(channel),
             geo_location_mode: geoLocationMode,
+            // Who joins checks by itself the drawings received directly from the peers
+            whiteboard_locked: wbLocks[channel] === true,
+            data_transport: getClientConfig(config.dataTransport),
             remote_control: { enabled: remoteControl.enabled, download_url: remoteControl.downloadUrl },
             ban: banEnabled,
             survey: {
@@ -3391,7 +3409,7 @@ io.sockets.on('connect', async (socket) => {
     /**
      * Handle messages
      */
-    socket.on('message', async (message) => {
+    onPeerMessage('message', async (message, relay) => {
         const data = checkXSS(message);
 
         log.debug('Got message', data);
@@ -3423,7 +3441,7 @@ io.sockets.on('connect', async (socket) => {
             data.peer_id = socket.id;
         }
 
-        await sendToRoom(data.room_id, socket.id, 'message', data);
+        await sendToRoom(data.room_id, socket.id, 'message', data, relay);
     });
 
     /**
@@ -3648,7 +3666,7 @@ io.sockets.on('connect', async (socket) => {
     /**
      * Start caption
      */
-    socket.on('caption', async (cfg) => {
+    onPeerMessage('caption', async (cfg, relay) => {
         // Prevent XSS injection
         const config = checkXSS(cfg);
 
@@ -3666,7 +3684,7 @@ io.sockets.on('connect', async (socket) => {
 
         config.peer_name = peers[room_id][socket.id].peer_name;
 
-        await sendToRoom(room_id, socket.id, 'caption', config);
+        await sendToRoom(room_id, socket.id, 'caption', config, relay);
     });
 
     /**
@@ -3849,7 +3867,7 @@ io.sockets.on('connect', async (socket) => {
     /**
      * Relay File info
      */
-    socket.on('fileInfo', async (cfg) => {
+    onPeerMessage('fileInfo', async (cfg, relay) => {
         // Prevent XSS injection
         const config = checkXSS(cfg);
 
@@ -3900,17 +3918,17 @@ io.sockets.on('connect', async (socket) => {
         });
 
         if (broadcast) {
-            await sendToRoom(room_id, socket.id, 'fileInfo', config);
+            await sendToRoom(room_id, socket.id, 'fileInfo', config, relay);
         } else {
             if (!isPeerInRoom(room_id, peer_id)) return;
-            await sendToPeer(peer_id, sockets, 'fileInfo', config);
+            await sendToPeer(peer_id, sockets, 'fileInfo', config, relay && { relay, room_id });
         }
     });
 
     /**
      * Abort file sharing
      */
-    socket.on('fileAbort', async (cfg) => {
+    onPeerMessage('fileAbort', async (cfg, relay) => {
         // Prevent XSS injection
         const config = checkXSS(cfg);
 
@@ -3927,10 +3945,10 @@ io.sockets.on('connect', async (socket) => {
         const peer_name = peers[room_id][socket.id].peer_name;
 
         log.debug('[' + socket.id + '] Peer [' + peer_name + '] send fileAbort to room_id [' + room_id + ']');
-        await sendToRoom(room_id, socket.id, 'fileAbort');
+        await sendToRoom(room_id, socket.id, 'fileAbort', {}, relay);
     });
 
-    socket.on('fileReceiveAbort', async (cfg) => {
+    onPeerMessage('fileReceiveAbort', async (cfg, relay) => {
         const config = checkXSS(cfg);
 
         if (!Validate.isValidData(config)) return;
@@ -3947,13 +3965,13 @@ io.sockets.on('connect', async (socket) => {
         config.peer_name = peer_name;
 
         log.debug('[' + socket.id + '] Peer [' + peer_name + '] send fileReceiveAbort to room_id [' + room_id + ']');
-        await sendToRoom(room_id, socket.id, 'fileReceiveAbort', config);
+        await sendToRoom(room_id, socket.id, 'fileReceiveAbort', config, relay);
     });
 
     /**
      * Relay video player action
      */
-    socket.on('videoPlayer', async (cfg) => {
+    onPeerMessage('videoPlayer', async (cfg, relay) => {
         // Prevent XSS injection
         const config = checkXSS(cfg);
 
@@ -4011,18 +4029,18 @@ io.sockets.on('connect', async (socket) => {
             if (!isPeerInRoom(room_id, peer_id)) return;
             log.debug('[' + socket.id + '] emit videoPlayer to [' + peer_id + '] from room_id [' + room_id + ']', data);
 
-            await sendToPeer(peer_id, sockets, 'videoPlayer', data);
+            await sendToPeer(peer_id, sockets, 'videoPlayer', data, relay && { relay, room_id });
         } else {
             log.debug('[' + socket.id + '] emit videoPlayer to [room_id: ' + room_id + ']', data);
 
-            await sendToRoom(room_id, socket.id, 'videoPlayer', data);
+            await sendToRoom(room_id, socket.id, 'videoPlayer', data, relay);
         }
     });
 
     /**
      * Whiteboard actions for all user in the same room
      */
-    socket.on('wbCanvasToJson', async (cfg) => {
+    onPeerMessage('wbCanvasToJson', async (cfg, relay) => {
         // Prevent XSS injection
         const config = checkXSS(cfg);
 
@@ -4071,7 +4089,7 @@ io.sockets.on('connect', async (socket) => {
         // https://, http:// to public hosts, and data:image/ are allowed.
         Validate.sanitizeWbCanvasJson(config, (msg, ctx) => log.debug(msg, ctx));
 
-        await sendToRoom(room_id, socket.id, 'wbCanvasToJson', omitPeerUuid(config));
+        await sendToRoom(room_id, socket.id, 'wbCanvasToJson', omitPeerUuid(config), relay);
     });
 
     /**
@@ -4085,7 +4103,7 @@ io.sockets.on('connect', async (socket) => {
      * @param {string} cfg.object_id - The ID of the whiteboard object.
      * @param {Object} [cfg.object] - The whiteboard object data (required for 'upsert' action).
      */
-    socket.on('whiteboardObject', async (cfg) => {
+    onPeerMessage('whiteboardObject', async (cfg, relay) => {
         const config = checkXSS(cfg);
 
         if (!Validate.isValidData(config)) return;
@@ -4118,7 +4136,7 @@ io.sockets.on('connect', async (socket) => {
             delete config.object;
         }
 
-        await sendToRoom(room_id, socket.id, 'whiteboardObject', omitPeerUuid(config));
+        await sendToRoom(room_id, socket.id, 'whiteboardObject', omitPeerUuid(config), relay);
     });
 
     /**
@@ -4130,7 +4148,7 @@ io.sockets.on('connect', async (socket) => {
      * @param {number} cfg.y - The y-coordinate of the pointer.
      * @param {boolean} cfg.active - Whether the pointer is active.
      */
-    socket.on('whiteboardPointer', async (cfg) => {
+    onPeerMessage('whiteboardPointer', async (cfg, relay) => {
         if (!cfg || typeof cfg !== 'object') return;
 
         const room_id = cfg.room_id;
@@ -4147,13 +4165,19 @@ io.sockets.on('connect', async (socket) => {
         if (wbLocks[room_id] && !isPeerPresenter(room_id, socket.id, peer.peer_name, peer.peer_uuid)) return;
         if (isBlockedByModeration(room_id, socket.id, 'whiteboard_cant_use')) return;
 
-        await sendToRoom(room_id, socket.id, 'whiteboardPointer', {
-            peer_id: socket.id,
-            peer_name: String(peers[room_id][socket.id].peer_name || 'Participant').slice(0, 40),
-            x,
-            y,
-            active: Boolean(cfg.active),
-        });
+        await sendToRoom(
+            room_id,
+            socket.id,
+            'whiteboardPointer',
+            {
+                peer_id: socket.id,
+                peer_name: String(peers[room_id][socket.id].peer_name || 'Participant').slice(0, 40),
+                x,
+                y,
+                active: Boolean(cfg.active),
+            },
+            relay
+        );
     });
 
     /**
@@ -4165,7 +4189,7 @@ io.sockets.on('connect', async (socket) => {
      * @param {string} cfg.peer_uuid - The UUID of the peer.
      * @param {string} cfg.action - The action to perform (e.g., lock, unlock).
      */
-    socket.on('whiteboardAction', async (cfg) => {
+    onPeerMessage('whiteboardAction', async (cfg, relay) => {
         // Prevent XSS injection
         const config = checkXSS(cfg);
 
@@ -4219,7 +4243,7 @@ io.sockets.on('connect', async (socket) => {
         }
 
         log.debug('Whiteboard', config);
-        await sendToRoom(room_id, socket.id, 'whiteboardAction', omitPeerUuid(config));
+        await sendToRoom(room_id, socket.id, 'whiteboardAction', omitPeerUuid(config), relay);
     });
 
     /**
@@ -4235,7 +4259,7 @@ io.sockets.on('connect', async (socket) => {
      * @param {string} [cfg.text] - The text annotation content.
      * @param {boolean} cfg.end - Whether this is the end of the drawing.
      */
-    socket.on('videoDrawing', async (cfg) => {
+    onPeerMessage('videoDrawing', async (cfg, relay) => {
         const config = checkXSS(cfg);
         if (!Validate.isValidData(config)) return;
 
@@ -4543,23 +4567,35 @@ io.sockets.on('connect', async (socket) => {
 
         if (type === 'laser') {
             if (points.length !== 1) return;
-            await sendToRoom(room_id, socket.id, 'videoDrawing', {
-                type: 'laser',
+            await sendToRoom(
+                room_id,
+                socket.id,
+                'videoDrawing',
+                {
+                    type: 'laser',
+                    drawerId: socket.id,
+                    screenOwnerId,
+                    points,
+                    end: Boolean(end),
+                },
+                relay
+            );
+            return;
+        }
+
+        await sendToRoom(
+            room_id,
+            socket.id,
+            'videoDrawing',
+            {
+                type: 'pen',
                 drawerId: socket.id,
                 screenOwnerId,
                 points,
                 end: Boolean(end),
-            });
-            return;
-        }
-
-        await sendToRoom(room_id, socket.id, 'videoDrawing', {
-            type: 'pen',
-            drawerId: socket.id,
-            screenOwnerId,
-            points,
-            end: Boolean(end),
-        });
+            },
+            relay
+        );
     });
 
     /**
@@ -4724,11 +4760,16 @@ io.sockets.on('connect', async (socket) => {
      * @param {string} socket_id socket id of peer that send data
      * @param {string} msg message to send to the peers in the same room
      * @param {object} config data to send to the peers in the same room
+     * @param {PeerRelay} [relay] send only to the peers the sender can't reach directly
      */
-    async function sendToRoom(room_id, socket_id, msg, config = {}) {
+    async function sendToRoom(room_id, socket_id, msg, config = {}, relay = null) {
         for (let peer_id in channels[room_id]) {
             // not send data to myself
             if (peer_id != socket_id) {
+                if (relay) {
+                    if (relay.isTarget(peer_id)) relay.emit(channels[room_id][peer_id], room_id, msg, config);
+                    continue;
+                }
                 await channels[room_id][peer_id].emit(msg, config);
                 //console.log('Send to room', { msg: msg, config: config });
             }
@@ -4741,9 +4782,11 @@ io.sockets.on('connect', async (socket) => {
      * @param {object} sockets all peers connections
      * @param {string} msg message to send to the peer in the same room
      * @param {object} config data to send to the peer in the same room
+     * @param {object} [relayed] { relay: PeerRelay, room_id } the sender can't reach the peer directly
      */
-    async function sendToPeer(peer_id, sockets, msg, config = {}) {
+    async function sendToPeer(peer_id, sockets, msg, config = {}, relayed = null) {
         if (peer_id in sockets) {
+            if (relayed) return relayed.relay.emit(sockets[peer_id], relayed.room_id, msg, config);
             await sockets[peer_id].emit(msg, config);
             //console.log('Send to peer', { msg: msg, config: config });
         }

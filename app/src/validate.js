@@ -192,6 +192,26 @@ function sanitizeAvatarURL(url) {
 }
 
 /**
+ * Find a URL that fabric.js would load from a whiteboard object, at any depth (groups, clip paths, patterns...).
+ * It also loads a `sourcePath`, and the `objects` of a group when they are a string: never sent by our clients.
+ * @param {object} value
+ * @returns {string|null} the first one that is not safe
+ */
+function findUnsafeSource(value) {
+    if (!value || typeof value !== 'object') return null;
+    for (const [key, item] of Object.entries(value)) {
+        if (typeof item === 'string') {
+            if (['sourcePath', 'objects'].includes(key)) return item;
+            if (['src', 'source'].includes(key) && !isSafeImageSrc(item)) return item;
+        } else {
+            const src = findUnsafeSource(item);
+            if (src !== null) return src;
+        }
+    }
+    return null;
+}
+
+/**
  * Sanitize a fabric.js canvas JSON payload broadcast via `wbCanvasToJson`.
  *
  * The whiteboard accepts `image` objects whose `src` is loaded by every
@@ -208,8 +228,8 @@ function sanitizeAvatarURL(url) {
  *   - `http(s)://<public-host>/...`  (image-from-URL feature)
  * Blocked: javascript:, file:, vbscript:, blob:, gopher:, etc. and any
  * http(s):// URL whose host is a loopback / private / link-local IP or
- * the literal `localhost`. Other object types (text, paths, ...) are
- * untouched.
+ * the literal `localhost`, also when nested in other objects or used as the
+ * canvas background. Objects without URLs (text, paths, ...) are untouched.
  *
  * @param {object} config
  * @param {(msg: string, ctx?: object) => void} [onDrop]  optional callback when an image is dropped
@@ -232,18 +252,26 @@ function sanitizeWbCanvasJson(config, onDrop) {
         }
     }
 
-    if (!parsed || !Array.isArray(parsed.objects)) {
+    if (!parsed || typeof parsed !== 'object') return;
+
+    for (const [key, value] of Object.entries(parsed)) {
+        if (Array.isArray(value) || findUnsafeSource({ [key]: value }) === null) continue;
+        delete parsed[key];
+        if (typeof onDrop === 'function') onDrop('wbCanvasToJson: dropped canvas property with unsafe src', { key });
+    }
+
+    if (!Array.isArray(parsed.objects)) {
         if (wasString) config.wbCanvasJson = JSON.stringify(parsed);
         return;
     }
 
     parsed.objects = parsed.objects.filter((obj) => {
         if (!obj || typeof obj !== 'object') return true;
-        const type = String(obj.type || '').toLowerCase();
-        if (type !== 'image') return true;
-        if (isSafeImageSrc(obj.src)) return true;
+        const isImage = String(obj.type || '').toLowerCase() === 'image';
+        const src = isImage && !isSafeImageSrc(obj.src) ? obj.src : findUnsafeSource(obj);
+        if (src === null) return true;
         if (typeof onDrop === 'function') {
-            onDrop('wbCanvasToJson: dropped image object with unsafe src', { src: obj.src });
+            onDrop('wbCanvasToJson: dropped object with unsafe src', { src });
         }
         return false;
     });

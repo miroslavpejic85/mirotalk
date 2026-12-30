@@ -2450,6 +2450,13 @@ class VideoDrawingOverlay {
         return this.overlays.get(screenOwnerId) || new VideoDrawingOverlay(screenOwnerId, screenWrap, video);
     }
 
+    /** @returns {boolean} the screen owner lets this participant draw on it */
+    static canDraw(screenOwnerId, drawerId) {
+        if (screenOwnerId === drawerId) return true;
+        const allowed = this.overlays.get(screenOwnerId)?.participantsAllowed;
+        return allowed ?? this.pendingPermissions.get(screenOwnerId) ?? true;
+    }
+
     static receive(data) {
         const overlay = data && this.overlays.get(data.screenOwnerId);
         if (data?.type === 'permissions') {

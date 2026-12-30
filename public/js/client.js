@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.85
+ * @version 2.6.90
  *
  */
 
@@ -878,6 +878,7 @@ let signalingSocket; // socket.io connection to our webserver
 let peerConnections = {}; // keep track of our peer connections, indexed by peer_id == socket.io id
 let chatDataChannels = {}; // keep track of our peer chat data channels
 let fileDataChannels = {}; // keep track of our peer file sharing data channels
+let peerTransport = null; // messages to the peers: DataChannel first, signaling server when needed
 let networkGatheredIP = { address: '', priority: 0 }; // best own address from gathered ICE candidates (see getIceCandidateDisplayAddress)
 let networkGatheredIPv4 = {}; // first own IPv4 address gathered per ICE candidate type (host/srflx/relay)
 let networkActiveIP = ''; // own address of the ICE path in use, shown in Settings > Connectivity when known
@@ -2120,26 +2121,21 @@ async function initClientPeer() {
     signalingSocket.on('peerStatus', handlePeerStatus);
     signalingSocket.on('peerAction', handlePeerAction);
     signalingSocket.on('cmd', handleCmd);
-    signalingSocket.on('message', handleMessage);
-    signalingSocket.on('caption', handleCaptionActions);
-    signalingSocket.on('videoPlayer', handleVideoPlayer);
-    signalingSocket.on('wbCanvasToJson', handleJsonToWbCanvas);
-    signalingSocket.on('whiteboardObject', handleWhiteboardObject);
-    signalingSocket.on('whiteboardPointer', handleWhiteboardPointer);
-    signalingSocket.on('whiteboardAction', handleWhiteboardAction);
-    signalingSocket.on('videoDrawing', (data) => VideoDrawingOverlay.receive(data));
-    signalingSocket.on('fileInfo', handleFileInfo);
-    signalingSocket.on('fileAbort', handleFileAbort);
-    signalingSocket.on('fileReceiveAbort', abortFileTransfer);
     signalingSocket.on('kickOut', handleKickedOut);
     signalingSocket.on('disconnect', handleDisconnect);
     signalingSocket.on('serverShutdown', handleServerShutdown);
     signalingSocket.on('removePeer', handlePeerLeft);
 
+    initPeerTransport();
     handleNetworkEvents();
 
     VideoDrawingOverlay.onEmitDrawing = (data) => {
-        sendToServer('videoDrawing', { room_id: roomId, ...data });
+        const payload = { room_id: roomId, ...data };
+        // The server keeps everything else for who joins later
+        const isTemporary = ['pen', 'laser'].includes(data.type);
+        isTemporary
+            ? peerTransport.broadcast({ type: 'videoDrawing', payload })
+            : sendToServer('videoDrawing', payload);
     };
     VideoDrawingOverlay.getLocalDrawerId = () => myPeerId;
     VideoDrawingOverlay.resolveDrawerName = (drawerId) =>
@@ -2155,6 +2151,65 @@ async function initClientPeer() {
 async function sendToServer(msg, config = {}) {
     if (!signalingSocket.connected) return console.warn('Signaling server not connected, message dropped', msg);
     await signalingSocket.emit(msg, config);
+}
+
+/**
+ * Messages between the peers (see peerTransport.js): they go through the DataChannels, or through the signaling server
+ * to the peers that can't be reached. What only the server can authorize or keep uses sendToServer.
+ */
+function initPeerTransport() {
+    const handlers = {
+        message: handleMessage,
+        caption: handleCaptionActions,
+        videoPlayer: handleVideoPlayer,
+        wbCanvasToJson: handleJsonToWbCanvas,
+        whiteboardObject: handleWhiteboardObject,
+        whiteboardPointer: handleWhiteboardPointer,
+        whiteboardAction: (config) => handleWhiteboardAction(config),
+        videoDrawing: (data) => VideoDrawingOverlay.receive(data),
+        fileInfo: handleFileInfo,
+        fileAbort: handleFileAbort,
+        fileReceiveAbort: abortFileTransfer,
+    };
+    peerTransport = new PeerTransport({
+        getMyId: () => myPeerId,
+        getRoomId: () => roomId,
+        getPeerIds: () => Object.keys(peerConnections),
+        getChannel: (peer_id) => chatDataChannels[peer_id],
+        getConnection: (peer_id) => peerConnections[peer_id],
+        canRelay: canSignalPeer,
+        relay: relayToPeers,
+        sendToServer,
+        handlers,
+        messages: new PeerMessages({
+            getPeer: (peer_id) => allPeers[peer_id],
+            isPeerBlocked: (rule, peer_id) => !!roomModeration?.isPeerBlocked(rule, peer_id),
+            isWhiteboardLocked: () => wbIsLock,
+            arePointersShown: () => wbShowParticipantNames,
+            canDrawOnScreen: (screenOwnerId, peer_id) =>
+                (screenOwnerId === myPeerId || !!allPeers[screenOwnerId]) &&
+                VideoDrawingOverlay.canDraw(screenOwnerId, peer_id),
+            isGifEnabled: () => !!gifSearchConfig,
+        }),
+    });
+    Object.keys(handlers).forEach((type) =>
+        signalingSocket.on(type, (payload, meta, ack) => peerTransport.receiveRelayed(type, payload, meta, ack))
+    );
+}
+
+/**
+ * Send a message to some peers through the signaling server
+ * @param {string} type
+ * @param {object} payload
+ * @param {object} meta { id, ts, to: [peer ids] }
+ * @param {function} [onResult] ({ relayed: [peer ids], delivered: [peer ids] }) or (null) if the server didn't answer
+ */
+function relayToPeers(type, payload, meta, onResult) {
+    if (!signalingSocket.connected) return onResult?.(null);
+    if (!onResult) return signalingSocket.emit(type, payload, meta);
+    // The server waits for the peers before answering
+    const timeout = peerTransport.config.ackTimeout + 3000;
+    signalingSocket.timeout(timeout).emit(type, payload, meta, (err, result) => onResult(err ? null : result));
 }
 
 /**
@@ -2291,6 +2346,8 @@ function handleServerInfo(config) {
     isJoinLocked = join_locked === true;
     isLobbyEnabled = lobby === true;
     isBanEnabled = ban === true;
+    peerTransport?.configure(config.data_transport);
+    syncWhiteboardLock(config.whiteboard_locked);
     closeLobbyWaiting();
     console.log('New connection - presenter status from server:', isPresenter);
 
@@ -5510,6 +5567,9 @@ async function handleRTCDataChannels(peer_id) {
                                 break;
                             case 'remoteControl':
                                 remoteControl?.handleAnswer(peer_id, dataMessage);
+                                break;
+                            case 'transport':
+                                peerTransport.receiveDirect(peer_id, dataMessage);
                                 break;
                             default:
                                 break;
@@ -12080,7 +12140,7 @@ function setRoomEmojiButton() {
             shortcodes: data.shortcodes,
         };
         if (thereArePeerConnections()) {
-            sendToServer('message', message);
+            peerTransport.broadcast({ type: 'message', payload: message });
         }
         handleEmoji(message);
     }
@@ -12310,7 +12370,7 @@ function sendRoomGif(url) {
         gif: url,
     };
     if (thereArePeerConnections()) {
-        sendToServer('message', message);
+        peerTransport.broadcast({ type: 'message', payload: message });
     }
     handleRoomGif(message);
 }
@@ -14675,22 +14735,28 @@ function setupMySettings() {
     }
     // room actions
     captionEveryoneBtn.addEventListener('click', (e) => {
-        sendToServer('caption', {
-            room_id: roomId,
-            peer_name: myPeerName,
-            action: 'start',
-            data: {
-                recognitionLanguageIndex: recognitionLanguage.selectedIndex,
-                recognitionDialectIndex: recognitionDialect.selectedIndex,
+        peerTransport.broadcast({
+            type: 'caption',
+            payload: {
+                room_id: roomId,
+                peer_name: myPeerName,
+                action: 'start',
+                data: {
+                    recognitionLanguageIndex: recognitionLanguage.selectedIndex,
+                    recognitionDialectIndex: recognitionDialect.selectedIndex,
+                },
             },
         });
         syncCaptionEveryoneButtons(true);
     });
     captionEveryoneStopBtn.addEventListener('click', (e) => {
-        sendToServer('caption', {
-            room_id: roomId,
-            peer_name: myPeerName,
-            action: 'stop',
+        peerTransport.broadcast({
+            type: 'caption',
+            payload: {
+                room_id: roomId,
+                peer_name: myPeerName,
+                action: 'stop',
+            },
         });
         syncCaptionEveryoneButtons(false);
     });
@@ -17750,6 +17816,7 @@ function createChatDataChannel(peer_id) {
         console.log('chatDataChannels created', event);
         roomEditor?.onPeerChannelOpen(peer_id);
         deliverWaitingMessages(peer_id);
+        peerTransport?.ping(peer_id);
         // Video views that couldn't be sent before the channel was open
         videoVisibility?.refresh();
     };
@@ -25692,7 +25759,7 @@ function wbSyncParticipantPointer(event, active, force = false) {
         active,
     };
     wbUpdateParticipantLabel(config);
-    if (thereArePeerConnections()) sendToServer('whiteboardPointer', config);
+    if (thereArePeerConnections()) peerTransport.broadcast({ type: 'whiteboardPointer', payload: config });
 }
 
 /**
@@ -25851,13 +25918,16 @@ function wbEmitObjectUpsert(obj) {
     if (!obj || !wbCanSyncObjects()) return;
     obj.set({ wbAuthor: myPeerName, wbAuthorId: myPeerId });
     wbUpdateParticipantLabelFromObject(obj);
-    sendToServer('whiteboardObject', {
-        room_id: roomId,
-        peer_name: myPeerName,
-        peer_uuid: myPeerUUID,
-        action: 'upsert',
-        object_id: wbGetObjectId(obj),
-        object: wbSerializeObject(obj),
+    peerTransport.broadcast({
+        type: 'whiteboardObject',
+        payload: {
+            room_id: roomId,
+            peer_name: myPeerName,
+            peer_uuid: myPeerUUID,
+            action: 'upsert',
+            object_id: wbGetObjectId(obj),
+            object: wbSerializeObject(obj),
+        },
     });
 }
 
@@ -25889,12 +25959,15 @@ function wbSerializeObject(obj) {
  */
 function wbEmitObjectRemove(obj) {
     if (!obj || !wbCanSyncObjects()) return;
-    sendToServer('whiteboardObject', {
-        room_id: roomId,
-        peer_name: myPeerName,
-        peer_uuid: myPeerUUID,
-        action: 'remove',
-        object_id: wbGetObjectId(obj),
+    peerTransport.broadcast({
+        type: 'whiteboardObject',
+        payload: {
+            room_id: roomId,
+            peer_name: myPeerName,
+            peer_uuid: myPeerUUID,
+            action: 'remove',
+            object_id: wbGetObjectId(obj),
+        },
     });
 }
 
@@ -26081,7 +26154,7 @@ function wbCanvasToJson() {
             peer_uuid: myPeerUUID,
             wbCanvasJson: JSON.stringify(wbCanvas.toJSON(['wbId', 'wbAuthor', 'wbAuthorId'])),
         };
-        sendToServer('wbCanvasToJson', config);
+        peerTransport.broadcast({ type: 'wbCanvasToJson', payload: config });
     }
 }
 
@@ -26160,12 +26233,26 @@ function confirmCleanBoard() {
 }
 
 /**
+ * Joined the room, maybe again: the lock could have changed in the meantime, it decides which drawings I accept
+ * @param {boolean} [isLocked] on the server, missing from the old ones
+ */
+function syncWhiteboardLock(isLocked) {
+    if (typeof isLocked !== 'boolean' || isLocked === wbIsLock) return;
+    // The server restarted and doesn't know it anymore
+    if (isPresenter && wbIsLock) return sendToServer('whiteboardAction', getWhiteboardAction('lock'));
+    handleWhiteboardAction({ action: isLocked ? 'lock' : 'unlock' }, false);
+}
+
+/**
  * Whiteboard: actions
  * @param {object} config data
  */
 function whiteboardAction(config) {
     if (thereArePeerConnections()) {
-        sendToServer('whiteboardAction', config);
+        // The server keeps the others (e.g. lock) for who joins later
+        PeerMessages.DIRECT_WHITEBOARD_ACTIONS.includes(config.action)
+            ? peerTransport.broadcast({ type: 'whiteboardAction', payload: config })
+            : sendToServer('whiteboardAction', config);
     }
     handleWhiteboardAction(config, false);
 }
@@ -26603,9 +26690,12 @@ function abortFileTransfer() {
 function stopSendingFile() {
     elemDisplay(sendFileDiv, false);
     sendInProgress = false;
-    sendToServer('fileAbort', {
-        room_id: roomId,
-        peer_name: myPeerName,
+    peerTransport.broadcast({
+        type: 'fileAbort',
+        payload: {
+            room_id: roomId,
+            peer_name: myPeerName,
+        },
     });
 }
 
@@ -26613,9 +26703,12 @@ function stopSendingFile() {
  * Abort file transfer
  */
 function abortReceiveFileTransfer() {
-    sendToServer('fileReceiveAbort', {
-        room_id: roomId,
-        peer_name: myPeerName,
+    peerTransport.broadcast({
+        type: 'fileReceiveAbort',
+        payload: {
+            room_id: roomId,
+            peer_name: myPeerName,
+        },
     });
 }
 
@@ -26723,7 +26816,8 @@ function sendFileInformations(file, peer_id, broadcast = false, peerName = '') {
         );
 
         // send some metadata about our file to peers in the room
-        sendToServer('fileInfo', fileInfo);
+        const message = { type: 'fileInfo', payload: fileInfo };
+        broadcast ? peerTransport.broadcast(message) : peerTransport.sendToPeer(peer_id, message);
 
         // send the File
         setTimeout(() => {
@@ -27694,7 +27788,7 @@ function emitVideoPlayerSync() {
     const expected = getVideoUrlPlayerExpectedState();
     if (expected && expected.paused === paused && Math.abs(expected.time - time) < 1) return;
     sync.expected = { paused, time, at: Date.now() };
-    sendToServer('videoPlayer', {
+    sendVideoPlayer({
         room_id: roomId,
         peer_name: myPeerName,
         video_action: 'sync',
@@ -27778,12 +27872,21 @@ function closeVideoUrlPlayer() {
 }
 
 /**
+ * Send the shared media action to its audience
+ * @param {object} payload with the peer_id of who the media is shared with, or everyone
+ */
+function sendVideoPlayer(payload) {
+    const message = { type: 'videoPlayer', payload };
+    payload.peer_id ? peerTransport.sendToPeer(payload.peer_id, message) : peerTransport.broadcast(message);
+}
+
+/**
  * Emit video palyer to peers
  * @param {string} video_action type
  * @param {object} config data
  */
 function emitVideoPlayer(video_action, config = {}) {
-    sendToServer('videoPlayer', {
+    sendVideoPlayer({
         room_id: roomId,
         peer_name: myPeerName,
         video_action: video_action,

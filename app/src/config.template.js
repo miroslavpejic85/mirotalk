@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.6.85 - Configuration File
+ * MiroTalk P2P v.2.6.90 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -239,6 +239,25 @@ module.exports = {
             credential: process.env.TURN_SERVER_CREDENTIAL,
             secret: process.env.TURN_SERVER_SECRET,
         },
+    },
+
+    // ==========================================
+    // Peer Messages Transport
+    // ==========================================
+    // Whiteboard, reactions, laser pointer, file info... go from peer to peer over the WebRTC DataChannels. The
+    // signaling server relays them only to the participants that can't be reached that way.
+    //
+    // - enabled           : false = always through the signaling server (default true)
+    // - maxBufferedKB     : Data waiting in a DataChannel before using the server (default 1024)
+    // - heartbeatInterval : Seconds between two checks of a DataChannel (default 5)
+    // - heartbeatTimeout  : Seconds without an answer before using the server (default 15)
+    // - ackTimeout        : Seconds without a confirmation before sending a message again (default 4)
+    dataTransport: {
+        enabled: getEnvBoolean(process.env.DATA_CHANNEL_FIRST, true),
+        maxBufferedKB: Number(process.env.DATA_CHANNEL_MAX_BUFFERED_KB) || 1024,
+        heartbeatInterval: Number(process.env.DATA_CHANNEL_HEARTBEAT_INTERVAL) || 5,
+        heartbeatTimeout: Number(process.env.DATA_CHANNEL_HEARTBEAT_TIMEOUT) || 15,
+        ackTimeout: Number(process.env.DATA_CHANNEL_ACK_TIMEOUT) || 4,
     },
 
     // ==========================================

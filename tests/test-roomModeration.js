@@ -231,7 +231,7 @@ describe('room moderation', () => {
 
         it('hides the send file buttons and stops a running transfer when files are blocked', () => {
             const { document } = dom.window;
-            const sentToServer = [];
+            const sent = [];
             let onLoad;
             const context = vm.createContext({
                 document,
@@ -261,7 +261,7 @@ describe('room moderation', () => {
                     readAsArrayBuffer() {}
                 },
                 chunks: [],
-                sendToServer: (event) => sentToServer.push(event),
+                peerTransport: { broadcast: ({ type }) => sent.push(type) },
             });
             const names = ['handleModeration', 'updateFileSharingTools', 'sendFileData', 'stopSendingFile'];
             vm.runInContext(`${names.map(extract).join('\n')}\nfunction sendFSData(d) { chunks.push(d); }`, context);
@@ -275,7 +275,7 @@ describe('room moderation', () => {
             sendChunk();
             assert.equal(context.chunks.length, 1);
             assert.equal(context.sendInProgress, false);
-            assert.deepEqual(sentToServer, ['fileAbort']);
+            assert.deepEqual(sent, ['fileAbort']);
 
             isPresenter = true;
             context.updateFileSharingTools();
