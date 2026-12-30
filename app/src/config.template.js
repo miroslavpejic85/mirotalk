@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.6.81 - Configuration File
+ * MiroTalk P2P v.2.6.85 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -64,7 +64,9 @@ module.exports = {
         port: port,
         host: process.env.HOST || `http://localhost:${port}`,
         environment: process.env.NODE_ENV || 'development',
-        trustProxy: !!getEnvBoolean(process.env.TRUST_PROXY),
+        // Number of reverse proxies in front of the server (X-Forwarded-For is read from the right), false to ignore
+        // the header, true to use its first entry (only if the proxy overwrites it)
+        trustProxy: getEnvBoolean(process.env.TRUST_PROXY) || Number(process.env.TRUST_PROXY) || false,
 
         /**
          * Embed (iframe) Restrictions
@@ -179,7 +181,7 @@ module.exports = {
             clientSecret: process.env.OIDC_CLIENT_SECRET,
             idTokenSigningAlg: (process.env.OIDC_ID_TOKEN_SIGNING_ALG || '').trim() || 'RS256',
             baseURL: process.env.OIDC_BASE_URL,
-            secret: process.env.SESSION_SECRET,
+            secret: process.env.SESSION_SECRET, // Required when OIDC is enabled, the server won't start without it
             authorizationParams: {
                 response_type: 'code',
                 scope: 'openid profile email',

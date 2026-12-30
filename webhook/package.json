@@ -13,7 +13,7 @@
     "author": "Miroslav Pejic",
     "license": "AGPLv3",
     "dependencies": {
-        "express": "5.1.0",
-        "body-parser": "2.2.0"
+        "express": "5.3.0",
+        "body-parser": "2.4.0"
     }
 }

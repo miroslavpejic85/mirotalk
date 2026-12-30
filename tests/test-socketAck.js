@@ -4,6 +4,7 @@
 
 require('should');
 
+const net = require('net');
 const path = require('path');
 const { spawn } = require('child_process');
 const { io } = require('socket.io-client');
@@ -117,5 +118,45 @@ describe('socket events without acknowledgment (DoS)', function () {
     it('still answers translateChatMessage when not in the room', async () => {
         const res = await socket.timeout(3000).emitWithAck('translateChatMessage', { room_id: 'nope', text: 'hi' });
         res.should.have.property('error');
+    });
+
+    it('survives a connection without a Host header', async () => {
+        await new Promise((resolve) => {
+            const raw = net.connect(PORT, 'localhost', () =>
+                raw.write(
+                    'GET /socket.io/?EIO=4&transport=websocket HTTP/1.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+                        'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n'
+                )
+            );
+            // Socket.IO CONNECT packet ("40") in a WebSocket frame with a zero mask
+            raw.once('data', () => raw.write(Buffer.from([0x81, 0x82, 0, 0, 0, 0, 0x34, 0x30])));
+            raw.on('error', () => {});
+            setTimeout(() => resolve(raw.destroy()), 700);
+        });
+        await assertServerAlive();
+    });
+
+    it('survives malformed joins without leaving the sender as presenter of a ghost room', async () => {
+        const join = (peer, room, extra) =>
+            peer.emit('join', { channel: room, peer_name: 'peer', peer_uuid: 'uuid', ...extra });
+        for (const [room, extra] of Object.entries({
+            'no-peer-info': {},
+            'null-peer-info': { peer_info: null },
+            'object-os-name': { peer_info: { osName: { toString: 1 } } },
+        })) {
+            const attacker = await connectSocket();
+            join(attacker, room, extra);
+            await sleep(200);
+            attacker.close();
+            await assertServerAlive();
+
+            const host = await connectSocket();
+            const joined = new Promise((resolve) => host.once('serverInfo', resolve));
+            join(host, room, { peer_uuid: 'host-uuid', peer_info: {} });
+            const info = await joined;
+            info.is_presenter.should.be.true();
+            info.peers_count.should.equal(1);
+            host.close();
+        }
     });
 });

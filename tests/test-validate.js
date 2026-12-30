@@ -34,6 +34,12 @@ describe('test-Validator', () => {
             checkValidator.isValidRoomName('<script>alert("xss")</script>').should.be.false();
         });
 
+        it('should return false for names that reach the object prototype', () => {
+            checkValidator.isValidRoomName('__proto__').should.be.false();
+            checkValidator.isValidRoomName('constructor').should.be.false();
+            checkValidator.isValidRoomName('prototype').should.be.false();
+        });
+
         it('should return true for valid room name', () => {
             checkValidator.isValidRoomName('Room1').should.be.true();
             checkValidator.isValidRoomName('ConferenceRoom').should.be.true();

@@ -40,7 +40,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.81
+ * @version 2.6.85
  *
  */
 
@@ -64,6 +64,8 @@ const fs = require('fs');
 const checkXSS = require('./xss.js');
 const ServerApi = require('./api');
 const { getJwtKeys } = require('./jwtSecret');
+const { getOidcSecretProblem, isOidcSecretShort, MIN_SECRET_LENGTH } = require('./oidcSecret');
+const { resolveTrustProxy, getForwardedIp } = require('./clientIp');
 const { getIceServers } = require('./iceServers');
 const { encryptPayload, decryptPayload } = require('./tokenPayload');
 const MattermostController = require('./mattermost');
@@ -147,7 +149,13 @@ server.on('clientError', (err, socket) => {
 });
 
 // Trust Proxy
-const trustProxy = config.server.trustProxy;
+const trustProxy = resolveTrustProxy(config);
+if (trustProxy === true) {
+    log.warn(
+        'TRUST_PROXY=true uses the first X-Forwarded-For entry, which a client can forge unless the proxy overwrites the header. ' +
+            'Set the number of proxies in front of the server instead (e.g. TRUST_PROXY=1).'
+    );
+}
 
 // Cors
 const corsOptions = {
@@ -624,6 +632,18 @@ const ipWhitelist = config.ipWhitelist;
 // OIDC - Open ID Connect
 const OIDC = config.oidc;
 
+// Fail closed: with a missing or publicly known secret anyone can forge the OIDC session of any user
+if (OIDC.enabled) {
+    const problem = getOidcSecretProblem(OIDC.config?.secret);
+    if (problem) {
+        log.error(`${problem}. Set a strong secret (e.g. "openssl rand -hex 32") in SESSION_SECRET.`);
+        process.exit(1);
+    }
+    if (isOidcSecretShort(OIDC.config.secret)) {
+        log.warn(`SESSION_SECRET is weak: use at least ${MIN_SECRET_LENGTH} characters (e.g. "openssl rand -hex 32")`);
+    }
+}
+
 // Custom middleware function for OIDC authentication
 function OIDCAuth(req, res, next) {
     if (OIDC.enabled) {
@@ -713,17 +733,18 @@ const filesPath = [
 ];
 const htmlInjector = new HtmlInjector(filesPath, config.brand || null);
 
-const channels = {}; // collect channels
-const sockets = {}; // collect sockets
-const peers = {}; // collect peers info grp by channels
-const presenters = {}; // collect presenters grp by channels
-const presenterHandoverTimers = {}; // pending presenter handover by channel
-const callIds = {}; // unique id of the running call grp by channels, a new one once everybody left
-const wbLocks = {}; // server-authoritative whiteboard lock state grp by channels
-const wbParticipantNames = {}; // presenter-controlled whiteboard participant attribution state grp by channels
-const videoTextAnnotations = {}; // persistent screen text annotation state grp by channels
-const videoDrawingAnnotations = {}; // persistent screen drawing annotation state grp by channels
-const videoDrawingPermissions = {};
+// No prototype: the keys are room names chosen by the clients
+const channels = Object.create(null); // collect channels
+const sockets = Object.create(null); // collect sockets
+const peers = Object.create(null); // collect peers info grp by channels
+const presenters = Object.create(null); // collect presenters grp by channels
+const presenterHandoverTimers = Object.create(null); // pending presenter handover by channel
+const callIds = Object.create(null); // unique id of the running call grp by channels, a new one once everybody left
+const wbLocks = Object.create(null); // server-authoritative whiteboard lock state grp by channels
+const wbParticipantNames = Object.create(null); // presenter-controlled whiteboard participant attribution state grp by channels
+const videoTextAnnotations = Object.create(null); // persistent screen text annotation state grp by channels
+const videoDrawingAnnotations = Object.create(null); // persistent screen drawing annotation state grp by channels
+const videoDrawingPermissions = Object.create(null);
 
 const roomMetaKeys = new Set(['lock', 'password', 'joinLock']);
 
@@ -734,14 +755,14 @@ function getPeerCount(roomId) {
 
 app.set('trust proxy', trustProxy); // Enables trust for proxy headers (e.g., X-Forwarded-For) based on the trustProxy setting
 
-// Guardrail: IP_WHITELIST_ENABLED=true without TRUST_PROXY=true is almost always a
+// Guardrail: IP_WHITELIST_ENABLED=true without TRUST_PROXY is almost always a
 // misconfiguration. Refuse to start unless explicitly acknowledged via
 // IP_WHITELIST_ALLOW_UNTRUSTED_PROXY=true (then only the direct socket IP is matched).
 if (ipWhitelist.enabled && !trustProxy) {
     const optIn = String(process.env.IP_WHITELIST_ALLOW_UNTRUSTED_PROXY || '').toLowerCase() === 'true';
     if (!optIn) {
         log.error(
-            'IP_WHITELIST_ENABLED=true requires TRUST_PROXY=true so that the real client IP can be resolved from a trusted reverse proxy. ' +
+            'IP_WHITELIST_ENABLED=true requires TRUST_PROXY (number of proxies in front, e.g. 1) so that the real client IP can be resolved from a trusted reverse proxy. ' +
                 'Without it, X-Forwarded-For is attacker-controlled and the allow-list can be bypassed. ' +
                 'If this instance has no proxy in front and you understand that only direct socket addresses will be evaluated, ' +
                 'set IP_WHITELIST_ALLOW_UNTRUSTED_PROXY=true to acknowledge.',
@@ -1859,12 +1880,26 @@ server.listen(port, null, async () => {
  * the peer connection and will be in streaming audio/video between eachother.
  */
 io.sockets.on('connect', async (socket) => {
+    // Security: a malformed packet (missing payload, wrong types) must never take the process down.
+    // Socket.IO does not catch listener errors, so every listener is wrapped and failures are contained.
+    const registerListener = socket.on.bind(socket);
+    socket.on = (event, listener) =>
+        registerListener(event, async (...args) => {
+            try {
+                await listener(...args);
+            } catch (err) {
+                log.warn('[' + socket.id + '] Socket event handler error', { event, error: err?.message });
+                const ack = args[args.length - 1];
+                if (event !== 'disconnect' && typeof ack === 'function') ack({ error: 'Invalid request' });
+            }
+        });
+
     log.debug('[' + socket.id + '] connection accepted', {
-        host: socket.handshake.headers.host.split(':')[0],
+        host: socket.handshake.headers.host?.split(':')[0] || '',
         time: socket.handshake.time,
     });
 
-    socket.channels = {};
+    socket.channels = Object.create(null);
     sockets[socket.id] = socket;
 
     const transport = socket.conn.transport.name; // in most cases, "polling"
@@ -2051,10 +2086,15 @@ io.sockets.on('connect', async (socket) => {
             peer_hand_status,
             peer_rec_status,
             peer_privacy_status,
-            peer_info,
             room_duration,
             breakout_token,
         } = config;
+
+        // Security: resolved before any room structure is created, a malformed value must not fail a half-done join
+        const peer_info = config.peer_info && typeof config.peer_info === 'object' ? config.peer_info : {};
+        const { extras } = peer_info;
+        const peer_os = joinInfoText(peer_info.osName, peer_info.osVersion);
+        const peer_browser = joinInfoText(peer_info.browserName, peer_info.browserVersion);
 
         // Security: the avatar is rendered by every room member, keep only normalized http(s) URLs
         const peer_avatar = Validate.sanitizeAvatarURL(requested_peer_avatar);
@@ -2309,12 +2349,11 @@ io.sockets.on('connect', async (socket) => {
             delete presenters[channel][socket.id];
             socket.lobbyOidcUser = { channel, user: oidcUser };
             holdInLobby(channel, cfg, peer_name, peer_avatar);
-            const { osName, osVersion, browserName, browserVersion } = peer_info || {};
             nodemailer.sendWaitingAlert({
                 room_id: channel,
                 peer_name: peer_name,
-                os: osName ? `${osName} ${osVersion}` : '',
-                browser: browserName ? `${browserName} ${browserVersion}` : '',
+                os: peer_os,
+                browser: peer_browser,
             }); // .env EMAIL_WAITING_ALERT=true
             return;
         }
@@ -2331,9 +2370,6 @@ io.sockets.on('connect', async (socket) => {
             await sendToRoom(channel, socket.id, 'roomTimeLimit', { action: 'start', ...RoomTimeLimit.get(channel) });
         }
 
-        // Some peer info data
-        const { osName, osVersion, browserName, browserVersion, extras } = peer_info;
-
         // collect peers info grp by channels
         peers[channel][socket.id] = {
             peer_name: peer_name,
@@ -2348,8 +2384,8 @@ io.sockets.on('connect', async (socket) => {
             peer_hand_status: peer_hand_status,
             peer_rec_status: peer_rec_status,
             peer_privacy_status: peer_privacy_status,
-            os: osName ? `${osName} ${osVersion}` : '',
-            browser: browserName ? `${browserName} ${browserVersion}` : '',
+            os: peer_os,
+            browser: peer_browser,
             extras: extras,
         };
 
@@ -2467,9 +2503,9 @@ io.sockets.on('connect', async (socket) => {
             nodemailer.sendEmailAlert('join', {
                 room_id: channel,
                 peer_name: peer_name,
-                domain: socket.handshake.headers.host.split(':')[0],
-                os: osName ? `${osName} ${osVersion}` : '',
-                browser: browserName ? `${browserName} ${browserVersion}` : '',
+                domain: socket.handshake.headers.host?.split(':')[0] || '',
+                os: peer_os,
+                browser: peer_browser,
             }); // .env EMAIL_ALERT=true
         }
 
@@ -5655,7 +5691,7 @@ function getActiveRooms() {
     const roomPeersArray = [];
     // Iterate through each room
     for (const roomId in peers) {
-        if (peers.hasOwnProperty(roomId)) {
+        if (Object.hasOwn(peers, roomId)) {
             // Get the count of peers in the current room
             const peersCount = getPeerCount(roomId);
             roomPeersArray.push({
@@ -5712,6 +5748,19 @@ function isAllowedRoomAccess(logMessage, req, hostCfg, peers, roomId) {
 }
 
 /**
+ * Text of a client supplied name and version (os, browser), ignoring anything that is not plain text
+ * @param {string} name
+ * @param {string} version
+ * @returns {string}
+ */
+function joinInfoText(name, version) {
+    const [safeName, safeVersion] = [name, version].map((value) =>
+        ['string', 'number'].includes(typeof value) ? String(value).slice(0, 100) : ''
+    );
+    return safeName ? `${safeName} ${safeVersion}`.trim() : '';
+}
+
+/**
  * Get ip
  * Honours the X-Forwarded-For header only when Express has been configured
  * with a `trust proxy` setting that matches the deployment topology. Reading
@@ -5733,13 +5782,7 @@ function getIP(req) {
  * @returns string
  */
 function getSocketIP(socket) {
-    if (trustProxy) {
-        const forwarded = socket.handshake.headers['x-forwarded-for'] || socket.handshake.headers['X-Forwarded-For'];
-        if (forwarded) {
-            return forwarded.split(',')[0].trim();
-        }
-    }
-    return socket.handshake.address;
+    return getForwardedIp(socket.handshake.headers, trustProxy) || socket.handshake.address;
 }
 
 /**
@@ -5749,13 +5792,7 @@ function getSocketIP(socket) {
  * @returns string
  */
 function getRequestIP(req) {
-    if (trustProxy) {
-        const forwarded = req.headers?.['x-forwarded-for'];
-        if (forwarded) {
-            return String(forwarded).split(',')[0].trim();
-        }
-    }
-    return req.socket?.remoteAddress;
+    return getForwardedIp(req.headers, trustProxy) || req.socket?.remoteAddress;
 }
 
 /**
