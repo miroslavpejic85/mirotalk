@@ -5383,10 +5383,27 @@ button {
     margin-top: 12px;
 }
 
+/* Safari ignores the padding of native selects, so the text would cover the icon */
 #mySettings .select-with-icon > select {
+    -webkit-appearance: none;
+    appearance: none;
     width: 100%;
     margin-top: 0;
-    padding-inline-start: 40px;
+    padding-inline: 40px 28px;
+    text-overflow: ellipsis;
+}
+
+/* Replaces the native arrow */
+#mySettings .select-with-icon::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 2px;
+    width: 16px;
+    height: 16px;
+    background: var(--select-icon-chevron) center / contain no-repeat;
+    pointer-events: none;
+    transform: translateY(-50%);
 }
 
 #mySettings .select-with-icon > .select-value-icon {
