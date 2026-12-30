@@ -242,13 +242,6 @@
                     <button id="initMediaRetryBtn" type="button">Try again</button>
                 </div>
                 <button
-                    id="initVideoBtn"
-                    class="fas fa-video"
-                    type="button"
-                    aria-label="Stop the video"
-                    data-aria-from-tooltip="true"
-                ></button>
-                <button
                     id="initAudioBtn"
                     class="fas fa-microphone"
                     type="button"
@@ -256,16 +249,20 @@
                     data-aria-from-tooltip="true"
                 ></button>
                 <button
-                    id="initScreenShareBtn"
-                    class="fas fa-desktop"
+                    id="initVideoBtn"
+                    class="fas fa-video"
                     type="button"
-                    aria-label="Toggle screen sharing"
+                    aria-label="Stop the video"
+                    data-aria-from-tooltip="true"
                 ></button>
                 <button
-                    id="initVideoMirrorBtn"
-                    class="fas fa-arrow-right-arrow-left"
+                    id="initVideoEffectsBtn"
+                    class="fas fa-wand-magic-sparkles"
                     type="button"
-                    aria-label="Toggle video mirror"
+                    aria-label="Visual effects"
+                    aria-controls="initVideoEffectsDrawer"
+                    aria-expanded="false"
+                    hidden
                 ></button>
                 <button
                     id="initAutoFramingBtn"
@@ -276,13 +273,16 @@
                     hidden
                 ></button>
                 <button
-                    id="initVideoEffectsBtn"
-                    class="fas fa-wand-magic-sparkles"
+                    id="initVideoMirrorBtn"
+                    class="fas fa-arrow-right-arrow-left"
                     type="button"
-                    aria-label="Visual effects"
-                    aria-controls="initVideoEffectsDrawer"
-                    aria-expanded="false"
-                    hidden
+                    aria-label="Toggle video mirror"
+                ></button>
+                <button
+                    id="initScreenShareBtn"
+                    class="fas fa-desktop"
+                    type="button"
+                    aria-label="Toggle screen sharing"
                 ></button>
                 <button
                     id="initExitBtn"
