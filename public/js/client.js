@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.6.90
+ * @version 2.6.91
  *
  */
 
@@ -20194,23 +20194,13 @@ function deleteMessage(id) {
 
     if (!canDeleteChatMessage(msgEl)) return;
 
-    playSound('newMessage');
-    Swal.fire({
-        background: swBg,
-        position: 'center',
-        title: 'Delete',
+    ConfirmPopover.ask(msgEl.querySelector('button[id^="msg-delete-"]'), {
         text: isChatMessageOnlyMine(msgEl) ? 'Delete this message?' : 'Delete this message for everyone?',
-        imageUrl: images.delete,
-        showCancelButton: true,
-        focusCancel: true,
-        customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Delete',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        // Checked again: my role can change, or the message be delivered, while the dialog is open
-        if (!result.isConfirmed || !msgEl.isConnected || !canDeleteChatMessage(msgEl)) return;
+    }).then((confirmed) => {
+        // Checked again: my role can change, or the message be delivered, while the question is open
+        if (!confirmed || !msgEl.isConnected || !canDeleteChatMessage(msgEl)) return;
 
         if (!isChatMessageOnlyMine(msgEl)) {
             sendToDataChannel({

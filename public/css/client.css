@@ -3214,6 +3214,94 @@ body {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
+/* Confirmation next to the clicked button (confirmPopover.js) */
+.confirm-popover {
+    position: fixed;
+    z-index: 10030;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(260px, calc(100vw - 16px));
+    padding: 12px;
+    border: 1px solid rgba(var(--ink-rgb), 0.16);
+    border-radius: 12px;
+    background: var(--menu-bg);
+    color: var(--ink);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+}
+
+.confirm-popover::after {
+    content: '';
+    position: absolute;
+    left: clamp(16px, var(--arrow-left, 50%), calc(100% - 16px));
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    border: inherit;
+    border-width: 0 1px 1px 0;
+    border-radius: 0;
+}
+
+.confirm-popover[data-side='top']::after {
+    bottom: -6px;
+    transform: translateX(-50%) rotate(45deg);
+}
+
+.confirm-popover[data-side='bottom']::after {
+    top: -6px;
+    transform: translateX(-50%) rotate(225deg);
+}
+
+.confirm-popover-text {
+    margin: 0 0 10px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.confirm-popover-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.confirm-popover-btn {
+    min-height: 32px;
+    margin: 0;
+    padding: 0 14px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(var(--ink-rgb), 0.12);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.confirm-popover-btn:hover {
+    background: rgba(var(--ink-rgb), 0.2);
+}
+
+.confirm-popover-btn:focus-visible {
+    outline: 2px solid rgba(102, 170, 255, 0.8);
+    outline-offset: 2px;
+}
+
+.confirm-popover-btn.confirm-popover-destructive {
+    background: #c62828;
+    color: #fff;
+}
+
+.confirm-popover-btn.confirm-popover-destructive:hover {
+    background: #a82020;
+}
+
+@media (pointer: coarse) {
+    .confirm-popover-btn {
+        min-height: 44px;
+        padding: 0 18px;
+    }
+}
+
 /* Mobile optimizations for emoji reactions */
 @media (max-width: 768px) {
     .reaction-emoji-btn {

@@ -179,13 +179,12 @@ describe('chat message actions', () => {
                     chatMessages: [],
                     chatMessageRaw: new Map(),
                     chatOnVideo: { delete() {} },
-                    images: {},
-                    swBg: '',
-                    Swal: {
-                        fire: async (options) => {
+                    ConfirmPopover: {
+                        ask: async (bin, options) => {
+                            assert.equal(bin.id, 'msg-delete-0');
                             state.dialog = options.text;
                             state.whileOpen();
-                            return { isConfirmed: true };
+                            return true;
                         },
                     },
                     sendToDataChannel: (data) =>

@@ -378,13 +378,15 @@ describe('SweetAlert notification UX', function () {
     });
 
     for (const confirmed of [false, true]) {
-        it(`${confirmed ? 'performs' : 'cancels'} message deletion only after the centered confirmation`, async () => {
+        it(`${confirmed ? 'performs' : 'cancels'} message deletion only after the confirmation next to its button`, async () => {
             const remove = sinon.spy();
-            context.images = { delete: 'delete.svg' };
+            const bin = {};
+            context.ConfirmPopover = { ask: sinon.stub().resolves(confirmed) };
             context.getId = sinon.stub().returns({
                 remove,
                 isConnected: true,
                 dataset: { chatType: 'private', chatPeer: 'ChatGPT' },
+                querySelector: () => bin,
             });
             context.refreshMessageGrouping = sinon.spy();
             context.toggleMsgerEmptyNotice = sinon.spy();
@@ -392,14 +394,11 @@ describe('SweetAlert notification UX', function () {
             const functionEnd = client.indexOf('\nfunction copyToClipboard(', functionStart);
             vm.runInContext(client.slice(functionStart, functionEnd), context);
             context.deleteMessage('message-1');
-            const options = swal.fire.firstCall.args[0];
-            assert.equal(options.position, 'center');
-            assert.equal(options.title, 'Delete');
-            assert.equal(options.focusCancel, true);
-            assert.equal(options.customClass.confirmButton, 'mirotalk-swal-destructive');
+            const [anchor, options] = context.ConfirmPopover.ask.firstCall.args;
+            assert.equal(anchor, bin);
             assert.equal(options.text, 'Delete this message?');
+            sinon.assert.notCalled(swal.fire);
             sinon.assert.notCalled(remove);
-            close({ isConfirmed: confirmed });
             await Promise.resolve();
             assert.equal(remove.callCount, confirmed ? 1 : 0);
             assert.equal(context.refreshMessageGrouping.callCount, confirmed ? 1 : 0);
@@ -409,11 +408,16 @@ describe('SweetAlert notification UX', function () {
     for (const fromId of ['me', 'peer-2']) {
         it(`${fromId === 'me' ? 'deletes own messages for everyone' : 'does not delete peer messages'}`, async () => {
             const remove = sinon.spy();
-            context.images = { delete: 'delete.svg' };
+            context.ConfirmPopover = { ask: sinon.stub().resolves(true) };
             context.myPeerId = 'me';
             context.chatMessages = [{ msgId: 'm-1' }, { msgId: 'm-2' }];
             context.chatMessageRaw = new Map([['m-1', 'raw']]);
-            context.getId = sinon.stub().returns({ remove, isConnected: true, dataset: { msgId: 'm-1', fromId } });
+            context.getId = sinon.stub().returns({
+                remove,
+                isConnected: true,
+                dataset: { msgId: 'm-1', fromId },
+                querySelector: () => ({}),
+            });
             context.sendToDataChannel = sinon.spy();
             context.refreshMessageGrouping = sinon.spy();
             context.toggleMsgerEmptyNotice = sinon.spy();
@@ -422,10 +426,10 @@ describe('SweetAlert notification UX', function () {
             vm.runInContext(client.slice(functionStart, functionEnd), context);
             context.deleteMessage('message-1');
             const isOwn = fromId === 'me';
-            assert.equal(swal.fire.callCount, isOwn ? 1 : 0);
+            const { ask } = context.ConfirmPopover;
+            assert.equal(ask.callCount, isOwn ? 1 : 0);
             if (isOwn) {
-                assert.equal(swal.fire.firstCall.args[0].text, 'Delete this message for everyone?');
-                close({ isConfirmed: true });
+                assert.equal(ask.firstCall.args[1].text, 'Delete this message for everyone?');
                 await Promise.resolve();
             }
             assert.equal(remove.callCount, isOwn ? 1 : 0);
@@ -604,7 +608,6 @@ describe('SweetAlert notification UX', function () {
     for (const name of [
         'cleanMessages',
         'cleanCaptions',
-        'deleteMessage',
         'disableAllPeers',
         'disablePeer',
         'confirmCleanBoard',
