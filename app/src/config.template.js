@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.7.20 - Configuration File
+ * MiroTalk P2P v.2.7.21 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -624,8 +624,6 @@ module.exports = {
         password: process.env.EMAIL_PASSWORD,
         from: process.env.EMAIL_FROM || process.env.EMAIL_USERNAME,
         sendTo: process.env.EMAIL_SEND_TO,
-        https: process.env.HTTPS === 'true' || false,
-        serverPort: process.env.PORT || 3000,
     },
 
     // ==========================================

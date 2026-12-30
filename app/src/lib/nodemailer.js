@@ -17,9 +17,6 @@ const emailCfg = {
     password: config.email.password,
     from: config.email.from,
     send_to: config.email.sendTo,
-    // Room join params
-    https: config.email.https,
-    server_port: config.email.serverPort,
 };
 
 const isTLSPort = emailCfg.port === 465; // 465 is the default TLS/SSL port
@@ -136,17 +133,9 @@ function getJoinRoomSubject(data) {
  * @returns string
  */
 function getJoinRoomBody(data) {
-    const { peer_name, room_id, domain, os, browser } = data;
+    const { peer_name, room_id, os, browser } = data;
 
     const currentDataTime = getCurrentDataTime();
-
-    const localDomains = ['localhost', '127.0.0.1'];
-
-    const currentDomain = localDomains.some((localDomain) => domain.includes(localDomain))
-        ? `${emailCfg.https ? 'https' : 'http'}://${domain}:${emailCfg.server_port}`
-        : domain;
-
-    const room_join = `${currentDomain}/join/`;
 
     return `
         <h1>New user join</h1>
@@ -168,19 +157,19 @@ function getJoinRoomBody(data) {
         <table>
             <tr>
                 <td>User</td>
-                <td>${peer_name}</td>
+                <td>${escapeHtml(peer_name)}</td>
             </tr>
             <tr>
                 <td>Os</td>
-                <td>${os}</td>
+                <td>${escapeHtml(os)}</td>
             </tr>
             <tr>
                 <td>Browser</td>
-                <td>${browser}</td>
+                <td>${escapeHtml(browser)}</td>
             </tr>
             <tr>
                 <td>Room</td>
-                <td>${room_join}${encodeRoomPath(room_id)}</td>
+                <td>${he.encode(getRoomUrl(room_id))}</td>
             </tr>
             <tr>
                 <td>Date, Time</td>
@@ -198,9 +187,6 @@ function getJoinRoomBody(data) {
 function getWaitingBody(data) {
     const { peer_name, room_id, os, browser } = data;
 
-    // Configured URL, not the request Host header: anyone can trigger this email with a forged one
-    const roomUrl = `${String(config.server.host).replace(/\/+$/, '')}/join/${encodeRoomPath(room_id)}`;
-
     const rows = [
         ['User', peer_name || 'Guest'],
         ['Os', os],
@@ -210,7 +196,6 @@ function getWaitingBody(data) {
     ].filter(([, value]) => value);
 
     const cell = 'border: 1px solid #dddddd; text-align: left; padding: 8px;';
-    const escape = (value) => he.encode(he.decode(String(value)));
 
     return `
         <h1>A guest is waiting for you</h1>
@@ -218,12 +203,32 @@ function getWaitingBody(data) {
             ${rows
                 .map(
                     ([label, value]) =>
-                        `<tr><td style="${cell}">${label}</td><td style="${cell}">${escape(value)}</td></tr>`
+                        `<tr><td style="${cell}">${label}</td><td style="${cell}">${escapeHtml(value)}</td></tr>`
                 )
                 .join('')}
         </table>
-        <p><a href="${he.encode(roomUrl)}">Join the room</a></p>
+        <p><a href="${he.encode(getRoomUrl(room_id))}">Join the room</a></p>
     `;
+}
+
+/**
+ * Escape a guest value for the email html.
+ * checkXSS keeps harmless markup (links, images) and may already have encoded entities: decode first, then escape
+ * @param {string} value
+ * @returns string
+ */
+function escapeHtml(value) {
+    return he.encode(he.decode(String(value ?? '')));
+}
+
+/**
+ * Get the room link from the configured URL, not the request Host header:
+ * anyone can trigger these emails with a forged one
+ * @param {string} room_id
+ * @returns string
+ */
+function getRoomUrl(room_id) {
+    return `${String(config.server.host).replace(/\/+$/, '')}/join/${encodeRoomPath(room_id)}`;
 }
 
 /**

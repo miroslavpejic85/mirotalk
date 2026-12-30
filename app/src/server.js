@@ -40,7 +40,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.7.20
+ * @version 2.7.21
  *
  */
 
@@ -2520,7 +2520,6 @@ io.sockets.on('connect', async (socket) => {
             nodemailer.sendEmailAlert('join', {
                 room_id: channel,
                 peer_name: peer_name,
-                domain: socket.handshake.headers.host?.split(':')[0] || '',
                 os: peer_os,
                 browser: peer_browser,
             }); // .env EMAIL_ALERT=true
