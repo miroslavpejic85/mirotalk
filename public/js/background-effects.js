@@ -20,6 +20,39 @@ const BG_TASKS_VISION = Object.freeze({
 // Auto framing looks for faces at most this often (the framer smooths in between)
 const BG_FACE_DETECT_INTERVAL_MS = 100;
 
+// A stalled download never fails on its own: the main-thread models give up after this time, like the worker
+const BG_MODEL_LOAD_TIMEOUT_MS = 30000;
+
+// play() stays pending while a live camera delivers no frames (busy device or browser)
+const BG_CAMERA_PLAY_TIMEOUT_MS = 10000;
+
+// Settles like the promise, or rejects after the time limit: every camera change waits for the previous one
+function withTimeLimit(promise, timeoutMs, message, onExpired) {
+    let timer;
+    const timeout = new Promise((resolve, reject) => {
+        timer = setTimeout(() => {
+            onExpired?.();
+            reject(new Error(message));
+        }, timeoutMs);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function playCamera(video) {
+    return withTimeLimit(video.play(), BG_CAMERA_PLAY_TIMEOUT_MS, 'The camera did not deliver any frame');
+}
+
+// load(isExpired) must release what it loaded when it ends after the time limit
+function loadModelWithTimeout(load) {
+    let expired = false;
+    return withTimeLimit(
+        load(() => expired),
+        BG_MODEL_LOAD_TIMEOUT_MS,
+        'Camera model loading timed out',
+        () => (expired = true)
+    );
+}
+
 // The worker and the shared compositor are resolved from this script location
 const BG_BASE_URL =
     typeof document !== 'undefined' && document.currentScript?.src
@@ -327,7 +360,7 @@ class BackgroundEffectsWorker {
         const canvas = document.createElement('canvas');
         Object.assign(session, { mode: 'frames', video, canvas, timer: null });
         try {
-            await video.play();
+            await playCamera(video);
             await this.request({ type: 'start', session: session.id, mode: 'frames' });
             const renderer = canvas.getContext('bitmaprenderer');
             if (!renderer) throw new Error('bitmaprenderer canvas context is not supported');
@@ -518,7 +551,7 @@ class BackgroundEffects {
 
     async startMainThread() {
         this.video.srcObject = new MediaStream([this.cameraTrack]);
-        await this.video.play();
+        await playCamera(this.video);
         if (this.stopped) throw new Error('Camera processing stopped');
         this.resize();
         this.context.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
@@ -641,24 +674,28 @@ class BackgroundEffects {
         this.onFramingError?.(error);
     }
 
+    importVision(url) {
+        return import(url);
+    }
+
     // Main-thread auto framing: the same face detector as the worker
     loadFaceDetector() {
         if (!this.faceDetectorPromise) {
-            this.faceDetectorPromise = (async () => {
+            this.faceDetectorPromise = loadModelWithTimeout(async (isExpired) => {
                 const { visionBundleUrl, wasmBaseUrl, faceDetectorModelUrl } = BG_TASKS_VISION;
-                const { FilesetResolver, FaceDetector } = await import(visionBundleUrl);
+                const { FilesetResolver, FaceDetector } = await this.importVision(visionBundleUrl);
                 const files = await FilesetResolver.forVisionTasks(wasmBaseUrl);
                 const detector = await FaceDetector.createFromOptions(files, {
                     baseOptions: { modelAssetPath: faceDetectorModelUrl, delegate: 'CPU' },
                     runningMode: 'IMAGE',
                     minDetectionConfidence: 0.5,
                 });
-                if (this.stopped) {
+                if (this.stopped || isExpired()) {
                     detector.close();
                     return;
                 }
                 this.faceDetector = detector;
-            })().catch((error) => {
+            }).catch((error) => {
                 this.faceDetectorPromise = null;
                 throw error;
             });
@@ -704,9 +741,9 @@ class BackgroundEffects {
 
     loadModel() {
         if (!this.modelPromise) {
-            this.modelPromise = (async () => {
+            this.modelPromise = loadModelWithTimeout(async (isExpired) => {
                 const { visionBundleUrl, wasmBaseUrl, modelUrl } = BG_TASKS_VISION;
-                const { FilesetResolver, ImageSegmenter, DrawingUtils } = await import(visionBundleUrl);
+                const { FilesetResolver, ImageSegmenter, DrawingUtils } = await this.importVision(visionBundleUrl);
                 const files = await FilesetResolver.forVisionTasks(wasmBaseUrl);
                 const segmenter = await ImageSegmenter.createFromOptions(files, {
                     baseOptions: {
@@ -718,13 +755,13 @@ class BackgroundEffects {
                     outputCategoryMask: false,
                     outputConfidenceMasks: true,
                 });
-                if (this.stopped) {
+                if (this.stopped || isExpired()) {
                     segmenter.close();
                     return;
                 }
                 this.segmenter = segmenter;
                 this.drawing = new DrawingUtils(this.maskCanvas.getContext('webgl2'));
-            })().catch((error) => {
+            }).catch((error) => {
                 this.modelPromise = null;
                 throw error;
             });

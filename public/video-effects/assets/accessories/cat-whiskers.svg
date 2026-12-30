@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200" viewBox="0 0 600 200">
+    <defs>
+        <g id="side">
+            <g fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round">
+                <path d="M172 88 Q92 58 14 48" />
+                <path d="M168 108 Q90 104 8 112" />
+                <path d="M172 128 Q94 150 22 180" />
+            </g>
+            <g fill="#4a2f2a" opacity="0.75">
+                <circle cx="196" cy="96" r="3.5" />
+                <circle cx="210" cy="108" r="3.5" />
+                <circle cx="194" cy="118" r="3.5" />
+                <circle cx="210" cy="128" r="3.5" />
+                <circle cx="198" cy="138" r="3.5" />
+            </g>
+        </g>
+    </defs>
+    <use href="#side" />
+    <use href="#side" transform="translate(600 0) scale(-1 1)" />
+</svg>

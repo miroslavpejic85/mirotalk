@@ -69,6 +69,7 @@ let buttons = {
         showTabModerator: true,
         showShortcutsBtn: true,
         showRoomBackground: true,
+        showVideoEffects: true,
         customNoiseSuppression: true,
         customNoiseSuppressionDefault: true,
     },

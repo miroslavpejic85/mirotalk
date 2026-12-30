@@ -635,7 +635,7 @@ body {
     flex-wrap: wrap;
     align-content: flex-start;
     justify-content: flex-start;
-    gap: 10px 8px;
+    gap: 10px 6px; /* the 8 device buttons fit on one row */
     width: 100%;
     min-width: 0;
 }

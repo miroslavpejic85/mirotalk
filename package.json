@@ -1,6 +1,6 @@
 {
     "name": "mirotalk",
-    "version": "2.6.92",
+    "version": "2.7.10",
     "description": "A free WebRTC browser-based video call",
     "main": "server.js",
     "scripts": {

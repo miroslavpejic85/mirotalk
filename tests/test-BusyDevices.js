@@ -29,6 +29,7 @@ const source = [
     'enumerateAudioDevices',
     'enumerateVideoDevices',
     'stopTracks',
+    'stopCameraPipeline',
     'loadLocalStorage',
 ]
     .map(extractFunction)
@@ -99,6 +100,7 @@ describe('busy or broken default media devices', () => {
             isEnumerateAudioDevices: false,
             mediaErrors: { audio: null, video: null },
             cameraEffects: null,
+            videoEffectsStage: null,
             displayElements() {},
             userLog,
         });

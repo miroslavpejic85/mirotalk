@@ -125,6 +125,17 @@ function getI18nJsFiles() {
     return [...files];
 }
 
+// Video effect and filter names come from their descriptors (label: '...')
+function scanVideoEffectLabels() {
+    const dir = path.join(ROOT, 'public/video-effects/effects');
+    const labelRe = /\blabel\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/g;
+    for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.js'))) {
+        const src = fs.readFileSync(path.join(dir, file), 'utf8');
+        let m;
+        while ((m = labelRe.exec(src))) add('labels', unescapeJs(m[2]));
+    }
+}
+
 function seedCuratedKeys() {
     if (!fs.existsSync(OUT_FILE)) return;
     const english = JSON.parse(fs.readFileSync(OUT_FILE, 'utf8'));
@@ -356,6 +367,7 @@ function scanHtml(file) {
 seedCuratedKeys();
 getI18nJsFiles().forEach(scanJs);
 getI18nPages().forEach(scanHtml);
+scanVideoEffectLabels();
 
 const output = {};
 for (const [ns, set] of Object.entries(buckets)) {

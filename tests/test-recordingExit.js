@@ -298,7 +298,7 @@ describe('saving recordings before room exit', () => {
             dismissDisconnectBanner() {},
             removeAllPeers: () => events.push('peers-closed'),
             stopNoiseSuppressionPipeline() {},
-            cameraEffects: null,
+            stopCameraPipeline: () => events.push('camera-stopped'),
             localVideoMediaStream: { getTracks: () => [track] },
             localAudioMediaStream: null,
             localScreenMediaStream: undefined,
@@ -307,7 +307,13 @@ describe('saving recordings before room exit', () => {
             setTimeout: (callback) => callback(),
         });
         await context.exitRoom();
-        assert.deepEqual(events, ['reconnection-stopped', 'peers-closed', 'track-stopped', 'redirect']);
+        assert.deepEqual(events, [
+            'reconnection-stopped',
+            'peers-closed',
+            'camera-stopped',
+            'track-stopped',
+            'redirect',
+        ]);
         assert.equal(popups[0].title, 'You left the meeting');
     });
 

@@ -49,6 +49,7 @@
         <link rel="stylesheet" href="../css/breakout.css" />
         <link rel="stylesheet" href="../css/remoteControl.css" />
         <link rel="stylesheet" href="../css/translate.css" />
+        <link rel="stylesheet" href="../css/videoEffects.css" />
         <link rel="stylesheet" href="../css/light.css" />
 
         <!-- https://cdnjs.com/libraries/font-awesome -->
@@ -232,6 +233,7 @@
                     <span id="initVideoOffText" class="init-video-off-text" aria-live="polite">Camera is off</span>
                     <span id="initVideoOffHint" class="init-video-off-hint">Click to turn on camera</span>
                 </div>
+                <div id="initVideoEffectsChips" class="init-video-effects-chips hidden"></div>
             </div>
             <div class="initComands" role="group" aria-label="Devices">
                 <div id="initMediaNotice" class="init-media-notice" role="alert" hidden>
@@ -271,6 +273,15 @@
                     type="button"
                     aria-label="Auto framing"
                     aria-pressed="false"
+                    hidden
+                ></button>
+                <button
+                    id="initVideoEffectsBtn"
+                    class="fas fa-wand-magic-sparkles"
+                    type="button"
+                    aria-label="Visual effects"
+                    aria-controls="initVideoEffectsDrawer"
+                    aria-expanded="false"
                     hidden
                 ></button>
                 <button
@@ -365,6 +376,7 @@
                     ></div>
                     <p id="initBackgroundError" role="alert" hidden></p>
                 </div>
+                <div id="initVideoEffectsDrawer" role="region" aria-label="Visual effects" hidden></div>
             </div>
         </div>
 
@@ -428,6 +440,15 @@
                         aria-labelledby="videoToggle"
                     ></div>
                 </div>
+                <span class="vfx-toolbar-off">
+                    <button
+                        id="videoEffectsOffBtn"
+                        class="fas fa-wand-magic-sparkles"
+                        type="button"
+                        aria-label="Turn off all effects"
+                        hidden
+                    ></button>
+                </span>
             </div>
 
             <button id="swapCameraBtn" class="fas fa-camera-rotate" type="button" aria-label="Swap camera"></button>
@@ -1291,6 +1312,9 @@
                     <button id="tabVideoBtn" class="fas fa-video tablinks">
                         <p class="tabButtonText">Video</p>
                     </button>
+                    <button id="tabVideoEffectsBtn" class="fas fa-wand-magic-sparkles tablinks" hidden>
+                        <p class="tabButtonText">Visual effects</p>
+                    </button>
                     <button id="tabAudioBtn" class="fas fa-microphone tablinks">
                         <p class="tabButtonText">Audio</p>
                     </button>
@@ -1672,6 +1696,14 @@
                                 </select>
                             </div>
                         </div>
+                    </div>
+
+                    <div id="tabVideoEffects" class="tabcontent">
+                        <div class="settings-section-intro">
+                            <h3>Visual effects</h3>
+                            <p>Add effects, avatars or filters and adjust how you look.</p>
+                        </div>
+                        <div id="videoEffectsPanel"></div>
                     </div>
 
                     <div id="tabAudio" class="tabcontent">
@@ -4556,6 +4588,31 @@ Note</textarea>
         <script defer src="../js/background-effects-compositor.js"></script>
         <script defer src="../js/background-effects-framer.js"></script>
         <script defer src="../js/background-effects.js"></script>
+        <script defer src="../video-effects/utils.js"></script>
+        <script defer src="../video-effects/camera.js"></script>
+        <script defer src="../video-effects/stream-manager.js"></script>
+        <script defer src="../video-effects/renderer.js"></script>
+        <script defer src="../video-effects/face-tracker.js"></script>
+        <script defer src="../video-effects/auto-framer.js"></script>
+        <script defer src="../video-effects/effects-manager.js"></script>
+        <script defer src="../video-effects/model-renderer.js"></script>
+        <script defer src="../video-effects/effects/sunglasses.js"></script>
+        <script defer src="../video-effects/effects/glasses.js"></script>
+        <script defer src="../video-effects/effects/hat.js"></script>
+        <script defer src="../video-effects/effects/mustache.js"></script>
+        <script defer src="../video-effects/effects/beard.js"></script>
+        <script defer src="../video-effects/effects/dog-ears.js"></script>
+        <script defer src="../video-effects/effects/cat-ears.js"></script>
+        <script defer src="../video-effects/effects/funny-mask.js"></script>
+        <script defer src="../video-effects/effects/hearts.js"></script>
+        <script defer src="../video-effects/effects/headwear.js"></script>
+        <script defer src="../video-effects/effects/santa-claus.js"></script>
+        <script defer src="../video-effects/effects/avatars.js"></script>
+        <script defer src="../video-effects/effects/avatars-3d.js"></script>
+        <script defer src="../video-effects/effects/beauty.js"></script>
+        <script defer src="../video-effects/index.js"></script>
+        <script defer src="../js/videoEffectsPanel.js"></script>
+        <script defer src="../js/videoEffectsStage.js"></script>
         <script defer src="../js/handGesture.js"></script>
         <script defer src="../js/roomBackground.js"></script>
         <script defer src="../js/gifSearch.js"></script>

@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk P2P v.2.6.92 - Configuration File
+ * MiroTalk P2P v.2.7.10 - Configuration File
  * ==============================================
  *
  * This file is the central configuration source.
@@ -967,6 +967,7 @@ module.exports = {
             showTabModerator: getEnvBoolean(process.env.SHOW_MODERATOR_TAB, true), // Presenters only
             showShortcutsBtn: getEnvBoolean(process.env.SHOW_KEYBOARD_SHORTCUTS, true),
             showRoomBackground: getEnvBoolean(process.env.SHOW_ROOM_BACKGROUND, true), // per-user image behind the video grid, stored only in the browser
+            showVideoEffects: getEnvBoolean(process.env.SHOW_VIDEO_EFFECTS, true), // face accessories, avatars and filters, processed only in the browser
             customNoiseSuppression: getEnvBoolean(process.env.CUSTOM_NOISE_SUPPRESSION_ENABLED, true),
             customNoiseSuppressionDefault: getEnvBoolean(process.env.CUSTOM_NOISE_SUPPRESSION_DEFAULT, true), // initial state, users can still toggle it
         },

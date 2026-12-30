@@ -1,0 +1,904 @@
+/*--------------------------------------------------------------
+# Visual effects panel (Settings > Visual effects and pre-join drawer)
+--------------------------------------------------------------*/
+
+.vfx-panel {
+    --vfx-accent: var(--state-on);
+    --vfx-surface: rgba(var(--ink-rgb), 0.04);
+    --vfx-surface-hover: rgba(var(--ink-rgb), 0.08);
+    --vfx-border: transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    color: var(--ink);
+    text-align: left;
+}
+
+.vfx-panel .hidden {
+    display: none !important;
+}
+
+/* The #mySettings prefix beats the generic `#mySettings i` (margin: auto, padding) */
+.vfx-panel i,
+#mySettings .vfx-panel i {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+}
+
+.vfx-panel p {
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+
+/* Generic small buttons inside the panel (override the settings tab button style) */
+.vfx-panel button {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    font: inherit;
+    box-shadow: none;
+}
+
+.vfx-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.vfx-title {
+    font-size: 0.938rem;
+    font-weight: 700;
+}
+
+.vfx-panel .vfx-close {
+    display: inline-grid;
+    place-items: center;
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0;
+    border: 1px solid var(--vfx-border);
+    border-radius: 10px;
+    background: var(--vfx-surface);
+    color: inherit;
+    cursor: pointer;
+}
+
+/* Live self-preview */
+.vfx-preview {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 16 / 9;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #0d0f14;
+}
+
+.vfx-preview video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vfx-preview video.mirror {
+    transform: rotateY(180deg);
+}
+
+.vfx-preview-off {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.797rem;
+    text-align: center;
+}
+
+.vfx-preview-off.clickable {
+    position: absolute;
+    inset: 0;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    cursor: pointer;
+}
+
+.vfx-preview-off.clickable:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+/* Your avatar while the camera is off, like the pre-join (the icon until the picture loads) */
+.vfx-preview-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: clamp(48px, 22%, 88px);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    background: rgba(255, 255, 255, 0.08);
+    transition: transform 0.15s ease;
+}
+
+.vfx-preview-off.clickable:hover .vfx-preview-avatar {
+    transform: scale(1.04);
+}
+
+.vfx-preview-avatar i {
+    color: inherit !important;
+}
+
+.vfx-preview-avatar img {
+    display: none;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vfx-preview-avatar.loaded img {
+    display: block;
+}
+
+.vfx-preview-avatar.loaded i,
+#mySettings .vfx-preview-avatar.loaded i {
+    display: none;
+}
+
+/* Chips of what is on, with remove buttons and "Turn off all" */
+.vfx-active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+}
+
+.vfx-active-none {
+    color: color-mix(in srgb, var(--ink) 55%, transparent);
+    font-size: 0.75rem;
+}
+
+.vfx-chip {
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--vfx-accent, var(--state-on)) 55%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--vfx-accent, var(--state-on)) 16%, rgba(20, 22, 28, 0.85));
+    color: #fff;
+    font-size: 0.731rem;
+}
+
+.vfx-chip button {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    width: auto !important;
+    min-height: 30px !important;
+    margin: 0 !important;
+    padding: 0 10px !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+    font-size: inherit !important;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none !important;
+}
+
+.vfx-chip button:hover {
+    background: rgba(var(--ink-rgb), 0.1) !important;
+}
+
+.vfx-chip .vfx-chip-open {
+    max-width: 200px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.vfx-chip .vfx-chip-open img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.vfx-chip .vfx-chip-remove {
+    padding: 0 9px !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.15) !important;
+}
+
+.vfx-panel .vfx-turn-off-all,
+.init-video-effects-chips .vfx-turn-off-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.14);
+    color: #fff;
+    font-size: 0.731rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vfx-panel .vfx-turn-off-all:hover,
+.init-video-effects-chips .vfx-turn-off-all:hover {
+    background: rgba(239, 68, 68, 0.28);
+}
+
+/* Tabs */
+.vfx-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    overflow-x: auto;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.25);
+    scrollbar-width: none;
+}
+
+.vfx-panel .vfx-tab {
+    position: relative;
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: max-content;
+    min-height: 36px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: rgba(var(--ink-rgb), 0.72);
+    font-size: 0.769rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.vfx-panel .vfx-tab:hover {
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.06);
+    transform: none;
+}
+
+.vfx-panel .vfx-tab.active {
+    background: rgba(var(--ink-rgb), 0.12);
+    color: var(--ink);
+}
+
+.vfx-panel .vfx-tab:focus-visible,
+.vfx-panel .vfx-card:focus-visible,
+.vfx-chip button:focus-visible {
+    outline: 2px solid var(--ds-brand-500);
+    outline-offset: 2px;
+}
+
+.vfx-tab-dot {
+    display: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--vfx-accent);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+}
+
+.vfx-tab.vfx-tab-on .vfx-tab-dot {
+    display: inline-block;
+}
+
+.vfx-tabpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Cards */
+.vfx-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+    border-radius: 12px;
+}
+
+.vfx-panel .vfx-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    box-sizing: border-box;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--vfx-border);
+    border-radius: 12px;
+    background: var(--vfx-surface);
+    color: var(--ink);
+    font-size: 0.703rem;
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+    transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.vfx-panel .vfx-card:hover:not(:disabled) {
+    background: var(--vfx-surface-hover);
+    transform: none;
+}
+
+.vfx-panel .vfx-card:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.vfx-panel .vfx-card.active {
+    border-color: var(--vfx-accent);
+    box-shadow: 0 0 0 1px var(--vfx-accent);
+}
+
+.vfx-panel .vfx-card.active::before {
+    content: '\f00c';
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--vfx-accent);
+    color: #101314;
+    font-family: 'Font Awesome 6 Free';
+    font-size: 0.581rem;
+    font-weight: 900;
+    pointer-events: none;
+}
+
+.vfx-panel .vfx-card.loading::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 24px);
+    left: calc(50% - 12px);
+    z-index: 2;
+    width: 24px;
+    height: 24px;
+    border: 3px solid rgba(255, 255, 255, 0.25);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: vfx-spin 0.8s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes vfx-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.vfx-thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: rgba(var(--ink-rgb), 0.04);
+    font-size: 1.219rem;
+}
+
+.vfx-thumb > i {
+    color: rgba(var(--ink-rgb), 0.8);
+}
+
+.vfx-thumb img {
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.vfx-badge {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 0.562rem;
+    font-weight: 700;
+}
+
+.vfx-label {
+    display: block;
+    padding: 6px 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Custom avatars and pictures can be deleted */
+.vfx-card-wrap {
+    position: relative;
+    min-width: 0;
+}
+
+.vfx-panel .vfx-card-remove {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    place-content: center;
+    gap: 0;
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    box-shadow: none;
+    color: #fff;
+    font-size: 0.656rem;
+    text-align: center;
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+
+.vfx-card-wrap:hover .vfx-card-remove,
+.vfx-card-wrap:focus-within .vfx-card-remove {
+    opacity: 1;
+}
+
+.vfx-panel .vfx-card-remove:hover {
+    background: #dc2626;
+    box-shadow: none;
+    transform: none;
+}
+
+@media (hover: none) {
+    .vfx-panel .vfx-card-remove {
+        opacity: 1;
+    }
+}
+
+/* Filter previews: the user's camera snapshot through each filter */
+.vfx-swatch {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at 50% 42%, #f2c7a5 0 18%, transparent 19%),
+        radial-gradient(ellipse at 50% 100%, #3b82f6 0 34%, transparent 35%),
+        linear-gradient(160deg, #f59e0b 0%, #ef4444 40%, #10b981 75%, #0ea5e9 100%);
+    background-size: cover;
+    background-position: center;
+}
+
+.vfx-swatch.vfx-swatch-photo {
+    background-color: #111;
+}
+
+.vfx-swatch-tint {
+    position: absolute;
+    inset: 0;
+    mix-blend-mode: soft-light;
+}
+
+/* Avatar or picture from a link */
+.vfx-url-row {
+    display: flex;
+    gap: 8px;
+}
+
+.vfx-panel .vfx-url-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--vfx-border);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.25) !important;
+    color: var(--ink);
+    font-size: 0.797rem;
+}
+
+.vfx-panel .vfx-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid var(--vfx-border);
+    border-radius: 10px;
+    background: var(--vfx-surface);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.vfx-panel .vfx-link-btn:hover {
+    background: var(--vfx-surface-hover);
+    transform: none;
+}
+
+/* Where a picture accessory goes on the face */
+.vfx-placement {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.vfx-panel .vfx-placement .vfx-link-btn.active {
+    border-color: var(--vfx-accent);
+    background: color-mix(in srgb, var(--vfx-accent) 22%, var(--vfx-surface));
+}
+
+.vfx-hint,
+.vfx-note {
+    color: color-mix(in srgb, var(--ink) 58%, transparent);
+    font-size: 0.703rem;
+}
+
+.vfx-error {
+    color: #fca5a5;
+    font-size: 0.75rem;
+}
+
+.vfx-unavailable {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.14);
+    font-size: 0.769rem;
+}
+
+/* Status: camera off, preparing, slow device, looking for the face */
+.vfx-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(59, 130, 246, 0.14);
+    font-size: 0.769rem;
+}
+
+.vfx-status[data-level='warning'] {
+    background: rgba(245, 158, 11, 0.16);
+}
+
+.vfx-status[data-level='error'] {
+    background: rgba(239, 68, 68, 0.16);
+}
+
+.vfx-status span {
+    flex: 1 1 200px;
+}
+
+/* Filters: friendly sliders, then advanced ones */
+.vfx-sliders {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.vfx-slider {
+    display: grid;
+    grid-template-columns: minmax(150px, 38%) 1fr 48px;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 0.769rem;
+}
+
+.vfx-slider.disabled {
+    opacity: 0.5;
+}
+
+.vfx-slider-name {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    text-align: left;
+}
+
+.vfx-slider-name i {
+    flex: 0 0 16px;
+    width: 16px;
+    text-align: center;
+}
+
+/* More specific than the global input[type='range'] styles */
+.vfx-panel .vfx-range {
+    width: 100%;
+    height: 5px;
+    margin: 0;
+    accent-color: #3498db;
+    cursor: pointer;
+}
+
+.vfx-slider-value {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.vfx-advanced {
+    border: 1px solid var(--vfx-border);
+    border-radius: 12px;
+    padding: 0 12px;
+}
+
+.vfx-advanced[open] {
+    padding-bottom: 12px;
+}
+
+.vfx-advanced summary {
+    padding: 10px 0;
+    font-size: 0.797rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vfx-advanced .vfx-link-btn {
+    align-self: flex-start;
+}
+
+@media screen and (max-width: 600px) {
+    .vfx-grid {
+        grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+        gap: 6px;
+    }
+
+    /* Name and value on one row, the slider full width below (also in the pre-join drawer) */
+    .vfx-slider,
+    #initVideoEffectsDrawer .vfx-compact .vfx-slider {
+        grid-template-columns: 1fr auto;
+        row-gap: 6px;
+    }
+
+    .vfx-slider .vfx-range {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .vfx-panel .vfx-tab span:not(.vfx-tab-dot) {
+        display: none;
+    }
+}
+
+/*--------------------------------------------------------------
+# Pre-join: drawer over the device controls, chips under the preview
+--------------------------------------------------------------*/
+
+.init-user.vfx-drawer-open .initComands > :not(#initVideoEffectsDrawer) {
+    display: none !important;
+}
+
+/* Replaces the device controls while open: the preview stays visible, the card grows */
+#initVideoEffectsDrawer {
+    flex: 1 1 100%;
+    box-sizing: border-box;
+    width: 100%;
+    max-height: 470px;
+    padding: 12px;
+    overflow-y: auto;
+    border-radius: var(--ds-radius-lg, 14px);
+    background: var(--menu-bg);
+    scrollbar-width: thin;
+    scrollbar-color: #4678f9 transparent;
+    animation: vfx-drawer-in 0.18s ease-out;
+}
+
+@keyframes vfx-drawer-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+/* Safari ignores scrollbar-color: same blue thumb as the background picker */
+#initVideoEffectsDrawer::-webkit-scrollbar {
+    width: 6px;
+}
+
+#initVideoEffectsDrawer::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#initVideoEffectsDrawer::-webkit-scrollbar-thumb {
+    border: 0;
+    border-radius: 6px;
+    background: #4678f9;
+    cursor: pointer;
+}
+
+#initVideoEffectsDrawer::-webkit-scrollbar-thumb:hover {
+    background: #376df9;
+}
+
+#initVideoEffectsDrawer[hidden] {
+    display: none !important;
+}
+
+#initVideoEffectsDrawer .vfx-compact .vfx-grid {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+@media screen and (min-width: 601px) {
+    #initVideoEffectsDrawer .vfx-compact .vfx-slider {
+        grid-template-columns: minmax(130px, 40%) 1fr 44px;
+    }
+}
+
+.init-video-effects-chips {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.init-video-effects-chips .vfx-active {
+    min-height: 0;
+    pointer-events: auto;
+}
+
+.init-video-effects-chips.hidden,
+.init-user.vfx-drawer-open .init-video-effects-chips {
+    display: none !important;
+}
+
+.init-user .init-video-effects-chips button {
+    width: auto;
+    height: auto;
+    font-size: inherit;
+    border-radius: 0;
+}
+
+.init-user .init-video-effects-chips .vfx-turn-off-all,
+.init-user #initVideoEffectsDrawer .vfx-turn-off-all {
+    height: 30px;
+    border-radius: 999px;
+    font-size: 0.731rem;
+}
+
+.init-user #initVideoEffectsDrawer button {
+    height: auto;
+}
+
+@media screen and (max-width: 600px) {
+    /* Phones: a sheet below the preview */
+    #initVideoEffectsDrawer {
+        max-height: 56vh;
+        border-radius: 16px 16px 12px 12px;
+    }
+}
+
+/*--------------------------------------------------------------
+# Room: "Effects on" badge on the own tile
+--------------------------------------------------------------*/
+
+/* Above the peer name (.videoPeerName), clear of the level meter on the right */
+.vfx-on-badge {
+    position: absolute;
+    left: 10px;
+    bottom: 42px;
+    z-index: 8;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    margin: 0;
+    padding: 0 10px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(16, 18, 24, 0.78);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+}
+
+.vfx-on-badge:hover {
+    background: rgba(44, 48, 60, 0.9);
+}
+
+.vfx-on-badge i {
+    color: #8aa9ff;
+}
+
+@container camera (max-width: 260px) {
+    .vfx-on-badge span {
+        display: none;
+    }
+}
+
+/*--------------------------------------------------------------
+# Toolbar: turn off all effects, on the corner of the camera button
+--------------------------------------------------------------*/
+
+/* Zero width at the end of the split button: the vertical bar does not position the split button itself */
+.vfx-toolbar-off {
+    position: relative;
+    flex: 0 0 0;
+    width: 0;
+}
+
+/* The effects wand like the tile badge, red on hover (= remove) */
+#bottomButtons #videoEffectsOffBtn {
+    position: absolute;
+    top: -14px;
+    left: -16px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, #8aa9ff 60%, transparent) !important;
+    border-radius: 999px;
+    background: rgba(16, 18, 24, 0.9) !important;
+    color: #8aa9ff;
+    font-size: 0.77rem;
+}
+
+#bottomButtons #videoEffectsOffBtn[hidden] {
+    display: none;
+}
+
+#bottomButtons #videoEffectsOffBtn:hover:not(:disabled) {
+    border-color: rgba(239, 68, 68, 0.9) !important;
+    background: rgba(60, 20, 24, 0.95) !important;
+    color: rgb(239, 68, 68);
+}
+
+@media screen and (max-width: 600px) {
+    #bottomButtons #videoEffectsOffBtn {
+        top: -12px;
+        left: -18px;
+    }
+}

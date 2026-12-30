@@ -112,6 +112,36 @@ describe('camera background effects', () => {
         clock.restore();
     });
 
+    it('gives up on a model that never downloads, and releases it if it arrives later', async () => {
+        for (const load of ['loadModel', 'loadFaceDetector']) {
+            let deliver;
+            const late = { close: sinon.spy() };
+            const create = () => new Promise((resolve) => (deliver = () => resolve(late)));
+            effects.importVision = async () => ({
+                FilesetResolver: { forVisionTasks: async () => ({}) },
+                ImageSegmenter: { createFromOptions: create },
+                FaceDetector: { createFromOptions: create },
+            });
+            const loading = assert.rejects(effects[load](), /timed out/);
+            await clock.tickAsync(30000);
+            await loading;
+            deliver();
+            await clock.tickAsync(0);
+            assert.equal(late.close.calledOnce, true, load);
+        }
+        assert.equal(effects.segmenter, undefined);
+        assert.equal(effects.faceDetector, undefined);
+        assert.equal(clock.countTimers(), 0);
+    });
+
+    it('gives up on a live camera that delivers no frames', async () => {
+        effects.video.play = () => new Promise(() => {});
+        const starting = assert.rejects(effects.start(effects.input), /did not deliver any frame/);
+        await clock.tickAsync(10000);
+        await starting;
+        assert.equal(clock.countTimers(), 0);
+    });
+
     it('preserves audio and caps only effect output resolution', async () => {
         const stream = await effects.start(effects.input);
         assert.equal(stream.getVideoTracks()[0], output);
@@ -388,6 +418,9 @@ describe('client camera background integration', () => {
             document,
             Event,
             cameraEffects: null,
+            cameraQueue: Promise.resolve(),
+            videoEffectsStage: null,
+            updateVideoEffectsControls() {},
             backgroundImage: {},
             backgroundImageSource: null,
             backgroundCustomImageUrl: null,
@@ -456,6 +489,11 @@ describe('client camera background integration', () => {
             'setBackgroundError',
             'setInitBackgroundPickerOpen',
             'attachCameraBackgroundStream',
+            'queueCameraTask',
+            'getCameraTrack',
+            'getCameraBaseTrack',
+            'stopCameraPipeline',
+            'applyVideoEffects',
             'prepareCameraBackground',
             'swapCameraBackground',
             'applyCameraBackground',

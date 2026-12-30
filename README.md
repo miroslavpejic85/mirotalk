@@ -78,6 +78,7 @@
 
 - 🎥 Video up to **8K @ 60fps** · Screen sharing · Recording · Picture-in-Picture
 - 📲 Installable app (PWA) on desktop and phones: own window, dock / home screen icon, no app stores
+- 🎭 [Video effects](public/video-effects/README.md) processed in the browser: face accessories, animated 2D & 3D avatars that blink and talk, beauty & colour filters, background blur or replacement, auto framing
 - 💬 Chat with Markdown, emoji & optional GIF search ([KLIPY](https://partner.klipy.com/)) · New messages over the video, to keep the eyes on the camera · Collaborative whiteboard · Shared P2P editor · Live polls & quizzes · Breakout rooms · File sharing
 - 🤖 ChatGPT (OpenAI) integration · Speech recognition · Voice commands
 - 🔒 OIDC auth · [Host protection](https://docs.mirotalk.com/mirotalk-p2p/host-protection/) · JWT credentials · Room passwords · Lobby · Moderation rules · Peer-to-peer encryption
@@ -207,6 +208,7 @@ To set up your own instance of `MiroTalk P2P` on a dedicated cloud server, pleas
 - vasanthv (webrtc-logic)
 - fabric.js (whiteboard)
 - [Quill](https://quilljs.com/) (editor)
+- [MediaPipe](https://ai.google.dev/edge/mediapipe) (face tracking, segmentation) · [Three.js](https://threejs.org) (3D accessories)
 - [DiceBear](https://www.dicebear.com/) (random avatars)
 - [Image by ddraw on Freepik](https://www.freepik.com/free-vector/collection-female-male-avatars_1105371.htm) (avatar illustrations)
 
