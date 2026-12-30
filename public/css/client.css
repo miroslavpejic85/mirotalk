@@ -5023,7 +5023,8 @@ button {
 #mySettings {
     z-index: 16;
     position: absolute;
-    display: none;
+    display: none; /* flex when open */
+    flex-direction: column;
     margin: auto;
     padding: 12px;
     width: min(900px, calc(100vw - 32px));
@@ -5043,8 +5044,8 @@ button {
     display: flex;
     gap: 10px;
     width: 100%;
-    height: min(760px, calc(100vh - 66px));
-    height: min(760px, calc(100dvh - 66px));
+    /* What the header leaves free, so the end of a tab is never cut */
+    flex: 0 1 760px;
     min-height: 0;
 }
 
@@ -10073,7 +10074,7 @@ body {
     }
 
     .mySettingsMain {
-        height: calc(100% - 52px); /* below the header */
+        flex: 1 1 auto;
     }
 }
 

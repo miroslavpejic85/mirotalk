@@ -420,6 +420,7 @@ describe('client camera background integration', () => {
             cameraEffects: null,
             cameraQueue: Promise.resolve(),
             videoEffectsStage: null,
+            videoEffectsPanel: null,
             updateVideoEffectsControls() {},
             backgroundImage: {},
             backgroundImageSource: null,
@@ -507,6 +508,7 @@ describe('client camera background integration', () => {
             'setCameraBackgroundCustom',
             'selectCameraBackgroundImage',
             'useCameraBackgroundFile',
+            'removeCameraBackgroundCustom',
             'saveCameraBackground',
             'restoreCameraBackground',
             'storeCameraBackgroundFile',
@@ -830,6 +832,20 @@ describe('client camera background integration', () => {
             }
             assert.equal(context.backgroundCustomImageUrl, 'blob:second');
             assert.deepEqual(context.URL.revokeObjectURL.args, [['blob:first']]);
+        });
+
+        it('deletes an uploaded image that is on: camera back to plain, forgotten for the next join', async () => {
+            context.URL = { createObjectURL: () => 'blob:mine', revokeObjectURL: sinon.spy() };
+            context.cameraBackgroundDB = { put: sinon.stub().resolves(), remove: sinon.stub().resolves() };
+            await context.useCameraBackgroundFile({ name: 'mine.png', type: 'image/png', size: 100 });
+            assert.equal(context.getCameraBackgroundMode(), 'image');
+
+            await context.removeCameraBackgroundCustom();
+            assert.equal(context.getCameraBackgroundMode(), 'off');
+            assert.equal(context.localVideoMediaStream.getVideoTracks()[0], camera);
+            assert.equal(context.backgroundCustomImageUrl, null);
+            assert.deepEqual({ ...context.lsSettings.camera_background }, { mode: 'off', image: null });
+            assert.equal(context.cameraBackgroundDB.remove.calledOnceWith('custom'), true);
         });
 
         it('accepts images dropped on the picker', async () => {

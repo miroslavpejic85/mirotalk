@@ -326,6 +326,7 @@ html[data-scheme='light'] body .flatpickr-calendar {
     background: color-mix(in srgb, var(--state-on) 16%, #fff);
 }
 
-[data-scheme='light'] .vfx-error {
+[data-scheme='light'] #mySettings .vfx-panel .vfx-error,
+[data-scheme='light'] .vfx-panel .vfx-error {
     color: var(--light-red);
 }

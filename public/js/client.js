@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.7.10
+ * @version 2.7.15
  *
  */
 
@@ -3708,6 +3708,10 @@ function setBackgroundError(message = '') {
     initBackgroundError.textContent = '';
     initBackgroundError.hidden = true;
     if (!message) return;
+    if (videoEffectsPanel?.isVisible()) {
+        videoEffectsPanel.showError(window.i18n?.t(message, 'toasts') || message);
+        return;
+    }
     if (Swal.getPopup()?.contains(initUser)) {
         initBackgroundError.textContent = window.i18n?.t(message, 'toasts') || message;
         initBackgroundError.firstChild.__i18nSrc = message;
@@ -4133,6 +4137,32 @@ async function useCameraBackgroundFile(file) {
     }
 }
 
+// Delete the uploaded background from this browser, turning it off first when it is on
+async function removeCameraBackgroundCustom() {
+    if (backgroundEffectsBusy || !backgroundCustomImageUrl) return;
+    if (backgroundImageSource?.type === 'custom') {
+        if (backgroundEffectSelect.value === 'image') {
+            backgroundEffectSelect.value = 'off';
+            await changeCameraBackground();
+        }
+        const previousImage = backgroundImage;
+        backgroundImage = null;
+        backgroundImageSource = null;
+        releaseCameraBackgroundMedia(previousImage);
+        saveCameraBackground();
+    }
+    URL.revokeObjectURL(backgroundCustomImageUrl);
+    backgroundCustomImageUrl = null;
+    backgroundCustomIsVideo = false;
+    backgroundCustomPosterUrl = null;
+    updateBackgroundControls();
+    try {
+        await cameraBackgroundDB?.remove(CAMERA_BG_CUSTOM_KEY);
+    } catch (error) {
+        console.warn('Camera background: unable to delete the saved image', error);
+    }
+}
+
 async function loadCameraBackgroundImage(event) {
     const input = event?.target === initBackgroundImageInput ? initBackgroundImageInput : backgroundImageInput;
     const [file] = input.files || [];
@@ -4191,7 +4221,48 @@ function showVideoEffectsError() {
         window.i18n?.t('Video effects could not be started. Your camera is sent without effects.', 'toasts') ||
         'Video effects could not be started. Your camera is sent without effects.';
     getVideoEffectsPanel()?.showError(message);
-    if (!isMySettingsVisible && initVideoEffectsDrawer.hidden) setBackgroundError(message);
+    if (!videoEffectsPanel?.isVisible()) setBackgroundError(message);
+}
+
+// The camera background and auto framing, for the visual effects panel
+function createCameraBackgroundAdapter() {
+    return {
+        isAvailable: () => !backgroundEffectsSection.hidden,
+        isBusy: () => backgroundEffectsBusy,
+        getSelection: () => ({ mode: getCameraBackgroundMode(), url: backgroundImageSource?.url || null }),
+        getItems: () => [
+            ...(backgroundCustomImageUrl
+                ? [
+                      {
+                          url: backgroundCustomImageUrl,
+                          video: backgroundCustomIsVideo,
+                          thumbnail: backgroundCustomIsVideo ? backgroundCustomPosterUrl : backgroundCustomImageUrl,
+                          custom: true,
+                      },
+                  ]
+                : []),
+            ...getCameraBackgroundPresets().map((url) => ({ url, thumbnail: url })),
+            ...getCameraBackgroundVideoPresets().map(({ src, poster }) => ({
+                url: src,
+                video: true,
+                thumbnail: poster,
+            })),
+        ],
+        apply(mode, url = null) {
+            if (mode !== 'image') {
+                backgroundEffectSelect.value = mode;
+                return changeCameraBackground();
+            }
+            const isCustom = url === backgroundCustomImageUrl;
+            const video = isCustom ? backgroundCustomIsVideo : isCameraBackgroundVideoPreset(url);
+            return selectCameraBackgroundImage({ type: isCustom ? 'custom' : 'preset', url, ...(video && { video }) });
+        },
+        upload: useCameraBackgroundFile,
+        removeCustom: removeCameraBackgroundCustom,
+        isFramingAvailable: isAutoFramingAvailable,
+        isFraming: () => cameraAutoFraming,
+        setFraming: setCameraAutoFraming,
+    };
 }
 
 function getVideoEffectsPanel() {
@@ -4200,6 +4271,7 @@ function getVideoEffectsPanel() {
     videoEffectsPanel = new VideoEffectsPanel(videoEffects, {
         onChange: refreshVideoEffects,
         onStateChange: updateVideoEffectsBadge,
+        background: createCameraBackgroundAdapter(),
         camera: { isOn: isCameraOn, turnOn: () => videoBtn.click() },
         preview: {
             getStream: () => (isMySettingsVisible && isCameraOn() ? myVideo?.srcObject : null),
@@ -4232,7 +4304,12 @@ function updateVideoEffectsControls() {
     const available = isVideoEffectsAvailable();
     tabVideoEffectsBtn.hidden = !available;
     initVideoEffectsBtn.hidden = !available || !myVideoStatus;
+    // One place for how I look: the panel replaces these controls (they stay when the video effects are disabled)
+    for (const el of [backgroundEffectsSection, autoFramingDiv, initBackgroundEffectsSection, initAutoFramingBtn]) {
+        el.classList.toggle('vfx-merged', available);
+    }
     if (!available && !initVideoEffectsDrawer.hidden) setInitVideoEffectsOpen(false);
+    videoEffectsPanel?.sync();
     updateVideoEffectsBadge();
 }
 
@@ -4278,8 +4355,10 @@ function openVideoEffectsSettings() {
 // Effects are remembered between meetings: a badge on my tile tells they are on and opens them,
 // the one on the camera button turns them off
 function updateVideoEffectsBadge() {
-    const isOn = !!videoEffectsStage?.source && !!myVideoStatus;
+    const isOn = isVideoEffectsAvailable() && !!myVideoStatus && !!(videoEffectsStage.source || cameraEffects);
     videoEffectsOffBtn.hidden = !isOn;
+    // A recorded camera track must not change
+    videoEffectsOffBtn.disabled = tabVideoEffectsBtn.disabled || backgroundEffectsBusy;
     const tile = getId('myVideoWrap');
     if (!tile) return;
     let badge = tile.querySelector('.vfx-on-badge');
@@ -17756,7 +17835,7 @@ function toggleVideoAudioTabs(disabled = false) {
     tabVideoBtn.disabled = disabled;
     // A recorded camera track must not change
     tabVideoEffectsBtn.disabled = disabled;
-    videoEffectsOffBtn.disabled = disabled;
+    updateVideoEffectsBadge();
     tabAudioBtn.disabled = disabled;
 }
 
@@ -21692,7 +21771,7 @@ function hideShowMySettings() {
         // center screen on show
         mySettings.style.top = '50%';
         mySettings.style.left = '50%';
-        elemDisplay(mySettings, true, 'block');
+        elemDisplay(mySettings, true, 'flex');
         setTippy(mySettingsBtn, 'Close the settings', bottomButtonsPlacement);
         isMySettingsVisible = true;
         syncSettingsVideoPreview();

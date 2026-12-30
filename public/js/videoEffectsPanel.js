@@ -3,12 +3,13 @@
 /**
  * MiroTalk Video Effects - Visual effects panel.
  *
- * One component mounted in Settings and in the pre-join: tabs Effects / Avatars / 3D Avatars / Filters,
- * removable chips for what is on with a "Turn off all" action, an optional live self-preview, and clear
- * states (camera off, loading, unavailable, slow device). Every mounted view follows the same state.
- * The background and auto framing have their own controls (see background-effects.js).
+ * One component for "how I look on camera", mounted in Settings and in the pre-join: an auto framing switch,
+ * tabs Background / Effects / Avatars / 3D Avatars / Filters, removable chips for what is on with a "Turn off all"
+ * action, an optional live self-preview, and clear states (camera off, loading, unavailable, slow device).
+ * Every mounted view follows the same state.
  *
  * Integration points are adapters, so the panel knows nothing about client.js:
+ * - background: the camera background and auto framing of background-effects.js (see createCameraBackgroundAdapter)
  * - camera: { isOn(), turnOn() } for the camera-off hint
  * - preview: { getStream(), isMirrored(), getAvatar() } for the live self-preview (avatar URL while the camera is off)
  * - snapshotSource(): a <video> used to build the filter previews from the user's own camera
@@ -37,7 +38,7 @@ class VideoEffectsPanel {
     static PICTURE_WIDTH = 3;
     static PICTURE_EYES_Y = 0.42;
 
-    static TABS = ['face', 'avatar', 'avatar3d', 'filters'];
+    static TABS = ['background', 'face', 'avatar', 'avatar3d', 'filters'];
 
     // Tabs listing engine effects, by effect category
     static EFFECT_TABS = ['face', 'avatar', 'avatar3d'];
@@ -54,6 +55,7 @@ class VideoEffectsPanel {
         {
             onChange = async () => {},
             onStateChange = () => {},
+            background = null,
             camera = null,
             preview = null,
             snapshotSource = null,
@@ -62,6 +64,8 @@ class VideoEffectsPanel {
         this.engine = engine;
         this.onChange = onChange;
         this.onStateChange = onStateChange;
+        this.background = background;
+        this.pendingBackground = null;
         this.camera = camera;
         this.preview = preview;
         this.snapshotSource = snapshotSource;
@@ -115,6 +119,8 @@ class VideoEffectsPanel {
     static tabLabel(tab) {
         const t = VideoEffectsPanel.t;
         switch (tab) {
+            case 'background':
+                return t('Background');
             case 'face':
                 return t('Effects');
             case 'avatar':
@@ -128,6 +134,7 @@ class VideoEffectsPanel {
 
     static tabIcon(tab) {
         return {
+            background: 'fas fa-image',
             face: 'fas fa-face-smile',
             avatar: 'fas fa-masks-theater',
             avatar3d: 'fas fa-user-astronaut',
@@ -138,6 +145,21 @@ class VideoEffectsPanel {
     // ####################################################
     // STATE
     // ####################################################
+
+    hasBackground() {
+        return !!this.background?.isAvailable();
+    }
+
+    availableTabs() {
+        return VideoEffectsPanel.TABS.filter((tab) => tab !== 'background' || this.hasBackground());
+    }
+
+    // 'blur', 'image:<url>' or null
+    backgroundKey() {
+        const { mode, url } = this.background.getSelection();
+        if (mode === 'blur') return 'blur';
+        return mode === 'image' ? `image:${url}` : null;
+    }
 
     effectMeta(id) {
         return this.engine.getEffects().find((effect) => effect.id === id) || null;
@@ -152,6 +174,18 @@ class VideoEffectsPanel {
         const t = VideoEffectsPanel.t;
         const state = this.engine.getState();
         const items = [];
+        const backgroundKey = this.hasBackground() ? this.backgroundKey() : null;
+        if (backgroundKey) {
+            const item = this.background.getItems().find(({ url }) => backgroundKey === `image:${url}`);
+            items.push({
+                id: 'background',
+                tab: 'background',
+                label: !item ? t('Blur') : item.video ? t('Background video') : t('Background image'),
+                icon: !item ? 'fas fa-droplet' : item.video ? 'fas fa-film' : 'fas fa-image',
+                thumb: item?.thumbnail || null,
+                remove: () => this.selectBackground(null),
+            });
+        }
         if (state.effect) {
             const meta = this.effectMeta(state.effect);
             items.push({
@@ -189,6 +223,15 @@ class VideoEffectsPanel {
                 label: t('Low light'),
                 icon: 'fas fa-lightbulb',
                 remove: () => this.setAdjustment('lowLight', 0),
+            });
+        }
+        if (this.background?.isFraming()) {
+            items.push({
+                id: 'autoFraming',
+                tab: null,
+                label: t('Auto framing'),
+                icon: 'fas fa-expand icon-auto-framing',
+                remove: () => this.setAutoFraming(false),
             });
         }
         return items;
@@ -557,16 +600,78 @@ class VideoEffectsPanel {
         await this.commit();
     }
 
+    // Choosing the active background again removes it
+    async selectBackground(key) {
+        if (!this.hasBackground() || this.background.isBusy()) return;
+        const next = key === this.backgroundKey() ? null : key;
+        this.errorMessage = '';
+        this.pendingBackground = next;
+        try {
+            if (!next) await this.background.apply('off');
+            else if (next === 'blur') await this.background.apply('blur');
+            else await this.background.apply('image', next.slice('image:'.length));
+        } finally {
+            this.pendingBackground = null;
+            this.sync();
+        }
+    }
+
+    async uploadBackground(files) {
+        const [file] = files || [];
+        if (!file || this.background.isBusy()) return;
+        this.errorMessage = '';
+        await this.background.upload(file);
+        this.sync();
+    }
+
+    async addBackgroundFromUrl(url) {
+        const t = VideoEffectsPanel.t;
+        const value = (url || '').trim();
+        if (!/^https?:\/\//i.test(value)) {
+            this.showError(t('Paste an image or video link'));
+            return false;
+        }
+        try {
+            const response = await fetch(value);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const blob = await response.blob();
+            await this.uploadBackground([new File([blob], 'background', { type: blob.type })]);
+            return !this.errorMessage;
+        } catch (error) {
+            console.warn('Unable to add the background from its link', error);
+            this.showError(t('This file can’t be loaded (the website may block it). Download it and use Upload.'));
+            return false;
+        }
+    }
+
+    async removeCustomBackground() {
+        if (this.background.isBusy()) return;
+        await this.background.removeCustom();
+        this.sync();
+    }
+
+    async setAutoFraming(enabled) {
+        this.errorMessage = '';
+        await this.background.setFraming(enabled);
+        this.sync();
+    }
+
     async turnOffAll() {
         await this.engine.clearAll();
         await this.commit();
+        if (this.hasBackground() && this.backgroundKey()) await this.selectBackground(null);
+        if (this.background?.isFraming()) await this.setAutoFraming(false);
     }
 
     openTab(tab) {
-        if (!VideoEffectsPanel.TABS.includes(tab)) return;
+        if (!this.availableTabs().includes(tab)) return;
         this.activeTab = tab;
         this.sync();
         if (tab === 'filters') this.refreshSnapshot();
+    }
+
+    isVisible() {
+        return this.views.some((view) => view.root.isConnected && view.root.offsetParent !== null);
     }
 
     // Shown in the panel until the next change: a toast would replace the pre-join dialog
@@ -667,7 +772,16 @@ class VideoEffectsPanel {
     // UI BUILDING BLOCKS
     // ####################################################
 
-    createCard({ label, image = null, icon = null, badge = null, swatch = null, onClick, toggle = true }) {
+    createCard({
+        label,
+        image = null,
+        icon = null,
+        badge = null,
+        badgeIcon = null,
+        swatch = null,
+        onClick,
+        toggle = true,
+    }) {
         const card = VideoEffectsPanel.element('button', 'vfx-card', { type: 'button' });
         if (toggle) card.setAttribute('aria-pressed', 'false');
         card.setAttribute('aria-label', label);
@@ -683,9 +797,10 @@ class VideoEffectsPanel {
         } else if (icon) {
             thumb.appendChild(VideoEffectsPanel.icon(icon));
         }
-        if (badge) {
+        if (badge || badgeIcon) {
             const badgeEl = VideoEffectsPanel.element('span', 'vfx-badge');
-            badgeEl.textContent = badge;
+            if (badgeIcon) badgeEl.appendChild(VideoEffectsPanel.icon(badgeIcon));
+            else badgeEl.textContent = badge;
             thumb.appendChild(badgeEl);
         }
         const text = VideoEffectsPanel.element('span', 'vfx-label');
@@ -835,8 +950,10 @@ class VideoEffectsPanel {
         view.status = VideoEffectsPanel.element('div', 'vfx-status hidden', { role: 'status', 'aria-live': 'polite' });
         root.appendChild(view.status);
 
+        if (this.background?.isFramingAvailable()) root.appendChild(this.buildAutoFraming(view));
+
         root.appendChild(this.buildTabs(view));
-        VideoEffectsPanel.TABS.forEach((tab) => root.appendChild(this.buildTabPanel(view, tab)));
+        this.availableTabs().forEach((tab) => root.appendChild(this.buildTabPanel(view, tab)));
 
         const privacy = VideoEffectsPanel.element('p', 'vfx-note');
         privacy.textContent = t('Effects are processed on your device. No video leaves your browser for processing.');
@@ -881,10 +998,31 @@ class VideoEffectsPanel {
         return box;
     }
 
+    // Camera-wide switch, above the tabs
+    buildAutoFraming(view) {
+        const t = VideoEffectsPanel.t;
+        const row = VideoEffectsPanel.element('label', 'vfx-toggle');
+        const text = VideoEffectsPanel.element('span', 'vfx-toggle-text');
+        const name = VideoEffectsPanel.element('span', 'vfx-toggle-name');
+        name.append(
+            VideoEffectsPanel.icon('fas fa-expand icon-auto-framing'),
+            document.createTextNode(t('Auto framing'))
+        );
+        const hint = VideoEffectsPanel.element('span', 'vfx-toggle-hint');
+        hint.textContent = t('Keeps you centered in the frame as you move.');
+        text.append(name, hint);
+        const input = VideoEffectsPanel.element('input', 'toggle', { type: 'checkbox', role: 'switch' });
+        input.setAttribute('aria-label', t('Auto framing'));
+        input.addEventListener('change', () => this.setAutoFraming(input.checked));
+        row.append(text, input);
+        view.autoFraming = input;
+        return row;
+    }
+
     buildTabs(view) {
         const list = VideoEffectsPanel.element('div', 'vfx-tabs', { role: 'tablist' });
         list.setAttribute('aria-label', VideoEffectsPanel.t('Visual effects'));
-        VideoEffectsPanel.TABS.forEach((tab) => {
+        this.availableTabs().forEach((tab) => {
             const button = VideoEffectsPanel.element('button', 'vfx-tab', {
                 type: 'button',
                 role: 'tab',
@@ -923,7 +1061,8 @@ class VideoEffectsPanel {
         const id = `vfx-${tab}-${Math.random().toString(36).slice(2, 8)}`;
         panel.id = id;
         view.tabs.get(tab).setAttribute('aria-controls', id);
-        if (tab === 'filters') this.buildFiltersTab(view, panel);
+        if (tab === 'background') this.buildBackgroundTab(view, panel);
+        else if (tab === 'filters') this.buildFiltersTab(view, panel);
         else this.buildEffectsTab(view, panel, tab);
         view.tabPanels.set(tab, panel);
         return panel;
@@ -1145,6 +1284,109 @@ class VideoEffectsPanel {
         panel.appendChild(advanced);
     }
 
+    buildBackgroundTab(view, panel) {
+        const t = VideoEffectsPanel.t;
+        const grid = VideoEffectsPanel.element('div', 'vfx-grid vfx-grid-backgrounds', { role: 'group' });
+        grid.setAttribute('aria-label', t('Background'));
+        VideoEffectsPanel.setupRoving(grid, '.vfx-card');
+        grid.addEventListener('dragover', (event) => {
+            event.preventDefault();
+            grid.classList.add('drag-over');
+        });
+        grid.addEventListener('dragleave', () => grid.classList.remove('drag-over'));
+        grid.addEventListener('drop', (event) => {
+            event.preventDefault();
+            grid.classList.remove('drag-over');
+            this.uploadBackground(event.dataTransfer?.files);
+        });
+
+        const fileInput = VideoEffectsPanel.element('input', 'hidden', {
+            type: 'file',
+            accept: 'image/png,image/jpeg,image/webp,video/mp4,video/webm',
+        });
+        fileInput.addEventListener('change', async () => {
+            const files = Array.from(fileInput.files || []);
+            fileInput.value = '';
+            await this.uploadBackground(files);
+        });
+
+        const form = VideoEffectsPanel.element('form', 'vfx-url-row');
+        const input = VideoEffectsPanel.element('input', 'vfx-url-input', {
+            type: 'url',
+            inputmode: 'url',
+            autocomplete: 'off',
+        });
+        input.placeholder = t('Paste an image or video link');
+        input.setAttribute('aria-label', input.placeholder);
+        const add = VideoEffectsPanel.element('button', 'vfx-link-btn', { type: 'submit' });
+        add.append(VideoEffectsPanel.icon('fas fa-link'), document.createTextNode(` ${t('Add')}`));
+        form.append(input, add);
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            add.disabled = true;
+            if (await this.addBackgroundFromUrl(input.value)) input.value = '';
+            add.disabled = false;
+        });
+
+        view.background = { grid, fileInput, cards: new Map(), signature: null };
+        panel.append(grid, fileInput, form, this.createHint(t('Tip: drop images or videos here to upload them.')));
+    }
+
+    // Rebuilt when the list changes (upload added, removed or its video poster ready)
+    renderBackgroundGrid(view) {
+        if (!view.background) return;
+        const t = VideoEffectsPanel.t;
+        const { grid, fileInput, cards } = view.background;
+        const items = this.background.getItems();
+        const signature = items.map(({ url, thumbnail }) => `${url}:${thumbnail ? 1 : 0}`).join('|');
+        if (view.background.signature !== signature) {
+            view.background.signature = signature;
+            grid.replaceChildren();
+            cards.clear();
+            const add = (key, options) => {
+                const card = this.createCard({ onClick: () => this.selectBackground(key), ...options });
+                cards.set(key, card);
+                return card;
+            };
+            grid.append(
+                add('blur', { label: t('Blur'), icon: 'fas fa-droplet' }),
+                add('upload', {
+                    label: t('Upload'),
+                    icon: 'fas fa-upload',
+                    toggle: false,
+                    onClick: () => fileInput.click(),
+                })
+            );
+            items.forEach(({ url, video, thumbnail, custom }) => {
+                const card = add(`image:${url}`, {
+                    label: video ? t('Background video') : t('Background image'),
+                    image: thumbnail,
+                    icon: video ? 'fas fa-film' : 'fas fa-image',
+                    badgeIcon: video ? 'fas fa-play' : null,
+                });
+                if (!custom) return grid.appendChild(card);
+                const wrap = VideoEffectsPanel.element('div', 'vfx-card-wrap');
+                const remove = VideoEffectsPanel.element('button', 'vfx-card-remove', { type: 'button' });
+                remove.title = video ? t('Delete video') : t('Delete image');
+                remove.setAttribute('aria-label', remove.title);
+                remove.appendChild(VideoEffectsPanel.icon('fas fa-trash-can'));
+                remove.addEventListener('click', () => this.removeCustomBackground());
+                wrap.append(card, remove);
+                grid.appendChild(wrap);
+            });
+        }
+        const busy = this.background.isBusy();
+        const selected = this.pendingBackground || this.backgroundKey();
+        cards.forEach((card, key) => {
+            card.disabled = busy;
+            if (key === 'upload') return;
+            card.classList.toggle('active', key === selected);
+            card.classList.toggle('loading', busy && key === this.pendingBackground);
+            card.setAttribute('aria-pressed', String(key === selected));
+        });
+        VideoEffectsPanel.updateRoving(grid, '.vfx-card');
+    }
+
     renderCustomAvatarControls(view, state) {
         view.customAvatarControls.forEach(({ form, error, size, placementRow, placementButtons }, category) => {
             const { input, add, upload } = form;
@@ -1287,18 +1529,20 @@ class VideoEffectsPanel {
     defaultTab(state) {
         const effect = state.effect ? this.effectMeta(state.effect) : null;
         if (effect) return VideoEffectsPanel.effectTab(effect);
-        return VideoEffectsPanel.TABS[0];
+        if (this.hasBackground() && this.backgroundKey()) return 'background';
+        return this.availableTabs()[0];
     }
 
     sync() {
         const state = this.engine.getState();
-        if (!this.activeTab) this.activeTab = this.defaultTab(state);
+        // Chosen when the panel opens: the background is not ready yet while the page loads
+        if (!this.activeTab && this.views.length) this.activeTab = this.defaultTab(state);
         const selectedEffect = this.loadingEffect || state.effect;
         const effectMeta = selectedEffect ? this.effectMeta(selectedEffect) : null;
         const faceUnavailable = this.faceUnavailableReason(state);
         const filtersOn =
             state.filterPreset !== 'none' || state.adjustments.touchUp > 0 || state.adjustments.lowLight > 0;
-        const tabOn = { filters: filtersOn };
+        const tabOn = { background: this.hasBackground() && !!this.backgroundKey(), filters: filtersOn };
         if (effectMeta) tabOn[VideoEffectsPanel.effectTab(effectMeta)] = true;
 
         this.views = this.views.filter((view) => view.root.isConnected);
@@ -1359,6 +1603,12 @@ class VideoEffectsPanel {
                 view.touchUpNote.classList.toggle('hidden', !(state.renderer && !state.capabilities.smoothing));
             }
 
+            if (view.autoFraming) {
+                view.autoFraming.checked = this.background.isFraming();
+                view.autoFraming.disabled = this.background.isBusy();
+            }
+
+            this.renderBackgroundGrid(view);
             this.renderActiveBar(view.activeBar);
             this.renderStatus(view, this.statusMessage(state, view));
             this.updatePreview(view);

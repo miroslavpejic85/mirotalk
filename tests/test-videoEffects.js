@@ -222,6 +222,10 @@ describe('video effects badges', () => {
             document,
             getId: (id) => document.getElementById(id),
             videoEffectsOffBtn: document.getElementById('videoEffectsOffBtn'),
+            tabVideoEffectsBtn: { disabled: false },
+            isVideoEffectsAvailable: () => true,
+            backgroundEffectsBusy: false,
+            cameraEffects: null,
             videoEffectsStage: { source: null },
             myVideoStatus: true,
             isButtonsVisible: true,
@@ -234,6 +238,10 @@ describe('video effects badges', () => {
         assert.deepEqual(shown(), [false, 0]);
         context.videoEffectsStage.source = {};
         assert.deepEqual(shown(), [true, 1]);
+        assert.deepEqual(shown(), [true, 1]);
+        // The background and auto framing count too
+        context.videoEffectsStage.source = null;
+        context.cameraEffects = {};
         assert.deepEqual(shown(), [true, 1]);
         context.myVideoStatus = false;
         assert.deepEqual(shown(), [false, 0]);
@@ -291,5 +299,87 @@ describe('visual effects panel', () => {
         await panel.selectPreset('sepia');
         assert.ok(status.classList.contains('hidden'));
         panel.destroy();
+    });
+
+    describe('background and auto framing', () => {
+        let panel;
+        let background;
+        let drawer;
+        const custom = { url: 'blob:mine', video: true, thumbnail: null, custom: true };
+        const card = (label) => drawer.querySelector(`.vfx-grid-backgrounds .vfx-card[aria-label="${label}"]`);
+        const chips = () => [...drawer.querySelectorAll('.vfx-chip-open')].map((chip) => chip.textContent);
+
+        beforeEach(() => {
+            background = {
+                mode: 'off',
+                url: null,
+                busy: false,
+                framing: false,
+                items: [custom, { url: 'beach.jpg', thumbnail: 'beach.jpg' }],
+                isAvailable: () => true,
+                isBusy: () => background.busy,
+                getSelection: () => ({ mode: background.mode, url: background.url }),
+                getItems: () => background.items,
+                apply: async (mode, url = null) => Object.assign(background, { mode, url }),
+                upload: async (file) => (background.uploaded = file.name),
+                removeCustom: async () => background.items.shift(),
+                isFramingAvailable: () => true,
+                isFraming: () => background.framing,
+                setFraming: async (enabled) => (background.framing = enabled),
+            };
+            panel = new window.VideoEffectsPanel(new window.MiroTalkVideoEffects(), { background });
+            drawer = window.document.getElementById('drawer');
+            panel.mount(drawer);
+        });
+
+        afterEach(() => panel.destroy());
+
+        it('chooses a background, shows it as on, and removes it when chosen again', async () => {
+            await panel.selectBackground('image:beach.jpg');
+            assert.deepEqual([background.mode, background.url], ['image', 'beach.jpg']);
+            assert.equal(card('Background image').getAttribute('aria-pressed'), 'true');
+            assert.equal(card('Blur').getAttribute('aria-pressed'), 'false');
+            assert.deepEqual(chips(), ['Background image']);
+            await panel.selectBackground('blur');
+            assert.deepEqual(chips(), ['Blur']);
+            await panel.selectBackground('blur');
+            assert.equal(background.mode, 'off');
+            assert.deepEqual(chips(), []);
+        });
+
+        it('ignores choices while a background is loading', async () => {
+            background.busy = true;
+            panel.sync();
+            assert.equal(card('Blur').disabled, true);
+            await panel.selectBackground('blur');
+            assert.equal(background.mode, 'off');
+        });
+
+        it('turns off the background and auto framing with the effects', async () => {
+            await panel.selectBackground('blur');
+            await panel.setAutoFraming(true);
+            await panel.selectPreset('sepia');
+            assert.deepEqual(chips(), ['Blur', 'Sepia', 'Auto framing']);
+            assert.equal(drawer.querySelector('.vfx-toggle input').checked, true);
+            await panel.turnOffAll();
+            assert.deepEqual([background.mode, background.framing], ['off', false]);
+            assert.deepEqual(chips(), []);
+        });
+
+        it('shows the poster of an uploaded video once made, and deletes it', async () => {
+            assert.equal(card('Background video').querySelector('.vfx-thumb img'), null);
+            background.items[0] = { ...custom, thumbnail: 'data:poster' };
+            panel.sync();
+            assert.equal(card('Background video').querySelector('.vfx-thumb img').getAttribute('src'), 'data:poster');
+            await panel.removeCustomBackground();
+            assert.equal(card('Background video'), null);
+        });
+
+        it('hides the tab, but not the effects, when backgrounds are not supported', () => {
+            background.isAvailable = () => false;
+            panel.mount(drawer);
+            assert.equal(drawer.querySelector('[data-tab=background]'), null);
+            assert.ok(drawer.querySelector('[data-tab=face]'));
+        });
     });
 });

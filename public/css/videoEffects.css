@@ -2,6 +2,11 @@
 # Visual effects panel (Settings > Visual effects and pre-join drawer)
 --------------------------------------------------------------*/
 
+/* Background and auto framing controls replaced by the panel */
+.vfx-merged {
+    display: none !important;
+}
+
 .vfx-panel {
     --vfx-accent: var(--state-on);
     --vfx-surface: rgba(var(--ink-rgb), 0.04);
@@ -27,7 +32,8 @@
     color: inherit;
 }
 
-.vfx-panel p {
+.vfx-panel p,
+#mySettings .vfx-panel p {
     display: block;
     margin: 0;
     padding: 0;
@@ -243,6 +249,47 @@
     background: rgba(239, 68, 68, 0.28);
 }
 
+/* Auto framing switch, above the tabs */
+.vfx-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--vfx-surface);
+    cursor: pointer;
+}
+
+.vfx-toggle-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.vfx-toggle-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.797rem;
+    font-weight: 600;
+}
+
+.vfx-toggle-hint {
+    color: color-mix(in srgb, var(--ink) 58%, transparent);
+    font-size: 0.703rem;
+}
+
+.vfx-toggle .toggle {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.vfx-toggle .toggle:disabled {
+    opacity: 0.5;
+}
+
 /* Tabs */
 .vfx-tabs {
     display: flex;
@@ -307,6 +354,11 @@
     display: inline-block;
 }
 
+/* Narrow panel (pre-join): only the active tab shows its label, so every tab fits */
+.vfx-compact .vfx-tab:not(.active) span:not(.vfx-tab-dot) {
+    display: none;
+}
+
 .vfx-tabpanel {
     display: flex;
     flex-direction: column;
@@ -319,6 +371,13 @@
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 8px;
     border-radius: 12px;
+    outline: 2px dashed transparent;
+    outline-offset: 2px;
+    transition: outline-color 0.2s ease;
+}
+
+.vfx-grid.drag-over {
+    outline-color: var(--ds-brand-500);
 }
 
 .vfx-panel .vfx-card {
@@ -446,7 +505,23 @@
     white-space: nowrap;
 }
 
-/* Custom avatars and pictures can be deleted */
+/* Background images: the picture is the label (kept in aria-label/title) */
+.vfx-grid-backgrounds .vfx-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vfx-grid-backgrounds .vfx-card:has(img) .vfx-label {
+    display: none;
+}
+
+.vfx-grid-backgrounds .vfx-card:has(img) .vfx-thumb {
+    flex: 1 1 auto;
+    aspect-ratio: 16 / 12.6;
+}
+
+/* Custom avatars, pictures and backgrounds can be deleted */
 .vfx-card-wrap {
     position: relative;
     min-width: 0;
@@ -571,13 +646,15 @@
     background: color-mix(in srgb, var(--vfx-accent) 22%, var(--vfx-surface));
 }
 
-.vfx-hint,
-.vfx-note {
+.vfx-panel .vfx-hint,
+.vfx-panel .vfx-note,
+#mySettings .vfx-panel :is(.vfx-hint, .vfx-note) {
     color: color-mix(in srgb, var(--ink) 58%, transparent);
     font-size: 0.703rem;
 }
 
-.vfx-error {
+.vfx-panel .vfx-error,
+#mySettings .vfx-panel .vfx-error {
     color: #fca5a5;
     font-size: 0.75rem;
 }

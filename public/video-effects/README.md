@@ -40,8 +40,10 @@ camera track ─► (optional) background, framing ─► hidden <video>
 `public/js/videoEffectsPanel.js` is used in Settings > Visual effects, in the pre-join (wand button) and from the
 camera menu ("Visual effects"):
 
-- Tabs **Effects · Avatars · 3D Avatars · Filters** (a dot marks tabs with something on). The camera background and
-  auto framing keep their own controls (`public/js/background-effects.js`) and combine with the effects.
+- Tabs **Background · Effects · Avatars · 3D Avatars · Filters** (a dot marks tabs with something on) and an
+  **Auto framing** switch. Backgrounds and auto framing run in `public/js/background-effects.js`, through
+  `createCameraBackgroundAdapter()` in `client.js`. Their own controls in Settings > Video and in the pre-join are
+  hidden while the panel is available, and come back when the video effects are disabled.
 - **Chips** of everything that is on, each removable, plus **Turn off all**. Effects and avatars are one
   selection: choosing another replaces it, choosing the active one again removes it.
 - **Live self-preview** in Settings (the sent camera, no extra processing) with "Turn on camera" when it is off.
