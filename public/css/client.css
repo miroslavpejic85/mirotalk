@@ -1192,6 +1192,17 @@ body {
         background-color 0.2s ease;
 }
 
+/* Phones: less room around the text, so the placeholder is not cut */
+@media screen and (max-width: 600px) {
+    .init-modal-size:has(#initUsernameEmojiButton) #usernameInput {
+        padding-inline: 44px 8px;
+        text-overflow: ellipsis;
+    }
+    .init-modal-size #usernameInput::placeholder {
+        font-size: min(0.875em, 3.3vw);
+    }
+}
+
 #initUsernameEmojiButton:hover {
     color: var(--ink);
     background: rgba(var(--ink-rgb), 0.1);
