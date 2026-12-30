@@ -635,7 +635,7 @@ body {
     flex-wrap: wrap;
     align-content: flex-start;
     justify-content: flex-start;
-    gap: 10px 6px; /* the 8 device buttons fit on one row */
+    gap: 10px 8px;
     width: 100%;
     min-width: 0;
 }
@@ -943,6 +943,11 @@ body {
         transform 0.12s ease;
 }
 
+/* Up to 6 of them, always on one row: narrower when the column is tight */
+.init-user .initComands > button {
+    width: min(var(--init-btn-width, 46px), calc((100% - 5 * 8px - 1px) / 6));
+}
+
 .init-user button:hover {
     border-color: rgba(var(--ink-rgb), 0.25);
     background-color: rgba(var(--ink-rgb), 0.12);
@@ -1161,6 +1166,37 @@ body {
         box-shadow 0.2s ease;
 }
 
+/* Inside the username input, at its start: pulled over it from the next grid row */
+.init-modal-size:has(#initUsernameEmojiButton) #usernameInput {
+    padding-inline: 52px;
+}
+
+#initUsernameEmojiButton {
+    position: relative;
+    z-index: 1;
+    justify-self: start;
+    width: 40px;
+    height: 40px;
+    margin: -47px 0 7px; /* input height 48px + its 3px bottom margin, centered */
+    margin-inline-start: 38px; /* the 32px of the input + 6px */
+    padding: 0;
+    color: rgba(var(--ink-rgb), 0.72);
+    font-size: 1.15rem;
+    line-height: 1;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+#initUsernameEmojiButton:hover {
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.1);
+}
+
 .init-modal-size #usernameInput:focus {
     border-color: rgba(70, 120, 249, 0.7) !important;
     box-shadow: 0 0 0 3px rgba(70, 120, 249, 0.28) !important;
@@ -1212,6 +1248,9 @@ body {
         height: 42px;
         font-size: 1.05rem;
     }
+    .initComands {
+        --init-btn-width: 42px;
+    }
 }
 
 @media screen and (max-width: 480px) {
@@ -1224,6 +1263,9 @@ body {
     .init-modal-size #usernameInput {
         width: calc(100% - 32px);
         margin-inline: 16px;
+    }
+    #initUsernameEmojiButton {
+        margin-inline-start: 22px;
     }
     .swal2-popup.init-modal-size:not(.swal2-toast) .swal2-actions {
         width: calc(100% - 32px);

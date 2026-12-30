@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.7.15
+ * @version 2.7.16
  *
  */
 
@@ -2948,11 +2948,7 @@ async function whoAreYou() {
     initVideoMirrorBtn.onclick = (e) => {
         toggleInitVideoMirror();
     };
-    initUsernameEmojiButton.onclick = (e) => {
-        getId('usernameInput').value = '';
-        updateInitVideoOffAvatar();
-        toggleUsernameEmoji();
-    };
+    initUsernameEmojiButton.onclick = toggleUsernameEmoji;
     if (oidcIdentity.name) elemDisplay(initUsernameEmojiButton, false);
     initExitBtn.onclick = (e) => {
         initExitMeeting();
@@ -3033,6 +3029,8 @@ async function whoAreYou() {
             if (usernameInput) {
                 usernameInput.id = 'usernameInput';
                 usernameInput.addEventListener('input', updateInitVideoOffAvatar);
+                // Next to the input, not around it: SweetAlert2 looks for it among the popup children
+                usernameInput.after(initUsernameEmojiButton);
                 const label = popup.querySelector('.swal2-input-label');
                 if (label) label.htmlFor = 'usernameInput';
             }
@@ -15426,9 +15424,12 @@ function handleUsernameEmojiPicker() {
     usernameEmoji.appendChild(emojiUsernamePicker);
 
     function addEmojiToUsername(data) {
-        getId('usernameInput').value += data.native;
+        const input = getId('usernameInput');
+        input.setRangeText(data.native, input.selectionStart, input.selectionEnd, 'end');
         updateInitVideoOffAvatar();
         toggleUsernameEmoji();
+        // On phones it would open the keyboard
+        if (!isMobileDevice) input.focus();
     }
 
     handleClickOutside(emojiUsernamePicker, initUsernameEmojiButton, () => {
