@@ -28,7 +28,10 @@ class ScreenReaderAccessibility {
             this.liveRegion.setAttribute('aria-live', 'polite');
             this.liveRegion.setAttribute('aria-atomic', 'true');
             this.liveRegion.style.position = 'absolute';
-            this.liveRegion.style.left = '-10000px';
+            // Clipped, not moved off screen: with RTL languages the page would scroll to it
+            this.liveRegion.style.top = '0';
+            this.liveRegion.style.left = '0';
+            this.liveRegion.style.clipPath = 'inset(50%)';
             this.liveRegion.style.width = '1px';
             this.liveRegion.style.height = '1px';
             this.liveRegion.style.overflow = 'hidden';

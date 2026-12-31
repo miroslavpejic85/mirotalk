@@ -199,7 +199,13 @@
                 <i class="fas fa-user-clock" aria-hidden="true"></i>
                 <span class="lobby-title">Waiting in the lobby</span>
                 <span id="lobbyCount" class="lobby-count notranslate">0</span>
-                <button id="lobbyToggleBtn" class="lobby-toggle-btn" type="button" aria-expanded="true">
+                <button
+                    id="lobbyToggleBtn"
+                    class="lobby-toggle-btn"
+                    type="button"
+                    aria-label="Collapse lobby"
+                    aria-expanded="true"
+                >
                     <i class="fas fa-chevron-up" aria-hidden="true"></i>
                 </button>
             </header>
@@ -523,6 +529,7 @@
                     class="fas fa-users"
                     type="button"
                     aria-label="Show participants"
+                    aria-labelledby="participantsBtn participantsCountBadge"
                     aria-expanded="false"
                 >
                     <span id="participantsCountBadge"></span>
@@ -752,7 +759,7 @@
             </div>
 
             <div id="exitDropdown">
-                <button id="leaveRoomBtn" class="fa-solid fa-phone-slash"></button>
+                <button id="leaveRoomBtn" class="fa-solid fa-phone-slash" aria-label="Leave room"></button>
                 <div id="exitMenu" class="app-dropdown-menu hidden" aria-labelledby="leaveRoomBtn">
                     <button id="exitLeaveBtn" class="app-dropdown-action">
                         <i class="fas fa-sign-out-alt"></i> Leave room
@@ -822,7 +829,13 @@
                                     <div id="msgerShowChatOnMsgDiv" class="menu-switch-row">
                                         <i class="fa-solid fa-eye"></i>
                                         <span>Auto-open chat</span>
-                                        <input id="msgerShowChatOnMsg" class="toggle" type="checkbox" checked />
+                                        <input
+                                            id="msgerShowChatOnMsg"
+                                            class="toggle"
+                                            type="checkbox"
+                                            checked
+                                            aria-label="Auto-open chat"
+                                        />
                                     </div>
                                 </li>
                                 <li>
@@ -866,14 +879,24 @@
                                     <div class="menu-switch-row">
                                         <i class="fas fa-volume-high"></i>
                                         <span>Read aloud</span>
-                                        <input id="msgerSpeechMsg" class="toggle" type="checkbox" />
+                                        <input
+                                            id="msgerSpeechMsg"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Read aloud"
+                                        />
                                     </div>
                                 </li>
                                 <li>
                                     <div class="menu-switch-row">
                                         <i class="fas fa-clock"></i>
                                         <span>12-hour time</span>
-                                        <input id="msgerTime12h" class="toggle" type="checkbox" />
+                                        <input
+                                            id="msgerTime12h"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="12-hour time"
+                                        />
                                     </div>
                                     <hr />
                                 </li>
@@ -1218,14 +1241,26 @@
                                     <div class="menu-switch-row">
                                         <i class="fa-solid fa-eye"></i>
                                         <span>Auto-open</span>
-                                        <input id="transcriptShowOnMsg" class="toggle" type="checkbox" checked />
+                                        <input
+                                            id="transcriptShowOnMsg"
+                                            class="toggle"
+                                            type="checkbox"
+                                            checked
+                                            aria-label="Auto-open"
+                                        />
                                     </div>
                                 </li>
                                 <li>
                                     <div class="menu-switch-row">
                                         <i class="fa-solid fa-share-nodes"></i>
                                         <span>Send to all</span>
-                                        <input id="transcriptSendToAll" class="toggle" type="checkbox" checked />
+                                        <input
+                                            id="transcriptSendToAll"
+                                            class="toggle"
+                                            type="checkbox"
+                                            checked
+                                            aria-label="Send to all"
+                                        />
                                     </div>
                                     <hr />
                                 </li>
@@ -1233,7 +1268,12 @@
                                     <div class="menu-switch-row">
                                         <i class="fa-solid fa-wand-magic-sparkles"></i>
                                         <span>Whisper mode</span>
-                                        <input id="transcriptWhisperMode" class="toggle" type="checkbox" />
+                                        <input
+                                            id="transcriptWhisperMode"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Whisper mode"
+                                        />
                                     </div>
                                     <hr />
                                 </li>
@@ -1266,8 +1306,8 @@
                     </div>
                 </main>
                 <div id="captionFooter" class="caption-inputarea">
-                    <select id="recognitionLanguage"></select>
-                    <select id="recognitionDialect"></select>
+                    <select id="recognitionLanguage" aria-label="Transcription language"></select>
+                    <select id="recognitionDialect" aria-label="Transcription dialect"></select>
                     <button id="speechRecognitionStart"><i class="fas fa-play"></i></button>
                     <button id="speechRecognitionStop"><i class="fas fa-stop"></i></button>
                 </div>
@@ -1429,7 +1469,14 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td><input id="switchAudioPitchBar" class="toggle" type="checkbox" /></td>
+                                    <td>
+                                        <input
+                                            id="switchAudioPitchBar"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Microphone level"
+                                        />
+                                    </td>
                                 </tr>
                                 <tr>
                                     <td class="w-80">
@@ -1442,7 +1489,13 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <input id="switchSpeakingHighlight" class="toggle" type="checkbox" checked />
+                                        <input
+                                            id="switchSpeakingHighlight"
+                                            class="toggle"
+                                            type="checkbox"
+                                            checked
+                                            aria-label="Highlight active speaker"
+                                        />
                                     </td>
                                 </tr>
                                 <tr id="shareOnJoinButton">
@@ -1455,7 +1508,15 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td><input id="switchShare" class="toggle" type="checkbox" checked /></td>
+                                    <td>
+                                        <input
+                                            id="switchShare"
+                                            class="toggle"
+                                            type="checkbox"
+                                            checked
+                                            aria-label="Room link on join"
+                                        />
+                                    </td>
                                 </tr>
                                 <tr id="keepButtonsVisibleButton">
                                     <td class="w-80">
@@ -1467,7 +1528,14 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td><input id="switchKeepButtonsVisible" class="toggle" type="checkbox" /></td>
+                                    <td>
+                                        <input
+                                            id="switchKeepButtonsVisible"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Keep controls visible"
+                                        />
+                                    </td>
                                 </tr>
                                 <tr id="keepVideoButtonsVisibleButton">
                                     <td class="w-80">
@@ -1479,7 +1547,14 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td><input id="switchKeepVideoButtonsVisible" class="toggle" type="checkbox" /></td>
+                                    <td>
+                                        <input
+                                            id="switchKeepVideoButtonsVisible"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Always show video controls"
+                                        />
+                                    </td>
                                 </tr>
                                 <tr id="keepAwakeButton">
                                     <td class="w-80">
@@ -1491,7 +1566,14 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td><input id="switchKeepAwake" class="toggle" type="checkbox" /></td>
+                                    <td>
+                                        <input
+                                            id="switchKeepAwake"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Keep device awake"
+                                        />
+                                    </td>
                                 </tr>
                                 <tr id="pinChatByDefaultRow">
                                     <td class="w-80">
@@ -1503,7 +1585,14 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td><input id="switchPinChatByDefault" class="toggle" type="checkbox" /></td>
+                                    <td>
+                                        <input
+                                            id="switchPinChatByDefault"
+                                            class="toggle"
+                                            type="checkbox"
+                                            aria-label="Pin chat when opened"
+                                        />
+                                    </td>
                                 </tr>
                             </table>
                             <table id="mySettingsTable" class="settings-block">
@@ -1556,14 +1645,14 @@
                                     <i class="fas fa-video"></i>
                                     <p>Video Source</p>
                                 </div>
-                                <select id="videoSource"></select>
+                                <select id="videoSource" aria-label="Video Source"></select>
                             </div>
                             <div class="settings-field">
                                 <div class="title">
                                     <i class="fas fa-palette"></i>
                                     <p>Video Quality</p>
                                 </div>
-                                <select id="videoQuality">
+                                <select id="videoQuality" aria-label="Video Quality">
                                     <option value="default">Default</option>
                                     <option value="qvga">Low (320×240)</option>
                                     <option value="vga">Standard (640×480)</option>
@@ -1645,7 +1734,7 @@
                                     <i class="fa-solid fa-film"></i>
                                     <p>Video fit</p>
                                 </div>
-                                <select id="videoObjFitSelect">
+                                <select id="videoObjFitSelect" aria-label="Video fit">
                                     <option value="fill">Fill</option>
                                     <option value="contain">Contain</option>
                                     <option value="cover">Cover</option>
@@ -1658,7 +1747,7 @@
                                     <i class="fa-solid fa-camera"></i>
                                     <p>Camera frame rate</p>
                                 </div>
-                                <select id="videoFps">
+                                <select id="videoFps" aria-label="Camera frame rate">
                                     <option value="60">60</option>
                                     <option value="30">30</option>
                                     <option value="15">15</option>
@@ -1676,7 +1765,7 @@
                                     <i class="fa-solid fa-display"></i>
                                     <p>Screen Quality</p>
                                 </div>
-                                <select id="screenQuality">
+                                <select id="screenQuality" aria-label="Screen Quality">
                                     <option value="native">Native</option>
                                     <option value="hd">HD (720p)</option>
                                     <option value="fhd">Full HD (1080p)</option>
@@ -1689,7 +1778,7 @@
                                     <i class="fa-solid fa-desktop"></i>
                                     <p>Screen frame rate</p>
                                 </div>
-                                <select id="screenFps">
+                                <select id="screenFps" aria-label="Screen frame rate">
                                     <option value="60">60</option>
                                     <option value="30">30</option>
                                     <option value="15">15</option>
@@ -1722,7 +1811,7 @@
                                     <i class="fas fa-microphone"></i>
                                     <p>Input device</p>
                                 </div>
-                                <select id="audioSource"></select>
+                                <select id="audioSource" aria-label="Input device"></select>
                                 <div id="bluetoothHint" class="bluetooth-hint" role="status" hidden>
                                     <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
                                     <span
@@ -1752,7 +1841,14 @@
                                                 <p id="labelNoiseSuppression">Noise Suppression</p>
                                             </div>
                                         </td>
-                                        <td><input id="switchNoiseSuppression" class="toggle" type="checkbox" /></td>
+                                        <td>
+                                            <input
+                                                id="switchNoiseSuppression"
+                                                class="toggle"
+                                                type="checkbox"
+                                                aria-label="Noise Suppression"
+                                            />
+                                        </td>
                                     </tr>
                                 </table>
                             </div>
@@ -1765,7 +1861,14 @@
                                                 <p>Push to talk</p>
                                             </div>
                                         </td>
-                                        <td><input id="switchPushToTalk" class="toggle" type="checkbox" /></td>
+                                        <td>
+                                            <input
+                                                id="switchPushToTalk"
+                                                class="toggle"
+                                                type="checkbox"
+                                                aria-label="Push to talk"
+                                            />
+                                        </td>
                                     </tr>
                                 </table>
                             </div>
@@ -1781,7 +1884,7 @@
                                     <p>Output device</p>
                                 </div>
                                 <div class="speaker-select-row">
-                                    <select id="audioOutput"></select>
+                                    <select id="audioOutput" aria-label="Output device"></select>
                                     <button id="speakerTestBtn" class="buttons">
                                         <i class="fa-solid fa-circle-play"></i>
                                         <p>Test</p>
@@ -1802,6 +1905,7 @@
                                         max="100"
                                         step="1"
                                         value="100"
+                                        aria-label="Output volume"
                                     />
                                     <span id="speakerVolumeValue" class="output-volume-value">100%</span>
                                 </div>
@@ -2405,7 +2509,7 @@
                                 <i class="fa-solid fa-film"></i>
                                 <p>Recording type</p>
                             </div>
-                            <select id="recordingTypeSelect">
+                            <select id="recordingTypeSelect" aria-label="Recording type">
                                 <option value="camera">Camera</option>
                                 <option id="recordingScreenOption" value="screen">Screen/Window</option>
                             </select>
@@ -2490,7 +2594,15 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td><input id="switchSounds" class="toggle" type="checkbox" checked /></td>
+                                    <td>
+                                        <input
+                                            id="switchSounds"
+                                            class="toggle"
+                                            type="checkbox"
+                                            checked
+                                            aria-label="Meeting sounds"
+                                        />
+                                    </td>
                                 </tr>
                             </table>
                         </div>
@@ -2716,7 +2828,14 @@
                                             <p>Keyboard shortcuts</p>
                                         </div>
                                     </td>
-                                    <td><input class="toggle" id="switchShortcuts" type="checkbox" /></td>
+                                    <td>
+                                        <input
+                                            class="toggle"
+                                            id="switchShortcuts"
+                                            type="checkbox"
+                                            aria-label="Keyboard shortcuts"
+                                        />
+                                    </td>
                                 </tr>
                             </table>
                         </div>
@@ -2834,7 +2953,7 @@
                         </div>
                         <div id="tabRoomPeerName">
                             <div id="myProfileAvatarContainer" class="settings-field">
-                                <img id="myProfileAvatar" />
+                                <img id="myProfileAvatar" alt="" />
                                 <div id="myProfileAvatarBtns">
                                     <button id="myProfileAvatarUploadBtn">
                                         <i class="fas fa-image"></i>&nbsp;Set avatar
@@ -3080,7 +3199,7 @@
                                 <i class="fa-solid fa-palette"></i>
                                 <p>Theme</p>
                             </div>
-                            <select id="mirotalkTheme">
+                            <select id="mirotalkTheme" aria-label="Theme">
                                 <option value="dark">Dark</option>
                                 <option value="grey">Grey</option>
                                 <option value="green">Green</option>
@@ -3135,7 +3254,12 @@
                                 <i class="fas fa-fill-drip"></i>
                                 <p>Custom theme</p>
                             </div>
-                            <input id="themeColorPicker" class="theme-color-picker" type="text" />
+                            <input
+                                id="themeColorPicker"
+                                class="theme-color-picker"
+                                type="text"
+                                aria-label="Custom theme"
+                            />
                             <div class="inline-check-box">
                                 <div>
                                     <div class="title">
@@ -3143,7 +3267,12 @@
                                         <p>Keep custom color</p>
                                     </div>
                                 </div>
-                                <input id="keepCustomTheme" class="toggle" type="checkbox" />
+                                <input
+                                    id="keepCustomTheme"
+                                    class="toggle"
+                                    type="checkbox"
+                                    aria-label="Keep custom color"
+                                />
                             </div>
                         </div>
                         <div id="roomBackgroundSection" class="settings-field hidden">
@@ -3173,7 +3302,13 @@
                                     data-bg-type="custom"
                                 ></button>
                             </div>
-                            <input id="roomBackgroundFile" type="file" accept="image/*" hidden />
+                            <input
+                                id="roomBackgroundFile"
+                                type="file"
+                                accept="image/*"
+                                hidden
+                                aria-label="Room background"
+                            />
                             <div class="title room-bg-subtitle">
                                 <i class="fa-solid fa-circle-half-stroke"></i>
                                 <p>Background dim</p>
@@ -3187,6 +3322,7 @@
                                     max="80"
                                     step="5"
                                     value="35"
+                                    aria-label="Background dim"
                                 />
                                 <span id="roomBackgroundDimValue" class="output-volume-value">35%</span>
                             </div>
@@ -3197,7 +3333,12 @@
                                         <p>Use in all my rooms</p>
                                     </div>
                                 </div>
-                                <input id="roomBackgroundAllRooms" class="toggle" type="checkbox" />
+                                <input
+                                    id="roomBackgroundAllRooms"
+                                    class="toggle"
+                                    type="checkbox"
+                                    aria-label="Use in all my rooms"
+                                />
                             </div>
                         </div>
                     </div>
@@ -3214,7 +3355,7 @@
                             </div>
                             <div class="select-with-icon">
                                 <i class="pv-icon select-value-icon" aria-hidden="true"></i>
-                                <select id="participantViewMode">
+                                <select id="participantViewMode" aria-label="Participant view">
                                     <option value="grid" data-icon="grid">Grid</option>
                                     <option value="speaker-top" data-icon="speaker-top">Speaker top</option>
                                     <option value="speaker-bottom" data-icon="speaker-bottom">Speaker bottom</option>
@@ -3231,7 +3372,7 @@
                             </div>
                             <div class="select-with-icon">
                                 <i class="pv-icon select-value-icon" aria-hidden="true"></i>
-                                <select id="screenCamLayoutSelect">
+                                <select id="screenCamLayoutSelect" aria-label="Camera while screen sharing">
                                     <option value="separate" data-icon="separate">Separate tiles</option>
                                     <option value="pip" data-icon="pip">Picture in Picture</option>
                                     <option value="split" data-icon="split">Split screen</option>
@@ -3243,7 +3384,7 @@
                                 <i class="fa-solid fa-expand"></i>
                                 <p>Video aspect ratio</p>
                             </div>
-                            <select id="BtnAspectRatio">
+                            <select id="BtnAspectRatio" aria-label="Video aspect ratio">
                                 <option value="0">Default</option>
                                 <option value="1">4:3</option>
                                 <option value="2">16:9</option>
@@ -3256,7 +3397,7 @@
                                 <i class="fa-solid fa-up-down-left-right"></i>
                                 <p>Buttons bar</p>
                             </div>
-                            <select id="mainButtonsBarPosition">
+                            <select id="mainButtonsBarPosition" aria-label="Buttons bar">
                                 <option value="horizontal">Horizontal</option>
                                 <option value="vertical">Vertical</option>
                             </select>
@@ -3268,7 +3409,7 @@
                             </div>
                             <div class="select-with-icon">
                                 <i class="pv-icon select-value-icon" aria-hidden="true"></i>
-                                <select id="pinVideoPositionSelect">
+                                <select id="pinVideoPositionSelect" aria-label="Pin video position">
                                     <option value="speaker-left" data-icon="speaker-left">Left</option>
                                     <option value="speaker-top" data-icon="speaker-top">Top</option>
                                     <option value="speaker-bottom" data-icon="speaker-bottom">Bottom</option>
@@ -3309,7 +3450,11 @@
                     <button id="whiteboardUnlockBtn" class="fa-solid fa-lock" aria-label="Unlock whiteboard"></button>
                 </div>
                 <div id="whiteboardOptions" class="whiteboard-header-options">
-                    <div class="whiteboard-tool-group whiteboard-canvas-tools" aria-label="Canvas appearance">
+                    <div
+                        class="whiteboard-tool-group whiteboard-canvas-tools"
+                        role="group"
+                        aria-label="Canvas appearance"
+                    >
                         <label class="whiteboard-color-control" aria-label="Background color">
                             <span>Canvas</span>
                             <input
@@ -3338,7 +3483,7 @@
                             <span>Grid</span>
                         </button>
                     </div>
-                    <div class="whiteboard-tool-group whiteboard-drawing-tools" aria-label="Drawing tools">
+                    <div class="whiteboard-tool-group whiteboard-drawing-tools" role="group" aria-label="Drawing tools">
                         <label class="whiteboard-color-control" aria-label="Drawing color">
                             <span>Ink</span>
                             <input id="wbDrawingColorEl" class="whiteboardColorPicker" type="color" value="#FFFFFF" />
@@ -3374,7 +3519,7 @@
                             <span>Eraser</span>
                         </button>
                     </div>
-                    <div class="whiteboard-tool-group whiteboard-history-tools" aria-label="Edit history">
+                    <div class="whiteboard-tool-group whiteboard-history-tools" role="group" aria-label="Edit history">
                         <button id="whiteboardUndoBtn" class="whiteboard-responsive-action" aria-label="Undo">
                             <i class="fas fa-undo"></i>
                             <span>Undo</span>
@@ -3958,7 +4103,7 @@
 
         <template id="tpl-caption-message">
             <div class="msg left-msg">
-                <img class="msg-img" data-template-attr-id="captionAvatarTmpId" />
+                <img class="msg-img" alt="" data-template-attr-id="captionAvatarTmpId" />
                 <div class="msg-caption-bubble">
                     <div class="msg-info">
                         <div class="msg-info-name" data-template-text="captionInfoText"></div>
@@ -3978,7 +4123,7 @@
                 data-template-attr-data-msg-id="messageId"
                 data-template-attr-data-from-id="messageFromId"
             >
-                <img class="msg-img" data-template-attr-id="messageAvatarTmpId" />
+                <img class="msg-img" alt="" data-template-attr-id="messageAvatarTmpId" />
                 <div data-template-attr-class="messageBubbleClass">
                     <div class="msg-info">
                         <div class="msg-info-name" data-template-text="senderName"></div>
@@ -4081,7 +4226,12 @@
                     </span>
                     <span data-template-attr-id="badgeId" class="msger-chat-unread-badge hidden">0</span>
                     <div data-template-attr-id="dropdownMenuId" class="dropdown-menu-custom msger-participant-dropdown">
-                        <button data-template-attr-id="dropdownToggleId" class="dropdown-toggle" type="button">
+                        <button
+                            data-template-attr-id="dropdownToggleId"
+                            class="dropdown-toggle"
+                            type="button"
+                            aria-label="More options"
+                        >
                             <i class="fas fa-ellipsis-vertical"></i>
                         </button>
                         <ul

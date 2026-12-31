@@ -30,20 +30,26 @@
         <link rel="stylesheet" type="text/css" href="../css/activeRooms.css" />
     </head>
     <body>
-        <div class="container">
+        <main class="container">
             <div class="header">
                 <div class="header-left">
-                    <i class="fa-solid fa-tower-broadcast"></i>
+                    <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>
                     <h1>Active Rooms</h1>
-                    <span class="room-count-badge" id="roomCountBadge">0 rooms</span>
+                    <span class="room-count-badge" id="roomCountBadge" role="status">0 rooms</span>
                 </div>
-                <button id="refresh-btn" class="refresh-btn" title="Refresh">
-                    <i class="fa-solid fa-arrows-rotate"></i>
+                <button id="refresh-btn" class="refresh-btn" title="Refresh" aria-label="Refresh">
+                    <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
                 </button>
             </div>
             <div class="search-bar">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input class="search-input" id="searchInput" type="text" placeholder="Search rooms..." />
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input
+                    class="search-input"
+                    id="searchInput"
+                    type="search"
+                    placeholder="Search rooms..."
+                    aria-label="Search rooms"
+                />
             </div>
             <div class="stats-bar" id="statsBar">
                 <div class="stat-item">
@@ -56,7 +62,7 @@
                 </div>
             </div>
             <div class="rooms" id="rooms"></div>
-        </div>
+        </main>
         <script defer src="../js/activeRooms.js"></script>
     </body>
 </html>

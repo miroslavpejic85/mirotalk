@@ -72,6 +72,7 @@ function createClient(id, name, storage = {}, tab = {}, { callId = 'call-1', isR
         ${read('public/js/roomTemplate.js')}
         const CHAT_GPT_NAME = 'ChatGPT', CHAT_GPT_PEER_ID = 'ChatGPT', roomId = 'room';
         const isSpeechSynthesisSupported = true, isMobileDevice = true, showChatOnMessage = true;
+        const setTippy = () => {};
         const speechInMessages = false, isChatRoomVisible = true, isChatTranslating = false;
         const chatOnVideo = { isOn: () => false, update() {}, delete() {} };
         const className = {}, images = {}, unreadMessages = { public: 0, private: {} };

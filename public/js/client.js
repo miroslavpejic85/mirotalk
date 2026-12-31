@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.7.24
+ * @version 2.7.30
  *
  */
 
@@ -1248,8 +1248,6 @@ function getHtmlElementsById() {
  * https://atomiks.github.io/tippyjs/
  */
 function setButtonsToolTip() {
-    // Not need for mobile
-    if (isMobileDevice) return;
     // Init buttons
     setTippy(initScreenShareBtn, 'Toggle screen sharing', 'top');
     setTippy(initVideoMirrorBtn, 'Toggle video mirror', 'top');
@@ -1364,9 +1362,6 @@ function setButtonsToolTip() {
  * @returns void
  */
 function refreshMainButtonsToolTipPlacement() {
-    // not need for mobile
-    if (isMobileDevice) return;
-
     // ButtonsBar
     placement = btnsBarSelect.options[btnsBarSelect.selectedIndex].value == 'horizontal' ? 'right' : 'top';
 
@@ -1436,7 +1431,7 @@ function syncTooltipAriaLabel(element, content) {
  * @param {number} participantsCount the number of participants in the room
  */
 function updateLeaveRoomTooltip(participantsCount) {
-    if (!leaveRoomBtn || isMobileDevice) return;
+    if (!leaveRoomBtn) return;
     if (!isPresenter || participantsCount <= 1) {
         leaveRoomBtn._tippy
             ? leaveRoomBtn._tippy.setProps({ placement: bottomButtonsPlacement })
@@ -7955,20 +7950,18 @@ async function loadLocalMedia(stream, kind) {
             myVideoMirrorBtn.className = className.mirror;
 
             // no mobile devices
-            if (!isMobileDevice) {
-                setTippy(myHandStatusIcon, 'My hand is raised', 'bottom');
-                setTippy(myPrivacyBtn, 'Toggle video privacy', 'bottom');
-                setTippy(myVideoStatusIcon, 'My video is on', 'bottom');
-                setTippy(myAudioStatusIcon, 'My audio is on', 'bottom');
-                setTippy(myVideoToImgBtn, 'Take a snapshot', 'bottom');
-                setTippy(myVideoFullScreenBtn, 'Full screen mode', 'bottom');
-                setTippy(myVideoFocusBtn, 'Toggle Focus mode', 'bottom');
-                setTippy(myVideoPiPBtn, 'Toggle picture in picture', 'bottom');
-                setTippy(myVideoZoomInBtn, 'Zoom in video', 'bottom');
-                setTippy(myVideoZoomOutBtn, 'Zoom out video', 'bottom');
-                setTippy(myVideoPinBtn, 'Toggle Pin video', 'bottom');
-                setTippy(myVideoMirrorBtn, 'Toggle video mirror', 'bottom');
-            }
+            setTippy(myHandStatusIcon, 'My hand is raised', 'bottom');
+            setTippy(myPrivacyBtn, 'Toggle video privacy', 'bottom');
+            setTippy(myVideoStatusIcon, 'My video is on', 'bottom');
+            setTippy(myAudioStatusIcon, 'My audio is on', 'bottom');
+            setTippy(myVideoToImgBtn, 'Take a snapshot', 'bottom');
+            setTippy(myVideoFullScreenBtn, 'Full screen mode', 'bottom');
+            setTippy(myVideoFocusBtn, 'Toggle Focus mode', 'bottom');
+            setTippy(myVideoPiPBtn, 'Toggle picture in picture', 'bottom');
+            setTippy(myVideoZoomInBtn, 'Zoom in video', 'bottom');
+            setTippy(myVideoZoomOutBtn, 'Zoom out video', 'bottom');
+            setTippy(myVideoPinBtn, 'Toggle Pin video', 'bottom');
+            setTippy(myVideoMirrorBtn, 'Toggle video mirror', 'bottom');
 
             // my video avatar image
             myVideoAvatarImage.setAttribute('id', 'myVideoAvatarImage');
@@ -8110,9 +8103,7 @@ async function loadLocalMedia(stream, kind) {
                     { element: myVideoStatusIcon, status: false, mediaType: 'video' },
                     { element: videoBtn, status: false, mediaType: 'video' },
                 ]);
-                if (!isMobileDevice) {
-                    setTippy(myVideoStatusIcon, 'My video is disabled', 'bottom');
-                }
+                setTippy(myVideoStatusIcon, 'My video is disabled', 'bottom');
             }
 
             if (!useAudio) {
@@ -8120,9 +8111,7 @@ async function loadLocalMedia(stream, kind) {
                     { element: myAudioStatusIcon, status: false, mediaType: 'audio' },
                     { element: audioBtn, status: false, mediaType: 'audio' },
                 ]);
-                if (!isMobileDevice) {
-                    setTippy(myAudioStatusIcon, 'My audio is disabled', 'bottom');
-                }
+                setTippy(myAudioStatusIcon, 'My audio is disabled', 'bottom');
             }
             break;
         case 'screen':
@@ -8192,17 +8181,15 @@ async function loadLocalMedia(stream, kind) {
             myScreenCamLayoutBtn.setAttribute('aria-label', 'Toggle camera layout');
 
             // no mobile devices
-            if (!isMobileDevice) {
-                setTippy(myScreenToImgBtn, 'Take a snapshot', 'bottom');
-                setTippy(myScreenFullScreenBtn, 'Full screen mode', 'bottom');
-                setTippy(myScreenZoomInBtn, 'Zoom in screen', 'bottom');
-                setTippy(myScreenZoomOutBtn, 'Zoom out screen', 'bottom');
-                setTippy(myScreenPiPBtn, 'Toggle picture in picture', 'bottom');
-                setTippy(myScreenFocusBtn, 'Toggle Focus mode', 'bottom');
-                setTippy(myScreenPinBtn, 'Toggle Pin screen', 'bottom');
-                setTippy(myScreenDrawingBtn, 'Enable screen drawing', 'bottom');
-                setTippy(myScreenCamLayoutBtn, 'Toggle camera layout', 'bottom');
-            }
+            setTippy(myScreenToImgBtn, 'Take a snapshot', 'bottom');
+            setTippy(myScreenFullScreenBtn, 'Full screen mode', 'bottom');
+            setTippy(myScreenZoomInBtn, 'Zoom in screen', 'bottom');
+            setTippy(myScreenZoomOutBtn, 'Zoom out screen', 'bottom');
+            setTippy(myScreenPiPBtn, 'Toggle picture in picture', 'bottom');
+            setTippy(myScreenFocusBtn, 'Toggle Focus mode', 'bottom');
+            setTippy(myScreenPinBtn, 'Toggle Pin screen', 'bottom');
+            setTippy(myScreenDrawingBtn, 'Enable screen drawing', 'bottom');
+            setTippy(myScreenCamLayoutBtn, 'Toggle camera layout', 'bottom');
 
             // my screen avatar image
             myScreenAvatarImage.setAttribute('id', 'myScreenAvatarImage');
@@ -8547,17 +8534,15 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             remoteVideoMirrorBtn.className = className.mirror;
 
             // tooltips for navbar buttons only (not dropdown items)
-            if (!isMobileDevice) {
-                setTippy(remotePeerName, 'Participant name', 'bottom');
-                setTippy(remoteHandStatusIcon, 'Participant hand is raised', 'bottom');
-                setTippy(remoteVideoStatusIcon, 'Participant video is on', 'bottom');
-                setTippy(remoteAudioStatusIcon, 'Participant audio is on', 'bottom');
-                setTippy(remoteAudioVolume, 'Volume', 'top');
-                setTippy(remoteVideoToImgBtn, 'Take a snapshot', 'bottom');
-                setTippy(remoteVideoPiPBtn, 'Toggle picture in picture', 'bottom');
-                setTippy(remoteVideoPinBtn, 'Toggle Pin video', 'bottom');
-                setTippy(remoteVideoFocusBtn, 'Toggle Focus mode', 'bottom');
-            }
+            setTippy(remotePeerName, 'Participant name', 'bottom');
+            setTippy(remoteHandStatusIcon, 'Participant hand is raised', 'bottom');
+            setTippy(remoteVideoStatusIcon, 'Participant video is on', 'bottom');
+            setTippy(remoteAudioStatusIcon, 'Participant audio is on', 'bottom');
+            setTippy(remoteAudioVolume, 'Volume', 'top');
+            setTippy(remoteVideoToImgBtn, 'Take a snapshot', 'bottom');
+            setTippy(remoteVideoPiPBtn, 'Toggle picture in picture', 'bottom');
+            setTippy(remoteVideoPinBtn, 'Toggle Pin video', 'bottom');
+            setTippy(remoteVideoFocusBtn, 'Toggle Focus mode', 'bottom');
 
             // my video avatar image
             remoteVideoAvatarImage.setAttribute('id', peer_id + '_avatar');
@@ -8891,21 +8876,19 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             remoteScreenCamLayoutBtn.className = className.screenCamLayout;
             remoteScreenCamLayoutBtn.setAttribute('aria-label', 'Toggle camera layout');
 
-            if (!isMobileDevice) {
-                setTippy(remoteScreenPeerName, 'Participant screen', 'bottom');
-                setTippy(remoteScreenVideoAudioUrlBtn, 'Send Video or Audio', 'bottom');
-                setTippy(remoteScreenPrivateMsgBtn, 'Open private conversation', 'bottom');
-                setTippy(remoteScreenFileShareBtn, 'Send file', 'bottom');
-                setTippy(remoteScreenToImgBtn, 'Take a snapshot', 'bottom');
-                setTippy(remoteScreenFullScreenBtn, 'Full screen mode', 'bottom');
-                setTippy(remoteScreenZoomInBtn, 'Zoom in screen', 'bottom');
-                setTippy(remoteScreenZoomOutBtn, 'Zoom out screen', 'bottom');
-                setTippy(remoteScreenPiPBtn, 'Toggle picture in picture', 'bottom');
-                setTippy(remoteScreenFocusBtn, 'Toggle Focus mode', 'bottom');
-                setTippy(remoteScreenPinBtn, 'Toggle Pin screen', 'bottom');
-                setTippy(remoteScreenDrawingBtn, 'Enable screen drawing', 'bottom');
-                setTippy(remoteScreenCamLayoutBtn, 'Toggle camera layout', 'bottom');
-            }
+            setTippy(remoteScreenPeerName, 'Participant screen', 'bottom');
+            setTippy(remoteScreenVideoAudioUrlBtn, 'Send Video or Audio', 'bottom');
+            setTippy(remoteScreenPrivateMsgBtn, 'Open private conversation', 'bottom');
+            setTippy(remoteScreenFileShareBtn, 'Send file', 'bottom');
+            setTippy(remoteScreenToImgBtn, 'Take a snapshot', 'bottom');
+            setTippy(remoteScreenFullScreenBtn, 'Full screen mode', 'bottom');
+            setTippy(remoteScreenZoomInBtn, 'Zoom in screen', 'bottom');
+            setTippy(remoteScreenZoomOutBtn, 'Zoom out screen', 'bottom');
+            setTippy(remoteScreenPiPBtn, 'Toggle picture in picture', 'bottom');
+            setTippy(remoteScreenFocusBtn, 'Toggle Focus mode', 'bottom');
+            setTippy(remoteScreenPinBtn, 'Toggle Pin screen', 'bottom');
+            setTippy(remoteScreenDrawingBtn, 'Enable screen drawing', 'bottom');
+            setTippy(remoteScreenCamLayoutBtn, 'Toggle camera layout', 'bottom');
 
             remoteScreenAvatarImage.setAttribute('id', peer_id + '_screen_avatar');
             remoteScreenAvatarImage.className = 'videoAvatarImage';
@@ -20027,13 +20010,11 @@ function appendMessage(from, img, side, msg, privateMsg, msgId = null, to = '', 
         filterMessagesByConversation();
         refreshMessageGrouping();
     }
-    if (!isMobileDevice) {
-        setTippy(getId('msg-delete-' + chatMessagesId), 'Delete', 'top');
-        setTippy(getId('msg-edit-' + chatMessagesId), 'Edit', 'top');
-        setTippy(getId('msg-copy-' + chatMessagesId), 'Copy', 'top');
-        setTippy(getId('msg-reaction-' + chatMessagesId), 'React', 'top');
-        setTippy(getId('msg-speech-' + chatMessagesId), 'Speech', 'top');
-    }
+    setTippy(getId('msg-delete-' + chatMessagesId), 'Delete', 'top');
+    setTippy(getId('msg-edit-' + chatMessagesId), 'Edit', 'top');
+    setTippy(getId('msg-copy-' + chatMessagesId), 'Copy', 'top');
+    setTippy(getId('msg-reaction-' + chatMessagesId), 'React', 'top');
+    setTippy(getId('msg-speech-' + chatMessagesId), 'Speech', 'top');
     chatMessagesId++;
     toggleMsgerEmptyNotice();
 
@@ -22365,14 +22346,12 @@ function setMyVideoStatus(status) {
 
     const videoStatusLabel = status ? 'My video is on' : 'My video is off';
 
-    if (!isMobileDevice) {
-        if (myVideoStatusIcon) setTippy(myVideoStatusIcon, videoStatusLabel, 'bottom');
-        setTippy(
-            videoBtn,
-            !useVideo ? 'My video is disabled' : status ? 'Stop the video (V)' : 'Start the video (V)',
-            bottomButtonsPlacement
-        );
-    }
+    if (myVideoStatusIcon) setTippy(myVideoStatusIcon, videoStatusLabel, 'bottom');
+    setTippy(
+        videoBtn,
+        !useVideo ? 'My video is disabled' : status ? 'Stop the video (V)' : 'Start the video (V)',
+        bottomButtonsPlacement
+    );
     if (videoBtn && videoBtn.setAttribute) videoBtn.setAttribute('aria-pressed', String(!!status));
 
     if (status) {
@@ -27745,11 +27724,9 @@ function attachLocalFileShareControls(tile) {
     share.ui = { bar, play, seek, time, mute };
     updateLocalFileShareControls();
 
-    if (!isMobileDevice) {
-        setTippy(play, 'Play / Pause', 'top');
-        setTippy(mute, 'Mute local playback (viewers still hear it)', 'top');
-        setTippy(stop, 'Stop sharing file', 'top');
-    }
+    setTippy(play, 'Play / Pause', 'top');
+    setTippy(mute, 'Mute local playback (viewers still hear it)', 'top');
+    setTippy(stop, 'Stop sharing file', 'top');
 }
 
 /**
@@ -27962,11 +27939,9 @@ function createVideoUrlPlayerTile(videoEmbed, videoSrc, videoType, isAudioShare)
     // Shared media takes the main stage, like a screen share
     !isMobileDevice && !isHideALLVideosActive && pinBtn.click();
 
-    if (!isMobileDevice) {
-        setTippy(pinBtn, 'Pin Video', 'bottom');
-        setTippy(fsBtn, 'Full Screen', 'bottom');
-        setTippy(closeBtn, 'Close the video player', 'bottom');
-    }
+    setTippy(pinBtn, 'Pin Video', 'bottom');
+    setTippy(fsBtn, 'Full Screen', 'bottom');
+    setTippy(closeBtn, 'Close the video player', 'bottom');
     adaptAspectRatio();
     return media;
 }

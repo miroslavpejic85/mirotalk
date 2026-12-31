@@ -144,6 +144,8 @@
     color: #4678f9;
     font-size: 16px;
     cursor: pointer;
+    min-width: 36px;
+    min-height: 36px;
     padding: 4px;
     transition: color 0.2s ease;
     flex-shrink: 0;

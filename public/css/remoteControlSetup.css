@@ -366,3 +366,10 @@ li {
         flex: 1 1 100%;
     }
 }
+
+/* 16px avoids the iOS zoom on focus */
+@media (hover: none) and (pointer: coarse) {
+    .import {
+        font-size: 16px;
+    }
+}

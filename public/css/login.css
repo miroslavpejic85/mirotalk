@@ -319,3 +319,10 @@
     background: #1a1a2e;
     color: #fff;
 }
+
+/* 16px avoids the iOS zoom on focus */
+@media (hover: none) and (pointer: coarse) {
+    .login-input-group .form-input {
+        font-size: 16px;
+    }
+}

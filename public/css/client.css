@@ -1219,11 +1219,27 @@ body {
         background-color 0.2s ease;
 }
 
-/* Phones: less room around the text, so the placeholder is not cut */
+/* Phones: same room on both sides, so the name is centered like the label and the button */
 @media screen and (max-width: 600px) {
     .init-modal-size:has(#initUsernameEmojiButton) #usernameInput {
-        padding-inline: 44px 8px;
+        padding-inline: 44px;
         text-overflow: ellipsis;
+    }
+    /* Languages with a long placeholder: use the free side too, so it is not cut */
+    .init-modal-size:has(#initUsernameEmojiButton)
+        #usernameInput:placeholder-shown:is(
+            :lang(de),
+            :lang(es),
+            :lang(fr),
+            :lang(hu),
+            :lang(id),
+            :lang(it),
+            :lang(pl),
+            :lang(ta),
+            :lang(te),
+            :lang(uk)
+        ) {
+        padding-inline-end: 8px;
     }
     .init-modal-size #usernameInput::placeholder {
         font-size: min(0.875em, 3.3vw);
@@ -1944,10 +1960,9 @@ body {
 .output-volume-slider {
     flex: 1;
     min-width: 0;
-    height: 5px;
+    height: 24px;
     accent-color: #3498db;
-    background-color: var(--control-bg);
-    border-radius: 10px;
+    background-color: transparent;
     cursor: pointer;
 }
 
@@ -2469,7 +2484,7 @@ body {
     }
 
     .msger-draggable.msger-pinned .msger-sidebar-label {
-        font-size: 0.66rem;
+        font-size: 0.7rem;
         letter-spacing: 0.06em;
     }
 
@@ -2498,7 +2513,7 @@ body {
     }
 
     .msger-draggable.msger-pinned .msger-sidebar-label {
-        font-size: 0.6rem;
+        font-size: 0.7rem;
         letter-spacing: 0.05em;
     }
 
@@ -2791,7 +2806,7 @@ body {
     border-radius: 6px;
     background: rgba(34, 197, 94, 0.2);
     color: #4ade80;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
 }
 
@@ -3167,6 +3182,7 @@ body {
 /* common */
 
 .msg-img {
+    flex-shrink: 0;
     width: 40px;
     height: 40px;
     object-fit: cover;
@@ -3184,7 +3200,9 @@ body {
 .private-msg-bubble,
 .msg-bubble {
     position: relative;
+    box-sizing: border-box;
     width: auto;
+    min-width: 0;
     max-width: min(78%, 720px);
     padding: 12px 14px;
     border-radius: 20px;
@@ -3221,7 +3239,7 @@ body {
     margin-left: 6px;
     padding: 0 6px;
     border-radius: 8px;
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-style: italic;
     line-height: 16px;
     color: rgba(var(--ink-rgb), 0.85);
@@ -3511,7 +3529,7 @@ body {
         min-width: 26px;
         height: 20px;
         padding: 0 4px;
-        font-size: 10px;
+        font-size: 11px;
     }
 }
 
@@ -3555,7 +3573,7 @@ body {
         min-width: 24px;
         height: 18px;
         padding: 0 3px;
-        font-size: 10px;
+        font-size: 11px;
     }
 }
 
@@ -4194,6 +4212,20 @@ button {
     }
 }
 
+/* Participants panel of phones and tablets: it replaces the chat, also in landscape where the sidebar would repeat it */
+.msger-draggable.msger-mobile-participants-open :is(.msger-header, .msger-sidebar) {
+    display: none;
+}
+
+.msger-draggable.msger-mobile-participants-open .msger-layout {
+    grid-template-columns: 1fr;
+    min-height: 100%;
+}
+
+.msger-draggable.msger-mobile-participants-open #msgerCPCloseBtn {
+    display: inline-flex !important;
+}
+
 @media (max-width: 820px) {
     .msger-draggable {
         width: min(var(--msger-width), calc(100vw - 16px));
@@ -4213,14 +4245,6 @@ button {
     .msger-layout {
         grid-template-columns: 1fr;
         grid-template-rows: minmax(0, 1fr);
-    }
-
-    .msger-draggable.msger-mobile-participants-open .msger-header {
-        display: none;
-    }
-
-    .msger-draggable.msger-mobile-participants-open .msger-layout {
-        min-height: 100%;
     }
 
     .msger-sidebar {
@@ -4261,7 +4285,7 @@ button {
     }
 
     .msger-header-title .msger-sidebar-label {
-        font-size: 0.6rem;
+        font-size: 0.7rem;
     }
 }
 
@@ -5252,7 +5276,7 @@ button {
 
 .settings-option-copy small {
     color: rgba(var(--ink-rgb), 0.58);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     line-height: 1.3;
 }
 
@@ -6553,7 +6577,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     max-width: 100%;
     padding: 0 4px;
     overflow: hidden;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     text-overflow: ellipsis;
 }
 
@@ -6727,6 +6751,39 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     width: 100px !important;
 }
 
+/* Phones: every row sizes its own control, a wide select no longer narrows the text of all the others */
+@media screen and (max-width: 560px) {
+    #mySettings .mySettingsTable:has(.settings-option-copy),
+    #mySettings .mySettingsTable:has(.settings-option-copy) > tbody {
+        display: block;
+    }
+
+    #mySettings .mySettingsTable:has(.settings-option-copy) tr:not(.hidden, [hidden]) {
+        display: flex;
+    }
+
+    #mySettings .mySettingsTable:has(.settings-option-copy) td {
+        display: flex;
+        align-items: center;
+    }
+
+    #mySettings .mySettingsTable:has(.settings-option-copy) td:first-child {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+    }
+
+    #mySettings .mySettingsTable:has(.settings-option-copy) td:last-child:not(:first-child) {
+        flex: 0 0 auto;
+        width: auto;
+    }
+
+    #mySettings select.ai-access-select {
+        width: clamp(112px, 36vw, 140px);
+        min-width: 0;
+    }
+}
+
 .network-graph-panel {
     margin-top: 12px;
     padding: 12px;
@@ -6894,7 +6951,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 .settings-nav-label {
     margin: 12px 10px 4px;
     color: rgba(var(--ink-rgb), 0.55);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
 }
@@ -7010,6 +7067,9 @@ body.room-bg-active #videoMediaContainer.mouse-light {
         background: var(--surface-bg);
         transform: translateX(-105%);
         transition: transform 0.2s ease;
+    }
+    [dir='rtl'] #mySettingsNav {
+        transform: translateX(105%);
     }
     #mySettings.settings-nav-open .tab {
         transform: translateX(0);

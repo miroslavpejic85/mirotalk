@@ -56,6 +56,7 @@ function setup() {
         const isSpeechSynthesisSupported = true;
         const speechUtterances = new Map();
         const isMobileDevice = true;
+        const setTippy = () => {};
         const msgerChat = document.getElementById('msgerChat');
         let chatMessagesId = 0;
         let chatMessages = [];

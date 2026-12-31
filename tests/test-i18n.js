@@ -90,8 +90,9 @@ describe('native language picker', () => {
     async function load(language = 'en', mode = 'native', override, brandAlreadyReady = false) {
         dom = new JSDOM(
             `<!doctype html><html lang="en" dir="ltr"><body>
-                <div id="tabLanguages"><p class="title">Language:</p></div>
-                <div id="google_translate_element" style="display:none"></div>
+                <div id="tabLanguages"><p class="title">Language:</p>
+                    <div id="google_translate_element" style="display:none"></div>
+                </div>
                 <button id="close" title="Close">Close</button>
                 <input id="message" placeholder="Write a message...">
                 <div id="excluded" class="notranslate">Close</div>

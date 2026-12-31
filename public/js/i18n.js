@@ -555,6 +555,7 @@
         const titleIcon = document.createElement('i');
         titleIcon.className = 'fa-solid fa-language';
         const titleText = document.createElement('p');
+        titleText.id = 'i18nModeLabel';
         const titleLabel = window.i18n?.t('Translation mode:', 'labels') || 'Translation mode:';
         titleText.textContent = titleLabel.replace(/\s*[:：]\s*$/, '');
         title.appendChild(titleIcon);
@@ -563,6 +564,7 @@
 
         const modeSelect = document.createElement('select');
         modeSelect.id = 'i18nModeSelect';
+        modeSelect.setAttribute('aria-labelledby', titleText.id);
         modeSelect.className = 'form-select text-light bg-dark notranslate';
         modeSelect.style.cssText = 'max-width:280px;margin-top:4px;';
 
@@ -666,15 +668,19 @@
 
         // Place the select right under the "Language:" title (avoids the empty <br> gap below it).
         const title = container.querySelector('.title');
-        if (title) title.insertAdjacentElement('afterend', select);
-        else container.appendChild(select);
+        if (title) {
+            title.id = 'i18nLanguageLabel';
+            select.setAttribute('aria-labelledby', title.id);
+            title.insertAdjacentElement('afterend', select);
+        } else container.appendChild(select);
     }
 
     // In 'google' mode the Google combo is the switcher, so reveal it in the Language tab
-    // (translate.css hides #google_translate_element by default).
+    // (translate.css hides #google_translate_element by default). Pages without that tab
+    // (customize room) keep it hidden: it still translates them in the background.
     function revealGoogleWidget() {
         const el = document.getElementById('google_translate_element');
-        if (el) el.style.setProperty('display', 'block', 'important');
+        if (el && el.closest('#tabLanguages')) el.style.setProperty('display', 'block', 'important');
     }
 
     // ####################################################
