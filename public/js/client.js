@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.7.30
+ * @version 2.7.31
  *
  */
 
@@ -974,6 +974,7 @@ let myAudioStatusIcon;
 let isVideoPrivacyActive = false; // Video circle for privacy
 let isVideoPinned = false;
 let isApplyingParticipantViewMode = false;
+let isMyVideoAutoPinned = false; // I am on the stage only because nobody else was there
 let isPinSoundMuted = false;
 let pinnedVideoPinButtonId = null;
 let restorePinnedVideoToGrid = null;
@@ -10221,6 +10222,7 @@ function handleVideoPinUnpin(elemId, pnId, camId, peerId, isScreen = false) {
         };
         btnPn.addEventListener('click', () => {
             if (!isPinSoundMuted) playSound('click');
+            if (!isApplyingFocusMode) isMyVideoAutoPinned = false;
             // Switch pin: move the currently pinned tile back to the grid and pin this one instead
             if (isVideoPinned && pinnedVideoPlayerId && pinnedVideoPlayerId !== videoPlayer.id) {
                 if (typeof restorePinnedVideoToGrid === 'function') restorePinnedVideoToGrid();
@@ -10296,11 +10298,11 @@ function unpinPanelFromVideoLayout() {
 function scheduleParticipantViewRestore() {
     const mode = lsSettings.participant_view;
     // Focus mode brings back its own speaker view on unfocus
-    if (isVideoPinned || isHideALLVideosActive || !mode?.startsWith('speaker-')) return;
+    if (!isStageAvailable() || isHideALLVideosActive || !mode?.startsWith('speaker-')) return;
     clearTimeout(participantViewRestoreTimer);
     participantViewRestoreTimer = setTimeout(() => {
         participantViewRestoreTimer = null;
-        if (!isVideoPinned && !isHideALLVideosActive) setParticipantViewMode(mode, false, false);
+        if (isStageAvailable() && !isHideALLVideosActive) setParticipantViewMode(mode, false, false);
     }, 250);
 }
 
@@ -10317,19 +10319,35 @@ function unpinClosedContent(unpin) {
     scheduleParticipantViewRestore();
 }
 
+/**
+ * Nothing is pinned, or only myself while waiting for someone else.
+ * What a Follow me leader has on the stage is what everyone watches: it can be themselves
+ * @returns {boolean}
+ */
+function isStageAvailable() {
+    if (!isVideoPinned) return true;
+    return isMyVideoAutoPinned && pinnedVideoPlayerId === 'myVideo' && !roomFollowMe?.leading;
+}
+
 function autoPinVideoForLayout() {
-    if (isVideoPinned) return true;
-    const presenterPinButtons = [];
-    if (isPresenter && myVideoPinBtn) presenterPinButtons.push(myVideoPinBtn);
-    Object.keys(allPeers).forEach((peerId) => {
-        if (allPeers[peerId]?.peer_presenter) presenterPinButtons.push(getId(peerId + '_pinUnpin'));
-    });
-    const pinButton =
-        presenterPinButtons.find(Boolean) ||
-        myVideoPinBtn ||
-        document.querySelector('#videoMediaContainer button[id$="_pinUnpin"]');
-    if (!pinButton) return false;
-    pinButton.click();
+    if (!isStageAvailable()) return true;
+    const peerIds = Object.keys(allPeers).sort((a, b) => !!allPeers[b]?.peer_presenter - !!allPeers[a]?.peer_presenter);
+    const remotePinButton = peerIds.map((peerId) => getId(peerId + '_pinUnpin')).find(Boolean);
+    const isMyStageShared = isPresenter && roomFollowMe?.leading;
+    // Myself only when there is nobody else
+    const pinButton = (isMyStageShared && myVideoPinBtn) || remotePinButton || myVideoPinBtn;
+    if (!pinButton) return isVideoPinned;
+    if (isVideoPinned && pinnedVideoPinButtonId === pinButton.id) return true;
+
+    // Someone taking my place on the stage must not play the pin click sound
+    const wasPinSoundMuted = isPinSoundMuted;
+    isPinSoundMuted = wasPinSoundMuted || isVideoPinned;
+    try {
+        pinButton.click();
+    } finally {
+        isPinSoundMuted = wasPinSoundMuted;
+    }
+    isMyVideoAutoPinned = isVideoPinned && pinButton === myVideoPinBtn;
     return isVideoPinned;
 }
 
@@ -10977,6 +10995,8 @@ function restorePinnedViewAfterFocus() {
             setParticipantViewMode(restore.mode, false, false);
         }
     });
+    // Someone may have joined while I was focused on myself
+    scheduleParticipantViewRestore();
 }
 
 /**
@@ -22252,7 +22272,8 @@ function syncKeepVideoButtonsVisible() {
 function handleHideMe(isHideMeActive) {
     const hideMeIcon = hideMeBtn.querySelector('i');
     if (isHideMeActive) {
-        if (isVideoPinned) myVideoPinBtn.click();
+        // Unpin only myself: with someone else on the stage the click would pin me instead
+        if (isVideoPinned && pinnedVideoPlayerId === 'myVideo') myVideoPinBtn.click();
         elemDisplay(myVideoWrap, false);
         setColor(hideMeIcon, 'var(--state-on)');
         hideMeIcon.className = className.hideMeOn;

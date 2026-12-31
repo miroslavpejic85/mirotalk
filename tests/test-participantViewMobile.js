@@ -414,3 +414,117 @@ describe('Participant view on mobile (P2P)', () => {
         });
     });
 });
+
+describe('P2P my own tile on the main stage', () => {
+    function setupStage({ leading = false } = {}) {
+        const dom = new JSDOM('<div id="videoPinMediaContainer"></div><div id="videoMediaContainer"></div>', {
+            runScripts: 'outside-only',
+        });
+        const { window } = dom;
+        const timers = [];
+        window.setTimeout = (callback) => timers.push(callback);
+        window.clearTimeout = (id) => delete timers[id - 1];
+        window.eval(`
+            var isPresenter = true;
+            var isHideALLVideosActive = false, isApplyingFocusMode = false, isScreenStreaming = false;
+            var isVideoPinned = false, isApplyingParticipantViewMode = false, isPinSoundMuted = false;
+            var isMyVideoAutoPinned = false, participantViewRestoreTimer = null;
+            var pinnedVideoPlayerId = null, pinnedVideoPinButtonId = null, restorePinnedVideoToGrid = null;
+            var allPeers = {}, myVideoPinBtn = null, myVideoWrap = null;
+            var roomFollowMe = { leading: ${leading}, layoutChanged() {}, tileAdded() {} };
+            var lsSettings = { participant_view: 'speaker-top' };
+            var hideMeBtn = document.createElement('button');
+            hideMeBtn.innerHTML = '<i></i>';
+            var className = {};
+            var screenReaderAccessibility = { announceMessage() {} };
+            var videoMediaContainer = document.getElementById('videoMediaContainer');
+            var videoPinMediaContainer = document.getElementById('videoPinMediaContainer');
+            var getId = (id) => document.getElementById(id);
+            var elemDisplay = (el, show, mode = 'flex') => (el.style.display = show ? mode : 'none');
+            var setColor = () => {}, adaptAspectRatio = () => {}, resizeVideoMedia = () => {};
+            var toggleVideoPin = () => {}, syncScreenCameraLayout = () => {}, clearVideoFocusMode = () => {};
+            var sounds = [], views = [];
+            var playSound = (name) => sounds.push(name);
+            var removeVideoPinMediaContainer = () => {
+                isVideoPinned = false;
+                pinnedVideoPlayerId = pinnedVideoPinButtonId = null;
+            };
+            var setParticipantViewMode = (view) => {
+                views.push(view);
+                if (view !== 'grid') autoPinVideoForLayout();
+            };
+            ${[
+                'handleVideoPinUnpin',
+                'scheduleParticipantViewRestore',
+                'isStageAvailable',
+                'autoPinVideoForLayout',
+                'handleHideMe',
+            ]
+                .map((name) => extractFunction(clientSource, name))
+                .join('\n')}
+        `);
+        const flush = () => timers.splice(0).forEach((callback) => callback?.());
+        const join = (peerId, { peer_presenter = false } = {}) => {
+            const isMe = peerId === 'me';
+            const [video, pin, wrap] = isMe
+                ? ['myVideo', 'myVideoPinBtn', 'myVideoWrap']
+                : [`${peerId}___video`, `${peerId}_pinUnpin`, `${peerId}_videoWrap`];
+            window.document
+                .getElementById('videoMediaContainer')
+                .insertAdjacentHTML(
+                    'beforeend',
+                    `<div class="Camera" id="${wrap}"><video id="${video}"></video><button id="${pin}"></button></div>`
+                );
+            if (isMe) window.eval("myVideoPinBtn = getId('myVideoPinBtn'); myVideoWrap = getId('myVideoWrap')");
+            else window.eval('allPeers')[peerId] = { peer_presenter };
+            window.eval('handleVideoPinUnpin')(video, pin, wrap, peerId);
+        };
+        return { window, join, flush, pinned: () => window.eval('pinnedVideoPlayerId') };
+    }
+
+    it('shows a remote presenter first, then anyone else', () => {
+        const { window, join, flush, pinned } = setupStage();
+        join('me');
+        join('bob');
+        flush();
+        assert.equal(pinned(), 'bob___video');
+
+        const other = setupStage();
+        other.join('me');
+        other.join('bob');
+        other.join('eve', { peer_presenter: true });
+        other.flush();
+        assert.equal(other.pinned(), 'eve___video');
+
+        window.eval('handleHideMe(true)');
+        assert.equal(pinned(), 'bob___video', 'hiding myself does not put me on the stage');
+    });
+
+    it('gives my place to the first one who joins, silently, unless I pinned myself', () => {
+        const { window, join, flush, pinned } = setupStage();
+        join('me');
+        flush();
+        assert.equal(pinned(), 'myVideo', 'alone I am on the stage');
+        window.eval('sounds.length = 0; views.length = 0');
+        join('bob');
+        flush();
+        assert.equal(pinned(), 'bob___video');
+        assert.equal(window.eval('myVideoWrap.parentElement.id'), 'videoMediaContainer');
+        assert.equal(window.eval('sounds.length'), 0);
+        assert.equal(window.eval('views.includes("grid")'), false);
+
+        window.eval('myVideoPinBtn.click()');
+        join('eve');
+        flush();
+        assert.equal(pinned(), 'myVideo', 'my own choice stays');
+    });
+
+    it('keeps a Follow me leader on the stage everyone watches', () => {
+        const { join, flush, pinned } = setupStage({ leading: true });
+        join('me');
+        flush();
+        join('bob');
+        flush();
+        assert.equal(pinned(), 'myVideo');
+    });
+});
