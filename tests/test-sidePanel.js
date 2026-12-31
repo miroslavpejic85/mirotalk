@@ -18,6 +18,7 @@ function extract(name) {
 describe('side panel shared by chat, captions, polls and breakout rooms', () => {
     let context;
     let docked;
+    let floating;
 
     // Each panel docks when shown and leaves the side panel when hidden, like in the room
     function panel(name) {
@@ -38,27 +39,78 @@ describe('side panel shared by chat, captions, polls and breakout rooms', () => 
     }
 
     function close(name) {
-        docked = null;
+        if (docked === name) docked = null;
+        floating.delete(name);
         context.releaseSidePanel(name);
+    }
+
+    const PANELS = ['chat', 'caption', 'poll', 'breakout'];
+    const isOpen = (name) => docked === name || floating.has(name);
+    const openPanels = () => PANELS.filter(isOpen);
+
+    // The real open functions, with the parts that only draw left out
+    function useRealOpenFunctions() {
+        const noop = () => {};
+        Object.assign(context, {
+            isCaptionBoxVisible: false,
+            pinChatByDefault: true,
+            hasOpenedChat: true,
+            cancelChatSlideOut: noop,
+            cancelCaptionSlideOut: noop,
+            playSound: noop,
+            chatCenter: () => floating.add('chat'),
+            captionCenter: () => floating.add('caption'),
+            syncParticipantsPanelVisibility: noop,
+            syncChatToolbarButtons: noop,
+            setTippy: noop,
+            chatRoomBtn: {},
+            bottomButtonsPlacement: 'top',
+            captionBtn: { querySelector: () => ({}) },
+            screenReaderAccessibility: { announceMessage: noop },
+            canBePinned: () => true,
+            chatPin: () => (floating.delete('chat'), open('chat')),
+            captionPin: () => (floating.delete('caption'), open('caption')),
+        });
+        vm.runInContext(['showChatRoomDraggable', 'showCaptionDraggable'].map(extract).join('\n'), context);
+    }
+
+    function useSmallWindow() {
+        context.canChatBePinned = () => false;
+        context.canBePinned = () => false;
     }
 
     beforeEach(() => {
         docked = null;
+        floating = new Set();
         context = vm.createContext({
             restored: [],
             sidePanelsBehind: [],
             isSwappingSidePanel: false,
             isMobileDevice: false,
+            isDesktopDevice: true,
             showChatOnMessage: true,
             chatOnVideo: { isOn: () => false },
             isChatRoomVisible: false,
+            isChatPinned: false,
             msgerInput: { value: '' },
             canChatBePinned: () => true,
             isSidePanelPinned: () => !!docked,
-            sidePanels: Object.fromEntries(['chat', 'caption', 'poll', 'breakout'].map((name) => [name, panel(name)])),
+            sidePanels: Object.fromEntries(PANELS.map((name) => [name, panel(name)])),
+            pinnablePanels: Object.fromEntries(PANELS.map((name) => [name, { isOpen: () => isOpen(name) }])),
         });
         vm.runInContext(
-            ['takeSidePanel', 'queueSidePanel', 'releaseSidePanel', 'isChatKeptClosed', 'openRoomPanel']
+            [
+                'takeSidePanel',
+                'hideReplacedPanel',
+                'isOnePanelAtATime',
+                'getOtherOpenPanels',
+                'isOtherPanelInTheWay',
+                'closeOtherPanels',
+                'queueSidePanel',
+                'releaseSidePanel',
+                'isChatKeptClosed',
+                'openRoomPanel',
+            ]
                 .map(extract)
                 .join('\n'),
             context
@@ -122,5 +174,75 @@ describe('side panel shared by chat, captions, polls and breakout rooms', () => 
         context.msgerInput.value = '';
         context.openRoomPanel('poll', true);
         assert.deepEqual(docks, ['poll', 'poll']);
+    });
+
+    it('chat and captions replace each other when clicked, and come back', () => {
+        useRealOpenFunctions();
+        context.showChatRoomDraggable();
+        context.showCaptionDraggable();
+        assert.deepEqual(openPanels(), ['caption']);
+        assert.equal(docked, 'caption');
+        close('caption');
+        assert.equal(docked, 'chat');
+
+        context.showCaptionDraggable();
+        context.showChatRoomDraggable();
+        assert.deepEqual(openPanels(), ['chat']);
+        assert.equal(docked, 'chat');
+        close('chat');
+        assert.equal(docked, 'caption');
+    });
+
+    it('a new transcript does not take the place of the docked chat', () => {
+        useRealOpenFunctions();
+        context.showChatRoomDraggable();
+        context.showCaptionDraggable({ isAutomatic: true });
+        assert.equal(docked, 'chat');
+        assert.deepEqual(openPanels(), ['chat', 'caption']);
+    });
+
+    it('on a small window the clicked panel closes the others, which do not come back', () => {
+        useRealOpenFunctions();
+        useSmallWindow();
+        context.dockableRooms = { poll: { room: { style: {} } } };
+        context.showChatRoomDraggable();
+        context.showCaptionDraggable();
+        assert.deepEqual(openPanels(), ['caption']);
+        context.openRoomPanel('poll');
+        floating.add('poll');
+        assert.deepEqual(openPanels(), ['poll']);
+        context.showChatRoomDraggable();
+        assert.deepEqual(openPanels(), ['chat']);
+        close('chat');
+        assert.deepEqual(openPanels(), []);
+    });
+
+    it('on a small window what opens by itself does not cover the panel in use', () => {
+        useSmallWindow();
+        assert.equal(context.isOtherPanelInTheWay('caption'), false);
+        floating.add('chat');
+        assert.equal(context.isOtherPanelInTheWay('caption'), true);
+        floating = new Set(['caption']);
+        assert.equal(context.isChatKeptClosed(), true);
+        context.dockableRooms = { poll: { room: { style: {} } } };
+        context.openRoomPanel('poll', true);
+        assert.deepEqual(openPanels(), ['caption']);
+    });
+
+    it('on a wide desktop a panel unpinned by the user stays open', () => {
+        useRealOpenFunctions();
+        floating.add('chat');
+        context.showCaptionDraggable();
+        assert.deepEqual(openPanels(), ['chat', 'caption']);
+    });
+
+    it('on a wide tablet the docked poll comes back after the floating chat', () => {
+        useRealOpenFunctions();
+        context.isDesktopDevice = false;
+        open('poll');
+        context.showChatRoomDraggable();
+        assert.deepEqual(openPanels(), ['chat']);
+        close('chat');
+        assert.equal(docked, 'poll');
     });
 });

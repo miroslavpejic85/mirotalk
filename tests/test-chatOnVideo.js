@@ -57,7 +57,8 @@ describe('new chat messages over the video', () => {
             let activeConversation = { type: 'public', peerName: '', peerId: '' };
             const filterXSS = (s) => (s ? String(s) : '');
             const isPeerChatBlocked = () => false, isChatMessageAlreadyReceived = () => false;
-            const isSidePanelPinned = () => false, refreshUnreadBadges = noop, setPeerChatAvatarImgName = noop;
+            const isSidePanelPinned = () => false, isOtherPanelInTheWay = () => false;
+            const refreshUnreadBadges = noop, setPeerChatAvatarImgName = noop;
             const appendMessage = noop, playSound = noop, syncParticipantsPanelVisibility = noop;
             const screenReaderAccessibility = { announceMessage: noop };
             const userLog = (type, text) => calls.push(text);

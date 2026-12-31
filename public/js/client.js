@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.7.23
+ * @version 2.7.24
  *
  */
 
@@ -18156,6 +18156,7 @@ function setChatRoomAndCaptionForMobile() {
  */
 function showChatRoomDraggable(silent = false) {
     cancelChatSlideOut();
+    closeOtherPanels('chat');
     if (!silent) playSound('newMessage');
 
     if (isMobileDevice) {
@@ -18172,7 +18173,7 @@ function showChatRoomDraggable(silent = false) {
 
     isChatRoomVisible = true;
 
-    if (isDesktopDevice && canChatBePinned() && pinChatByDefault && !isChatPinned && !isCaptionPinned) {
+    if (isDesktopDevice && canChatBePinned() && pinChatByDefault && !isChatPinned) {
         chatPin();
     }
 
@@ -18311,9 +18312,13 @@ function syncParticipantsPanelVisibility(forceVisible = null) {
 
 /**
  * Show caption box draggable on center screen position
+ * @param {object} options
+ * @param {boolean} options.isAutomatic opened by a new transcript, not by the user: it floats if another panel is docked
+ * @param {boolean} options.silent no open sound
  */
-function showCaptionDraggable(silent = false) {
+function showCaptionDraggable({ isAutomatic = false, silent = false } = {}) {
     cancelCaptionSlideOut();
+    if (!isAutomatic) closeOtherPanels('caption');
     if (!silent) playSound('newMessage');
     if (isMobileDevice) {
         elemDisplay(bottomButtons, false);
@@ -18327,7 +18332,7 @@ function showCaptionDraggable(silent = false) {
 
     isCaptionBoxVisible = true;
 
-    if (isDesktopDevice && canBePinned() && !isSidePanelPinned()) {
+    if (isDesktopDevice && canBePinned() && !(isAutomatic && isSidePanelPinned())) {
         captionPin();
     }
 
@@ -18559,7 +18564,7 @@ const sidePanels = {
         isDocked: () => isCaptionPinned,
         hide: () => hideCaptionBox(),
         show: () => {
-            showCaptionDraggable(true);
+            showCaptionDraggable({ silent: true });
             if (!isCaptionPinned) captionPin();
         },
     },
@@ -18593,13 +18598,53 @@ function takeSidePanel(name) {
     const current = Object.keys(sidePanels).find((key) => sidePanels[key].isDocked());
     if (!current || current === name) return;
     const state = sidePanels[current].getState?.();
+    hideReplacedPanel(current);
+    queueSidePanel(current, state, true);
+}
+
+/**
+ * Hide a panel without bringing back the one behind it
+ * @param {string} name
+ */
+function hideReplacedPanel(name) {
     isSwappingSidePanel = true;
     try {
-        sidePanels[current].hide();
+        sidePanels[name].hide();
     } finally {
         isSwappingSidePanel = false;
     }
-    queueSidePanel(current, state, true);
+}
+
+/**
+ * Phones, tablets and narrow windows: floating panels would cover each other.
+ * On a wide desktop a floating panel was unpinned by the user, so it can stay open with the others.
+ * @returns {boolean}
+ */
+function isOnePanelAtATime() {
+    return !isDesktopDevice || !canChatBePinned();
+}
+
+function getOtherOpenPanels(name) {
+    return Object.keys(sidePanels).filter((key) => key !== name && pinnablePanels[key].isOpen());
+}
+
+/**
+ * A panel that opens by itself must not cover the one in use
+ * @param {string} name
+ * @returns {boolean}
+ */
+function isOtherPanelInTheWay(name) {
+    return isOnePanelAtATime() && getOtherOpenPanels(name).length > 0;
+}
+
+/**
+ * The user opened a panel: where only one fits, it replaces the others
+ * @param {string} name
+ */
+function closeOtherPanels(name) {
+    if (!isOnePanelAtATime()) return;
+    takeSidePanel(name);
+    getOtherOpenPanels(name).forEach(hideReplacedPanel);
 }
 
 /**
@@ -18627,11 +18672,15 @@ function releaseSidePanel(name) {
 }
 
 /**
- * New messages do not open the chat: switched off, shown over the video, or another panel is docked in its place
+ * New messages do not open the chat: switched off, shown over the video, or another panel is open in its place
  * @returns {boolean}
  */
 function isChatKeptClosed() {
-    return !showChatOnMessage || chatOnVideo.isOn() || (!isChatRoomVisible && isSidePanelPinned());
+    return (
+        !showChatOnMessage ||
+        chatOnVideo.isOn() ||
+        (!isChatRoomVisible && (isSidePanelPinned() || isOtherPanelInTheWay('chat')))
+    );
 }
 
 /**
@@ -18667,6 +18716,7 @@ function openChatFromVideo({ id, name }) {
  */
 function openRoomPanel(name, isAutomatic = false) {
     const { room } = dockableRooms[name];
+    if (!isAutomatic) closeOtherPanels(name);
     room.style.animation = '';
     room.style.top = '50%';
     room.style.left = '50%';
@@ -19763,7 +19813,9 @@ function handleSpeechTranscript(config) {
               ? genGravatar(peer_name)
               : genAvatarSvg(peer_name, 32);
 
-    if (!isCaptionBoxVisible && transcriptShowOnMsg) showCaptionDraggable();
+    if (!isCaptionBoxVisible && transcriptShowOnMsg && !isOtherPanelInTheWay('caption')) {
+        showCaptionDraggable({ isAutomatic: true });
+    }
 
     // avatar_image is a user-controlled URL; do NOT interpolate it into
     // insertAdjacentHTML — filterXSS encodes " to &quot; which the HTML
@@ -22630,7 +22682,7 @@ function sendPrivateMsgToPeer(toPeerId, toPeerName) {
     }
 
     setActiveConversation('private', toPeerName, toPeerId);
-    if (!isMobileDevice && canBePinned() && !isCaptionPinned) {
+    if (!isMobileDevice && canBePinned()) {
         if (!isChatPinned) {
             chatPin();
         }
