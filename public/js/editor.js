@@ -12,6 +12,8 @@
  *  - 'sync'     snapshot sent to a peer whose data channel just opened (late joiners).
  *  - 'lock'     presenter-only read-only mode for the other participants.
  *  - 'open'     presenter-only request to open the editor for everyone.
+ * Private note: a local-only text, never sent. Meanwhile the shared document is kept up to date aside
+ * (sharedOps), so what peers send is not lost and who joins later still gets the shared text.
  * Payloads bigger than CHUNK_SIZE are split into 'chunk' messages and reassembled.
  */
 class RoomEditor {
@@ -87,6 +89,7 @@ class RoomEditor {
      * @param {function} [options.isPeerBlocked] (peerId) => boolean, its changes are ignored
      * @param {function} [options.onLockChange] (locked, peerId, isLocal) => void
      * @param {function} [options.onOpenRequest] (peerId) => void
+     * @param {function} [options.composeOps] (ops, changeOps) => ops, apply a change to a document (tests)
      */
     constructor(options) {
         this.send = options.send;
@@ -97,6 +100,7 @@ class RoomEditor {
         this.isPeerBlocked = options.isPeerBlocked || (() => false);
         this.onLockChange = options.onLockChange || (() => {});
         this.onOpenRequest = options.onOpenRequest || (() => {});
+        this.composeOps = options.composeOps || RoomEditor.composeOps;
 
         this.clock = 0;
         this.docClock = 0;
@@ -105,6 +109,8 @@ class RoomEditor {
         this.dirtySince = 0;
         this.snapshotTimer = null;
         this.locked = false;
+        this.isPrivate = false;
+        this.sharedOps = null;
         this.chunks = new Map();
 
         this.quill = options.quill || RoomEditor.createQuill(options.container);
@@ -120,7 +126,8 @@ class RoomEditor {
             theme: 'snow',
             placeholder: 'Write something together...',
             formats: RoomEditor.FORMATS,
-            modules: { toolbar: RoomEditor.TOOLBAR },
+            // userOnly: undo my changes, not what the others wrote or the document received on join
+            modules: { toolbar: RoomEditor.TOOLBAR, history: { userOnly: true } },
         });
     }
 
@@ -129,7 +136,7 @@ class RoomEditor {
     // ####################################################
 
     handleLocalChange(delta, source) {
-        if (source !== 'user') return;
+        if (source !== 'user' || this.isPrivate) return;
         if (this.isReadOnly()) return;
         if (!this.dirty) {
             this.dirty = true;
@@ -153,7 +160,7 @@ class RoomEditor {
         this.dirty = false;
         this.docClock = ++this.clock;
         this.docPeer = String(this.getMyPeerId() || '');
-        this.transmit({ type: 'editor', action: 'snapshot', ops: this.getOps(), clock: this.docClock });
+        this.transmit({ type: 'editor', action: 'snapshot', ops: this.getSharedOps(), clock: this.docClock });
     }
 
     setLocked(locked) {
@@ -172,17 +179,46 @@ class RoomEditor {
         this.quill.setContents([], 'user');
     }
 
+    undo() {
+        if (!this.isReadOnly()) this.quill.history.undo();
+    }
+
+    redo() {
+        if (!this.isReadOnly()) this.quill.history.redo();
+    }
+
+    /**
+     * Switch between the shared document and an empty private note. Leaving it discards the note
+     * @param {boolean} isPrivate
+     */
+    setPrivate(isPrivate) {
+        if (this.isPrivate === isPrivate) return;
+        if (isPrivate) {
+            this.sendSnapshot(); // the pending one, while the editor still shows the shared document
+            this.sharedOps = this.getOps();
+            this.isPrivate = true;
+            this.quill.setContents([], 'api');
+        } else {
+            this.quill.setContents(this.sharedOps, 'api');
+            this.isPrivate = false;
+            this.sharedOps = null;
+        }
+        this.quill.history.clear(); // or undo would mix the private note and the shared document
+        this.applyReadOnly();
+    }
+
     /**
      * A data channel towards peerId just opened: share the current document with the newcomer
      * @param {string} peerId
      */
     onPeerChannelOpen(peerId) {
-        if (this.isEmpty() && !this.locked) return;
+        const ops = this.getSharedOps();
+        if (RoomEditor.isEmptyOps(ops) && !this.locked) return;
         this.transmit(
             {
                 type: 'editor',
                 action: 'sync',
-                ops: this.getOps(),
+                ops,
                 clock: this.docClock,
                 docPeer: this.docPeer,
                 locked: this.locked,
@@ -236,6 +272,10 @@ class RoomEditor {
         if (!ops || clock === null) return;
         if (this.isPeerBlocked(peerId) || (this.locked && !this.isPeerPresenter(peerId))) return;
         this.observeClock(clock);
+        if (this.isPrivate) {
+            this.sharedOps = this.composeOps(this.sharedOps, ops);
+            return;
+        }
         this.quill.updateContents(ops, 'api');
     }
 
@@ -260,6 +300,10 @@ class RoomEditor {
 
         this.docClock = clock;
         this.docPeer = docPeer;
+        if (this.isPrivate) {
+            this.sharedOps = ops;
+            return;
+        }
         this.setContentsPreservingSelection(ops);
     }
 
@@ -329,6 +373,7 @@ class RoomEditor {
     }
 
     isReadOnly() {
+        if (this.isPrivate) return false;
         return this.isBlocked() || (this.locked && !this.isPresenter());
     }
 
@@ -354,6 +399,10 @@ class RoomEditor {
         return this.quill.getContents().ops;
     }
 
+    getSharedOps() {
+        return this.isPrivate ? this.sharedOps : this.getOps();
+    }
+
     getText() {
         return this.quill.getText();
     }
@@ -365,6 +414,19 @@ class RoomEditor {
 
     isEmpty() {
         return this.quill.getLength() <= 1;
+    }
+
+    static isEmptyOps(ops) {
+        return ops.length === 0 || (ops.length === 1 && ops[0].insert === '\n');
+    }
+
+    static composeOps(ops, changeOps) {
+        const Delta = window.Quill.import('delta');
+        // Concurrent edits can reach past the end of the document: keep only its text
+        const composed = new Delta(ops).compose(new Delta(changeOps)).filter((op) => op.insert !== undefined);
+        const last = composed[composed.length - 1];
+        if (typeof last?.insert !== 'string' || !last.insert.endsWith('\n')) composed.push({ insert: '\n' });
+        return composed;
     }
 
     static toClock(value) {

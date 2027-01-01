@@ -304,6 +304,9 @@ describe('room moderation', () => {
                     isEmpty: () => false,
                 },
                 editorIsOpen: true,
+                getId: (id) => document.getElementById(id),
+                editorDropdownMenu: document.getElementById('editorDropdownMenu'),
+                editorDropDownMenuBtn: document.getElementById('editorDropDownMenuBtn'),
                 editorCopyBtn,
                 editorSaveBtn,
                 msgerSaveBtn: {},
@@ -321,13 +324,20 @@ describe('room moderation', () => {
             });
             const names = [
                 'handleModeration',
+                'isEditorSaveBlocked',
                 'updateEditorSaveTools',
+                'updateEditorMenu',
                 'handleEditorCopyEvent',
                 'copyEditorText',
                 'saveEditorContent',
             ];
             vm.runInContext(names.map(extract).join('\n'), context);
-            const isHidden = () => [editorCopyBtn, editorSaveBtn].every((btn) => btn.style.display === 'none');
+            // In the header and in the menu of a narrow editor
+            const tools = ['editorCopyBtn', 'editorSaveBtn'].flatMap((id) => [
+                document.getElementById(id),
+                document.querySelector(`[data-editor-action="${id}"]`),
+            ]);
+            const isHidden = () => tools.every((btn) => btn.style.display === 'none');
             const isPrevented = (type, target) => {
                 const event = new window.Event(type, { bubbles: true, cancelable: true });
                 document.addEventListener(type, context.handleEditorCopyEvent, true);
@@ -349,6 +359,13 @@ describe('room moderation', () => {
             window.getSelection().selectAllChildren(document.body);
             assert.equal(isPrevented('copy', chat), true);
             assert.equal(isPrevented('dragstart', chat), false);
+
+            // A private note belongs to who writes it
+            context.roomEditor.isPrivate = true;
+            context.updateEditorSaveTools();
+            assert.equal(isHidden(), false);
+            assert.equal(isPrevented('copy', root.firstChild), false);
+            context.roomEditor.isPrivate = false;
 
             isPresenter = true;
             context.updateEditorSaveTools();

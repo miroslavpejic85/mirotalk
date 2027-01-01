@@ -4,6 +4,8 @@
 
 .editor-room {
     --editor-accent: var(--panel-accent);
+    --editor-private: #ffb300;
+    container: editor / inline-size;
     z-index: 13;
     position: fixed;
     top: 50%;
@@ -105,6 +107,24 @@
 
 #editorUnlockBtn {
     color: #ff8a8a;
+}
+
+/* Private note: local only, not shared */
+.editor-private-status {
+    display: none;
+    color: var(--editor-private);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.editor-room.is-private .editor-title-mark {
+    background: color-mix(in srgb, var(--editor-private) 14%, transparent);
+    color: var(--editor-private);
+}
+
+#editorPrivateBtn {
+    color: var(--editor-private);
 }
 
 .editor-close-button:hover {
@@ -230,6 +250,75 @@
 
     .editor-header-options {
         gap: 2px;
+    }
+}
+
+/* Shown only when the header has no room for their buttons */
+.editor-dropdown {
+    position: relative;
+    display: none;
+}
+
+.editor-dropdown-menu {
+    position: absolute;
+    z-index: 12;
+    top: 100%;
+    inset-inline-end: 0;
+    width: max-content;
+    min-width: 180px;
+    max-width: calc(100cqw - 24px);
+    margin-top: 5px;
+}
+
+.editor-dropdown-menu.hidden,
+.editor-dropdown-menu .app-dropdown-action.editor-narrow-action {
+    display: none;
+}
+
+@container editor (max-width: 560px) {
+    .editor-header {
+        gap: 4px;
+    }
+
+    .editor-title-text,
+    .editor-private-status {
+        display: none !important;
+    }
+
+    .editor-header-title,
+    .editor-header-options {
+        gap: 2px;
+    }
+
+    .editor-title-mark {
+        width: 28px;
+        height: 28px;
+    }
+
+    .editor-dropdown {
+        display: flex;
+    }
+
+    :is(#editorCopyBtn, #editorSaveBtn, #editorClearBtn) {
+        display: none !important;
+    }
+}
+
+@container editor (max-width: 340px) {
+    :is(#editorUndoBtn, #editorRedoBtn) {
+        display: none !important;
+    }
+
+    .editor-dropdown-menu .app-dropdown-action.editor-narrow-action {
+        display: flex;
+    }
+}
+
+@media (pointer: coarse) {
+    .editor-header-title button,
+    .editor-header-options button {
+        width: 36px;
+        height: 36px;
     }
 }
 

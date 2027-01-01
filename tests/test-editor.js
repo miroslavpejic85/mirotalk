@@ -19,6 +19,11 @@ class FakeQuill {
         this.enabled = true;
         this.handlers = [];
         this.selection = null;
+        this.history = {
+            calls: [],
+            clear: () => this.history.calls.push('clear'),
+            undo: () => this.history.calls.push('undo'),
+        };
     }
     on(event, handler) {
         if (event === 'text-change') this.handlers.push(handler);
@@ -109,6 +114,12 @@ function createNetwork(RoomEditor, presenters = []) {
                     sent.push({ from: id, to: target, raw });
                     queue.push({ from: id, to: target, raw });
                 }
+            },
+            composeOps: (ops, change) => {
+                const doc = new FakeQuill();
+                doc.setContents(ops);
+                doc.apply(change);
+                return doc.getContents().ops;
             },
             getMyPeerId: () => id,
             isPresenter: () => presenters.includes(id),
@@ -241,6 +252,62 @@ describe('shared editor over data channels', () => {
         net.flush();
         assert.equal(b.quill.getText(), 'Only me\n');
         assert.deepEqual(net.opened, [{ id: 'b', peerId: 'p' }]);
+    });
+
+    it('never sends a private note, not even in a pending snapshot or to a late joiner', () => {
+        const net = createNetwork(RoomEditor);
+        const a = net.add('a');
+        const b = net.add('b');
+        a.quill.type(0, 'Shared');
+        a.editor.setPrivate(true); // the snapshot of 'Shared' was still pending
+        assert.equal(a.quill.getText(), '\n');
+        a.quill.type(0, 'secret');
+        clock.tick(RoomEditor.SNAPSHOT_MAX_WAIT_MS);
+        const c = net.add('c');
+        a.editor.onPeerChannelOpen('c');
+        net.flush();
+
+        assert.equal(b.quill.getText(), 'Shared\n');
+        assert.equal(c.quill.getText(), 'Shared\n');
+        a.editor.clear();
+        a.quill.type(0, 'secret');
+        a.editor.setPrivate(false);
+        clock.tick(RoomEditor.SNAPSHOT_MAX_WAIT_MS);
+        assert.equal(a.quill.getText(), 'Shared\n');
+        assert.ok(net.sent.every((message) => !message.raw.includes('secret')));
+        assert.deepEqual(a.quill.history.calls, ['clear', 'clear']);
+    });
+
+    it('keeps the private note while the others write, and shows their text on return', () => {
+        const net = createNetwork(RoomEditor);
+        const a = net.add('a');
+        const b = net.add('b');
+        a.editor.setPrivate(true);
+        a.quill.type(0, 'note');
+        b.quill.type(0, 'Hello');
+        net.flush();
+        assert.equal(a.editor.sharedOps[0].insert, 'Hello\n');
+        b.quill.type(5, ' all');
+        clock.tick(RoomEditor.SNAPSHOT_IDLE_MS);
+        net.flush();
+        assert.equal(a.quill.getText(), 'note\n');
+        a.editor.setPrivate(false);
+        assert.equal(a.quill.getText(), 'Hello all\n');
+    });
+
+    it('keeps a private note writable while the editor is locked, and does not undo in a locked editor', () => {
+        const net = createNetwork(RoomEditor, ['p']);
+        const p = net.add('p');
+        const b = net.add('b');
+        b.editor.setPrivate(true);
+        p.editor.setLocked(true);
+        net.flush();
+        assert.equal(b.quill.enabled, true);
+        b.editor.undo();
+        b.editor.setPrivate(false);
+        assert.equal(b.quill.enabled, false);
+        b.editor.undo();
+        assert.deepEqual(b.quill.history.calls, ['clear', 'undo', 'clear']);
     });
 
     it('chunks large payloads and reassembles them on the receiver', () => {

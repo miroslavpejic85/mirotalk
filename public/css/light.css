@@ -233,6 +233,10 @@ html[data-scheme='light'] body .flatpickr-calendar {
     fill: var(--ink);
 }
 
+[data-scheme='light'] .editor-room {
+    --editor-private: #9a6700;
+}
+
 [data-scheme='light'] .editor-room .ql-snow .ql-picker {
     color: var(--ink);
 }

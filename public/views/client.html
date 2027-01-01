@@ -3728,6 +3728,7 @@
                 <div class="editor-header-title">
                     <span class="editor-title-mark" aria-hidden="true"><i class="fas fa-file-pen"></i></span>
                     <span class="editor-title-text">Editor</span>
+                    <span id="editorPrivateStatus" class="editor-private-status">Private note</span>
                     <button id="editorLockBtn" class="fas fa-lock-open" aria-label="Lock the editor"></button>
                     <button id="editorUnlockBtn" class="fas fa-lock" aria-label="Unlock the editor"></button>
                     <span id="editorLockStatus" class="editor-lock-status" aria-label="Read only">
@@ -3740,6 +3741,14 @@
                         class="fas fa-share-from-square"
                         aria-label="Open the editor for everyone"
                     ></button>
+                    <button id="editorCollabBtn" class="fas fa-users" aria-label="Switch to private note"></button>
+                    <button
+                        id="editorPrivateBtn"
+                        class="fas fa-user-secret"
+                        aria-label="Return to collaborative editor"
+                    ></button>
+                    <button id="editorUndoBtn" class="fas fa-undo" aria-label="Undo"></button>
+                    <button id="editorRedoBtn" class="fas fa-redo" aria-label="Redo"></button>
                     <button id="editorCopyBtn" class="fas fa-copy" aria-label="Copy text"></button>
                     <button id="editorSaveBtn" class="fas fa-file-arrow-down" aria-label="Save as HTML"></button>
                     <button id="editorClearBtn" class="fas fa-trash" aria-label="Clear the editor"></button>
@@ -3749,6 +3758,31 @@
                         aria-label="Toggle pin"
                         aria-pressed="false"
                     ></button>
+                    <div class="editor-dropdown">
+                        <button
+                            id="editorDropDownMenuBtn"
+                            class="fas fa-ellipsis-v"
+                            aria-label="More options"
+                            aria-expanded="false"
+                        ></button>
+                        <div id="editorDropdownMenu" class="editor-dropdown-menu app-dropdown-menu hidden">
+                            <button class="app-dropdown-action editor-narrow-action" data-editor-action="editorUndoBtn">
+                                <i class="fas fa-undo"></i> Undo
+                            </button>
+                            <button class="app-dropdown-action editor-narrow-action" data-editor-action="editorRedoBtn">
+                                <i class="fas fa-redo"></i> Redo
+                            </button>
+                            <button class="app-dropdown-action" data-editor-action="editorCopyBtn">
+                                <i class="fas fa-copy"></i> Copy text
+                            </button>
+                            <button class="app-dropdown-action" data-editor-action="editorSaveBtn">
+                                <i class="fas fa-file-arrow-down"></i> Save as HTML
+                            </button>
+                            <button class="app-dropdown-action app-dropdown-danger" data-editor-action="editorClearBtn">
+                                <i class="fas fa-trash"></i> Clear the editor
+                            </button>
+                        </div>
+                    </div>
                     <button
                         id="editorCloseBtn"
                         class="fas fa-times editor-close-button panel-close-button"
