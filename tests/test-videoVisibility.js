@@ -246,17 +246,21 @@ describe('P2P conference profile and room switching', () => {
 
     it('switches to another active room in the same tab through exitRoom', async () => {
         const exits = [];
+        const item = {};
+        let confirmed = false;
         const context = vm.createContext({
             roomId: 'current',
             isLeavingRoom: false,
-            swBg: '',
-            Swal: { fire: async () => ({ isConfirmed: true }) },
+            confirmInline: async (anchor) => anchor === item && confirmed,
             getBreakoutRoomURL: (room) => `/join/${room}?name=Bob&notify=0`,
             exitRoom: (url) => exits.push(url),
         });
         vm.runInContext(`${extractFunction('switchToRoom')} globalThis.switchToRoom = switchToRoom;`, context);
-        await context.switchToRoom('current');
-        await context.switchToRoom('party-2');
+        await context.switchToRoom('party-2', item);
+        assert.deepEqual(exits, []);
+        confirmed = true;
+        await context.switchToRoom('current', item);
+        await context.switchToRoom('party-2', item);
         assert.deepEqual(exits, ['/join/party-2?name=Bob&notify=0']);
     });
 });

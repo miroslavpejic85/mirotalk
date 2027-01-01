@@ -2,7 +2,7 @@
 
 /**
  * Camera tile controls sit in the center of the video (.tile-center-bar), so they must not stay over a face:
- * hide them once the pointer rests. Not while the ⋮ menu is open, nor (in CSS) under the pointer or keyboard focus.
+ * hide them once the pointer rests. Not while the ⋮ menu or a confirmation is open, nor (in CSS) under the pointer or keyboard focus.
  */
 class TileControls {
     static MOUSE_REST = 3000;
@@ -29,7 +29,8 @@ class TileControls {
     }
 
     rest(isTouch) {
-        if (document.querySelector('.navbar-dropdown-content.show')) return this.wake(isTouch);
+        if (document.querySelector('.navbar-dropdown-content.show, .navbar [data-confirming]'))
+            return this.wake(isTouch);
         if (isTouch && this.onTouchRest) return this.onTouchRest();
         document.body.classList.add('tile-controls-idle');
     }

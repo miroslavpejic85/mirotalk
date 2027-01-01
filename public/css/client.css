@@ -3456,14 +3456,26 @@ body {
     transform: translateX(-50%) rotate(225deg);
 }
 
+.confirm-popover-title,
 .confirm-popover-text {
     margin: 0 0 10px;
     font-size: 14px;
     line-height: 1.4;
 }
 
+.confirm-popover-title {
+    font-weight: 600;
+}
+
+.confirm-popover-title + .confirm-popover-text {
+    margin-top: -6px;
+    font-size: 13px;
+    opacity: 0.8;
+}
+
 .confirm-popover-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
 }
@@ -3489,6 +3501,18 @@ body {
 .confirm-popover-btn:focus-visible {
     outline: 2px solid rgba(102, 170, 255, 0.8);
     outline-offset: 2px;
+}
+
+.confirm-popover-btn.confirm-popover-primary {
+    background: var(--swal-confirm-bg, #315bd6);
+    color: var(--swal-confirm-ink, #fff);
+}
+
+.confirm-popover-btn.confirm-popover-primary:hover {
+    background-image: linear-gradient(
+        var(--swal-confirm-hover, rgba(0, 0, 0, 0.1)),
+        var(--swal-confirm-hover, rgba(0, 0, 0, 0.1))
+    );
 }
 
 .confirm-popover-btn.confirm-popover-destructive {

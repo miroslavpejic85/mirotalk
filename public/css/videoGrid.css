@@ -277,16 +277,18 @@
 
 /* "Always show video controls" off: header buttons appear only while hovering/focusing the tile or its ⋮ menu is open (hover devices only) */
 @media (hover: hover) and (pointer: fine) {
-    body.video-buttons-on-hover :has(> .navbar):not(:hover, :focus-within) > .navbar:not(.menu-open) {
+    body.video-buttons-on-hover
+        :has(> .navbar):not(:hover, :focus-within)
+        > .navbar:not(.menu-open, :has([data-confirming])) {
         display: none !important;
     }
 
     /* A microphone that is on needs no badge: it shows with the buttons, so the presenter can mute it */
     body.video-buttons-on-hover
         :has(> .tile-badges):not(:hover, :focus-within)
-        > .navbar:not(.menu-open)
+        > .navbar:not(.menu-open, :has([data-confirming]))
         ~ .tile-badges
-        > .fa-microphone {
+        > .fa-microphone:not([data-confirming]) {
         display: none;
     }
 }
@@ -348,7 +350,10 @@ body.video-buttons-on-hover.tile-controls-idle
     /* Keyboard focus only: after a click the button keeps the focus, and the bar would stay over the face */
     body.video-buttons-on-hover
         :has(> .tile-center-bar):not(:hover, :has(:focus-visible))
-        > :is(.tile-center-bar:not(.menu-open), .tile-center-bar:not(.menu-open) ~ .tile-session-time) {
+        > :is(
+            .tile-center-bar:not(.menu-open, :has([data-confirming])),
+            .tile-center-bar:not(.menu-open, :has([data-confirming])) ~ .tile-session-time
+        ) {
         display: none !important;
     }
 }
@@ -357,7 +362,7 @@ body.video-buttons-on-hover.tile-controls-idle
 @media not all and (hover: hover) and (pointer: fine) {
     body.video-buttons-on-hover
         :has(> .tile-center-bar):not([data-controls-shown])
-        > :is(.tile-center-bar:not(.menu-open), .tile-session-time) {
+        > :is(.tile-center-bar:not(.menu-open, :has([data-confirming])), .tile-session-time) {
         display: none !important;
     }
 }

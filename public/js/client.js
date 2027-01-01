@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.7.41
+ * @version 2.7.42
  *
  */
 
@@ -38,10 +38,7 @@ const images = {
     confirmation: '../images/image-placeholder.png',
     share: '../images/share.png',
     locked: '../images/locked.png',
-    videoOff: '../images/cam-off.png',
-    audioOff: '../images/audio-off.png',
     audioGif: '../images/audio.gif',
-    screenOff: '../images/screen-off.png',
     delete: '../images/delete.png',
     message: '../images/message.png',
     leave: '../images/leave-room.png',
@@ -8748,8 +8745,10 @@ async function loadRemoteMediaStream(stream, peers, peer_id, kind) {
             handlePeerKickOutBtn(peer_id);
             handlePeerBanBtn(peer_id);
             remoteControlBtn.addEventListener('click', () => remoteControl?.ask(peer_id));
-            remoteMakePresenterBtn.addEventListener('click', () => confirmPresenterRole(peer_id, true));
-            remoteRemovePresenterBtn.addEventListener('click', () => confirmPresenterRole(peer_id, false));
+            remoteMakePresenterBtn.addEventListener('click', () => confirmMakePresenter(peer_id));
+            remoteRemovePresenterBtn.addEventListener('click', () =>
+                confirmRemovePresenter(peer_id, remoteDropdownBtn)
+            );
 
             // set video privacy true
             peer_privacy_status && setVideoPrivacyStatus(remoteMedia.id, peer_privacy_status);
@@ -12209,27 +12208,17 @@ function startTranscription() {
  * Transcription can only capture speech when the microphone is on. Ask the user
  * to turn it on before starting.
  */
-function confirmTranscriptionStartWithAudioOff() {
-    Swal.fire({
-        allowOutsideClick: false,
-        background: swBg,
-        position: 'center',
-        imageUrl: images.caption,
+async function confirmTranscriptionStartWithAudioOff() {
+    const confirmed = await confirmInline(speechRecognitionStart, {
         title: 'Your microphone is off',
         text: 'Transcription needs your microphone on to capture your speech. Turn it on to start transcribing.',
-        showCancelButton: true,
         confirmButtonText: 'Turn on microphone',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) {
-            if (!myAudioStatus && audioBtn) {
-                audioBtn.click();
-            }
-            startTranscription();
-        }
+        destructive: false,
     });
+    if (!confirmed) return;
+    if (!myAudioStatus && audioBtn) audioBtn.click();
+    startTranscription();
 }
 
 /**
@@ -13376,16 +13365,33 @@ function saveEditorContent() {
 /**
  * Confirm and clear the editor for everyone, or only the private note
  */
-function confirmClearEditor() {
+async function confirmClearEditor() {
     if (roomEditor.isReadOnly() || roomEditor.isEmpty()) return;
     const { isPrivate } = roomEditor;
+    const confirmed = await (isPrivate ? confirmClearPrivateNote() : confirmClearSharedEditor());
+    // The shared editor can be back, or left, while the question is open
+    if (!confirmed || roomEditor.isPrivate !== isPrivate) return;
+    roomEditor.clear();
+    playSound('delete');
+}
+
+function confirmClearPrivateNote() {
+    // On narrow windows the clear button is in the menu
+    return confirmInline([editorClearBtn, editorDropDownMenuBtn], {
+        text: 'Clear your private note?',
+        confirmButtonText: 'Clear editor',
+        cancelButtonText: 'Cancel',
+    });
+}
+
+function confirmClearSharedEditor() {
     playSound('newMessage');
-    Swal.fire({
+    return Swal.fire({
         background: swBg,
         imageUrl: images.delete,
         position: 'center',
-        title: isPrivate ? 'Clear your private note?' : 'Clear the editor',
-        text: isPrivate ? '' : 'Are you sure you want to clear the editor for everyone?',
+        title: 'Clear the editor',
+        text: 'Are you sure you want to clear the editor for everyone?',
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'mirotalk-swal-destructive' },
@@ -13393,13 +13399,7 @@ function confirmClearEditor() {
         cancelButtonText: 'Cancel',
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        // The shared editor can be back, or left, while the dialog is open
-        if (result.isConfirmed && roomEditor.isPrivate === isPrivate) {
-            roomEditor.clear();
-            playSound('delete');
-        }
-    });
+    }).then((result) => result.isConfirmed);
 }
 
 /**
@@ -13585,27 +13585,21 @@ function handleQuizEvent(quiz, event, isMine) {
 
 /**
  * Confirm the deletion of a quiz for everyone
+ * @param {object} quiz
  * @returns {Promise<boolean>} confirmed
  */
-function confirmDeleteQuiz() {
-    playSound('newMessage');
-    return Swal.fire({
-        background: swBg,
-        imageUrl: images.delete,
-        position: 'center',
-        title: 'Delete quiz',
+async function confirmDeleteQuiz(quiz) {
+    // Looked up by id: the list is rendered anew at every answer
+    const findAnchor = () =>
+        getId('quizList').querySelector(`[data-quiz-id="${CSS.escape(quiz.id)}"] .poll-card-actions .poll-btn-danger`);
+    const confirmed = await confirmInline(findAnchor(), {
         text: 'Are you sure you want to delete this quiz for everyone?',
-        showCancelButton: true,
-        focusCancel: true,
-        customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Delete quiz',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) playSound('delete');
-        return result.isConfirmed;
+        findAnchor,
     });
+    if (confirmed) playSound('delete');
+    return confirmed;
 }
 
 /**
@@ -13663,27 +13657,21 @@ function togglePoll({ isAutomatic = false, silent = false } = {}) {
 
 /**
  * Confirm the deletion of a poll for everyone
+ * @param {object} poll
  * @returns {Promise<boolean>} confirmed
  */
-function confirmDeletePoll() {
-    playSound('newMessage');
-    return Swal.fire({
-        background: swBg,
-        imageUrl: images.delete,
-        position: 'center',
-        title: 'Delete poll',
+async function confirmDeletePoll(poll) {
+    // Looked up by id: the list is rendered anew at every vote
+    const findAnchor = () =>
+        getId('pollList').querySelector(`[data-poll-id="${CSS.escape(poll.id)}"] .poll-card-actions .poll-btn-danger`);
+    const confirmed = await confirmInline(findAnchor(), {
         text: 'Are you sure you want to delete this poll for everyone?',
-        showCancelButton: true,
-        focusCancel: true,
-        customClass: { confirmButton: 'mirotalk-swal-destructive' },
         confirmButtonText: 'Delete poll',
         cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) playSound('delete');
-        return result.isConfirmed;
+        findAnchor,
     });
+    if (confirmed) playSound('delete');
+    return confirmed;
 }
 
 /**
@@ -15209,10 +15197,10 @@ function setupMySettings() {
         handleRoomAction({ action: 'unlock' }, true);
     });
     joinLockBtn.addEventListener('click', (e) => {
-        confirmJoinLock(true);
+        handleRoomAction({ action: 'joinLockOn' }, true);
     });
     joinUnlockBtn.addEventListener('click', (e) => {
-        confirmJoinLock(false);
+        handleRoomAction({ action: 'joinLockOff' }, true);
     });
     lobbyOnBtn.addEventListener('click', (e) => {
         handleRoomAction({ action: 'lobbyOn' }, true);
@@ -16003,7 +15991,7 @@ function setButtonsBarAndMenuVisible(visible) {
 function checkButtonsBarAndMenu() {
     if (lsSettings.keep_buttons_visible) {
         setButtonsBarAndMenuVisible(true);
-    } else if (!isButtonsBarOver) {
+    } else if (!isButtonsBarOver && !ConfirmPopover.current) {
         setButtonsBarAndMenuVisible(false);
     }
     setTimeout(() => {
@@ -19175,6 +19163,37 @@ function captionPinned() {
 }
 
 /**
+ * Confirmations, from the lightest:
+ * - none: routine and reversible (lock/unlock, enable/disable, close a poll)
+ * - confirmInline(): quick action on one item, or that can be redone (delete a message or a poll, mute)
+ * - Swal.fire(): critical or destructive for many (eject, ban, end the room, clear the chat or the board),
+ *   when a value or a longer explanation is needed, or when no button asked for it
+ *
+ * Ask next to the button. A menu closes when the mouse leaves it: for its items pass the button that opens it.
+ * With no button in view (voice command, shortcut) the question is a dialog.
+ * @param {HTMLElement|HTMLElement[]} anchors the first one in view is used
+ * @param {object} options see ConfirmPopover.ask
+ * @returns {Promise<boolean>} confirmed
+ */
+async function confirmInline(anchors, options) {
+    const anchor = [anchors].flat().find((element) => ConfirmPopover.isVisible(element));
+    if (anchor) return ConfirmPopover.ask(anchor, options);
+
+    const { destructive = true, findAnchor, ...dialog } = options;
+    const { isConfirmed } = await Swal.fire({
+        background: swBg,
+        position: 'center',
+        ...dialog,
+        showCancelButton: true,
+        focusCancel: true,
+        ...(destructive && { customClass: { confirmButton: 'mirotalk-swal-destructive' } }),
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+    });
+    return isConfirmed;
+}
+
+/**
  * Clean chat messages
  */
 function cleanMessages() {
@@ -21182,11 +21201,11 @@ async function msgerAddPeers(peers) {
                 });
                 getId(peer_id + '_pMakePresenter').addEventListener('click', (e) => {
                     e.preventDefault();
-                    confirmPresenterRole(peer_id, true);
+                    confirmMakePresenter(peer_id);
                 });
                 getId(peer_id + '_pRemovePresenter').addEventListener('click', (e) => {
                     e.preventDefault();
-                    confirmPresenterRole(peer_id, false);
+                    confirmRemovePresenter(peer_id, getId(peer_id + '_pDropdownToggle'));
                 });
                 getId(peer_id + '_pAllowChatGPT').addEventListener('click', (e) => {
                     e.preventDefault();
@@ -21394,19 +21413,19 @@ function addMsgerPrivateBtn(
     if (msgerPrivateToggleAudioBtn) {
         msgerPrivateToggleAudioBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            disablePeer(peerId, 'audio');
+            disablePeer(peerId, 'audio', getId(peerId + '_pDropdownToggle'));
         });
     }
     if (msgerPrivateToggleVideoBtn) {
         msgerPrivateToggleVideoBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            disablePeer(peerId, 'video');
+            disablePeer(peerId, 'video', getId(peerId + '_pDropdownToggle'));
         });
     }
     if (msgerPrivateToggleScreenBtn) {
         msgerPrivateToggleScreenBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            disablePeer(peerId, 'screen');
+            disablePeer(peerId, 'screen', getId(peerId + '_pDropdownToggle'));
         });
     }
     if (msgerPrivateSelectFileBtn) {
@@ -22740,7 +22759,7 @@ function handlePeerAudioBtn(peer_id) {
         if (!buttons.remote.audioBtnClickAllowed) return;
         if (peerAudioBtn.className === className.audioOn) {
             isPresenter
-                ? disablePeer(peer_id, 'audio')
+                ? disablePeer(peer_id, 'audio', peerAudioBtn)
                 : msgPopup('warning', 'Only the presenter can mute participants', 'top-end', 4000);
         }
     };
@@ -22757,7 +22776,7 @@ function handlePeerVideoBtn(peer_id) {
         if (!buttons.remote.videoBtnClickAllowed) return;
         if (peerVideoBtn.className === className.videoOn) {
             isPresenter
-                ? disablePeer(peer_id, 'video')
+                ? disablePeer(peer_id, 'video', peerVideoBtn)
                 : msgPopup('warning', 'Only the presenter can hide participants', 'top-end', 4000);
         }
     };
@@ -23440,26 +23459,24 @@ function setMyScreenOff(peer_name) {
 /**
  * Mute, Hide or Stop screen sharing of everyone except yourself
  * @param {string} element type audio/video/screen
+ * @param {HTMLElement|HTMLElement[]} [anchors] where to confirm, the participants menu by default
  */
-function disableAllPeers(element) {
+async function disableAllPeers(element, anchors = [msgerSidebarDropDownMenuBtn, msgerCPDropDownMenuBtn]) {
     if (!thereArePeerConnections()) {
         return toastMessage('info', 'No participants detected');
     }
     const dialogs = {
         audio: {
-            imageUrl: images.audioOff,
             title: 'Mute everyone except yourself?',
             text: "Once muted, you won't be able to unmute them, but they can unmute themselves at any time.",
             confirmButtonText: 'Mute',
         },
         video: {
-            imageUrl: images.videoOff,
             title: 'Hide everyone except yourself?',
             text: "Once hided, you won't be able to unhide them, but they can unhide themselves at any time.",
             confirmButtonText: 'Hide',
         },
         screen: {
-            imageUrl: images.screenOff,
             title: 'Stop screen sharing for everyone except yourself?',
             text: "Once stopped, you won't be able to start them, but they can start screen sharing themselves at any time.",
             confirmButtonText: 'Stop',
@@ -23467,37 +23484,24 @@ function disableAllPeers(element) {
     };
     const dialog = dialogs[element];
     if (!dialog) return;
-    Swal.fire({
-        background: swBg,
-        position: 'center',
-        imageUrl: dialog.imageUrl,
-        title: dialog.title,
-        text: dialog.text,
-        showCancelButton: true,
-        confirmButtonText: dialog.confirmButtonText,
-        cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) {
-            switch (element) {
-                case 'audio':
-                    userLog('toast', 'Mute everyone');
-                    emitPeersAction('muteAudio');
-                    break;
-                case 'video':
-                    userLog('toast', 'Hide everyone');
-                    emitPeersAction('hideVideo');
-                    break;
-                case 'screen':
-                    userLog('toast', 'Stop screen');
-                    emitPeersAction('stopScreen');
-                    break;
-                default:
-                    break;
-            }
-        }
-    });
+    closeMsgerDropdownMenus();
+    if (!(await confirmInline(anchors, { ...dialog, cancelButtonText: 'Cancel', destructive: false }))) return;
+    switch (element) {
+        case 'audio':
+            userLog('toast', 'Mute everyone');
+            emitPeersAction('muteAudio');
+            break;
+        case 'video':
+            userLog('toast', 'Hide everyone');
+            emitPeersAction('hideVideo');
+            break;
+        case 'screen':
+            userLog('toast', 'Stop screen');
+            emitPeersAction('stopScreen');
+            break;
+        default:
+            break;
+    }
 }
 
 /**
@@ -23566,7 +23570,7 @@ async function getActiveRooms() {
         peers.innerHTML = '<i class="fas fa-users"></i>';
         peers.append(` ${Number(room.peers) || 0}`);
         item.append(name, peers);
-        item.onclick = () => switchToRoom(room.id);
+        item.onclick = () => switchToRoom(room.id, item);
         list.appendChild(item);
     });
 
@@ -23587,20 +23591,17 @@ async function getActiveRooms() {
 /**
  * Leave this room and join another one in the same tab, keeping name and audio/video state
  * @param {string} targetRoom room id
+ * @param {HTMLElement} anchor its button in the list
  */
-async function switchToRoom(targetRoom) {
+async function switchToRoom(targetRoom, anchor) {
     if (!targetRoom || targetRoom === roomId || isLeavingRoom) return;
-    const result = await Swal.fire({
-        background: swBg,
-        position: 'center',
-        title: 'Leave this room and join the selected one?',
-        showDenyButton: true,
+    const confirmed = await confirmInline(anchor, {
+        text: 'Leave this room and join the selected one?',
         confirmButtonText: 'Join',
-        denyButtonText: 'Stay',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+        cancelButtonText: 'Stay',
+        destructive: false,
     });
-    if (!result.isConfirmed) return;
+    if (!confirmed) return;
     exitRoom(getBreakoutRoomURL(targetRoom));
 }
 
@@ -23608,67 +23609,49 @@ async function switchToRoom(targetRoom) {
  * Mute or Hide specific peer
  * @param {string} peer_id socket.id
  * @param {string} element type audio/video/screen
+ * @param {HTMLElement} anchor where to confirm
  */
-function disablePeer(peer_id, element) {
+async function disablePeer(peer_id, element, anchor) {
     if (!thereArePeerConnections()) {
         return toastMessage('info', 'No participants detected');
     }
-    let text, imageUrl, title, confirmButtonText;
-
+    const dialogs = {
+        audio: {
+            title: 'Mute this participant?',
+            text: "Once muted, you won't be able to unmute them, but they can unmute themselves at any time.",
+            confirmButtonText: 'Mute',
+        },
+        video: {
+            title: 'Hide this participant?',
+            text: "Once hided, you won't be able to unhide them, but they can unhide themselves at any time.",
+            confirmButtonText: 'Hide',
+        },
+        screen: {
+            title: 'Stop screen sharing?',
+            text: "Once stopped, you won't be able to start them, but they can start screen sharing themselves at any time.",
+            confirmButtonText: 'Stop',
+        },
+    };
+    const dialog = dialogs[element];
+    if (!dialog) return;
+    closeAllMsgerParticipantDropdownMenus();
+    if (!(await confirmInline(anchor, { ...dialog, cancelButtonText: 'Cancel', destructive: false }))) return;
     switch (element) {
         case 'audio':
-            imageUrl = images.audioOff;
-            title = 'Mute this participant?';
-            text = "Once muted, you won't be able to unmute them, but they can unmute themselves at any time.";
-            confirmButtonText = 'Mute';
+            userLog('toast', 'Mute audio');
+            emitPeerAction(peer_id, 'muteAudio');
             break;
         case 'video':
-            title = 'Hide this participant?';
-            imageUrl = images.videoOff;
-            text = "Once hided, you won't be able to unhide them, but they can unhide themselves at any time.";
-            confirmButtonText = 'Hide';
+            userLog('toast', 'Hide video');
+            emitPeerAction(peer_id, 'hideVideo');
             break;
         case 'screen':
-            title = 'Stop screen sharing?';
-            imageUrl = images.screenOff;
-            text = "Once stopped, you wan't be able to start then, but they can start screen themselves at any time.";
-            confirmButtonText = 'Stop';
+            userLog('toast', 'Stop screen');
+            emitPeerAction(peer_id, 'stopScreen');
             break;
         default:
             break;
     }
-
-    Swal.fire({
-        background: swBg,
-        position: 'center',
-        imageUrl: imageUrl,
-        title: title,
-        text: text,
-        showCancelButton: true,
-        confirmButtonText: confirmButtonText,
-        cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) {
-            switch (element) {
-                case 'audio':
-                    userLog('toast', 'Mute audio');
-                    emitPeerAction(peer_id, 'muteAudio');
-                    break;
-                case 'video':
-                    userLog('toast', 'Hide video');
-                    emitPeerAction(peer_id, 'hideVideo');
-                    break;
-                case 'screen':
-                    userLog('toast', 'Stop screen');
-                    emitPeerAction(peer_id, 'stopScreen');
-                    break;
-                default:
-                    break;
-            }
-        }
-    });
 }
 
 /**
@@ -23828,26 +23811,21 @@ function updateLobbyButtons() {
 /**
  * Ask the presenter to confirm turning the lobby off, everyone waiting is let in
  */
-function confirmLobbyOff() {
-    if (!roomLobby?.size) return handleRoomAction({ action: 'lobbyOff' }, true);
-
-    playSound('newMessage');
-    Swal.fire({
-        background: swBg,
-        imageUrl: images.locked,
-        title: 'Disable lobby?',
-        text: translateDialogText('Everyone waiting in the lobby ({count}) will join the room.').replace(
-            '{count}',
-            roomLobby.size
-        ),
-        showCancelButton: true,
-        confirmButtonText: 'Disable lobby',
-        cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) handleRoomAction({ action: 'lobbyOff' }, true);
-    });
+async function confirmLobbyOff() {
+    if (roomLobby?.size) {
+        const confirmed = await confirmInline(lobbyOffBtn, {
+            title: 'Disable lobby?',
+            text: translateDialogText('Everyone waiting in the lobby ({count}) will join the room.').replace(
+                '{count}',
+                roomLobby.size
+            ),
+            confirmButtonText: 'Disable lobby',
+            cancelButtonText: 'Cancel',
+            destructive: false,
+        });
+        if (!confirmed) return;
+    }
+    handleRoomAction({ action: 'lobbyOff' }, true);
 }
 
 /**
@@ -24190,38 +24168,58 @@ function setupRemoteControl() {
 }
 
 /**
- * Presenters: confirm before giving the presenter role to a participant, or taking it back
+ * Presenters: confirm before giving the presenter role to a participant
  * @param {string} peer_id socket.id
- * @param {boolean} grant
  */
-function confirmPresenterRole(peer_id, grant) {
+function confirmMakePresenter(peer_id) {
     if (!isPresenter || !allPeers[peer_id]) return;
-
-    const text = grant
-        ? translateDialogText('{name} will be able to moderate the room: mute or eject participants, lock the room...')
-        : translateDialogText('{name} will no longer be able to moderate the room.');
 
     playSound('newMessage');
     Swal.fire({
         background: swBg,
         position: 'center',
         icon: 'question',
-        title: grant ? 'Make presenter' : 'Remove presenter role',
-        text: text.replace('{name}', () => allPeers[peer_id].peer_name),
+        title: 'Make presenter',
+        text: translateDialogText(
+            '{name} will be able to moderate the room: mute or eject participants, lock the room...'
+        ).replace('{name}', () => allPeers[peer_id].peer_name),
         showCancelButton: true,
-        confirmButtonText: grant ? 'Make presenter' : 'Remove presenter role',
+        confirmButtonText: 'Make presenter',
         cancelButtonText: 'Cancel',
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
-        if (!result.isConfirmed) return;
-        sendToServer('presenterRole', {
-            room_id: roomId,
-            peer_name: myPeerName,
-            peer_uuid: myPeerUUID,
-            peer_id,
-            grant,
-        });
+        if (result.isConfirmed) sendPresenterRole(peer_id, true);
+    });
+}
+
+/**
+ * Presenters: confirm before taking the presenter role back, it can be given again
+ * @param {string} peer_id socket.id
+ * @param {HTMLElement} anchor where to confirm
+ */
+async function confirmRemovePresenter(peer_id, anchor) {
+    if (!isPresenter || !allPeers[peer_id]) return;
+
+    closeAllMsgerParticipantDropdownMenus();
+    const confirmed = await confirmInline(anchor, {
+        text: translateDialogText('{name} will no longer be able to moderate the room.').replace(
+            '{name}',
+            () => allPeers[peer_id].peer_name
+        ),
+        confirmButtonText: 'Remove presenter role',
+        cancelButtonText: 'Cancel',
+    });
+    if (confirmed) sendPresenterRole(peer_id, false);
+}
+
+function sendPresenterRole(peer_id, grant) {
+    sendToServer('presenterRole', {
+        room_id: roomId,
+        peer_name: myPeerName,
+        peer_uuid: myPeerUUID,
+        peer_id,
+        grant,
     });
 }
 
@@ -24369,30 +24367,6 @@ function updateJoinLockButtons() {
     const canLock = buttons.settings.showJoinLockBtn && (isPresenter || !isRulesActive);
     elemDisplay(joinLockBtn, canLock && !isJoinLocked);
     elemDisplay(joinUnlockBtn, canLock && isJoinLocked);
-}
-
-/**
- * Ask the presenter to confirm the room lock/unlock for new participants
- * @param {boolean} lock true to lock the room, false to unlock it
- */
-function confirmJoinLock(lock) {
-    playSound('newMessage');
-
-    Swal.fire({
-        background: swBg,
-        imageUrl: images.locked,
-        title: lock ? 'Lock room?' : 'Unlock room?',
-        text: lock
-            ? 'Are you sure you want to lock the room? No new participants will be able to join from now on.'
-            : 'Are you sure you want to unlock the room? New participants will be able to join again.',
-        showCancelButton: true,
-        confirmButtonText: lock ? 'Lock room' : 'Unlock room',
-        cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) handleRoomAction({ action: lock ? 'joinLockOn' : 'joinLockOff' }, true);
-    });
 }
 
 /**
@@ -30113,7 +30087,7 @@ function setupQuickDeviceSwitchDropdowns() {
         btn.appendChild(document.createTextNode(` ${label}`));
         btn.addEventListener('click', () => {
             hideDeviceMenu(toggleEl, menuEl);
-            disableAllPeers(element);
+            disableAllPeers(element, toggleEl);
         });
         menuEl.appendChild(btn);
     }

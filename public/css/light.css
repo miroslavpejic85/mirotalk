@@ -85,15 +85,12 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
 /* White images of the dialogs. The colored ones (recording, feedback, banned...) stay as they are */
 [data-scheme='light']
     .swal2-image:is(
-        [src='../images/audio-off.png'],
-        [src='../images/cam-off.png'],
         [src='../images/caption.png'],
         [src='../images/delete.png'],
         [src='../images/geolocation.png'],
         [src='../images/leave-room.png'],
         [src='../images/locked.png'],
         [src='../images/message.png'],
-        [src='../images/screen-off.png'],
         [src='../images/share.png']
     ) {
     filter: invert(1);

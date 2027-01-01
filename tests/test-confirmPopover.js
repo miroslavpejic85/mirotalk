@@ -50,7 +50,7 @@ describe('test-confirmPopover', () => {
         Object.defineProperty(window.HTMLElement.prototype, 'offsetWidth', { get: () => 200 });
         Object.defineProperty(window.HTMLElement.prototype, 'offsetHeight', { get: () => 90 });
         window.eval(`${source}; window.ConfirmPopover = ConfirmPopover;`);
-        ask = (id) => window.ConfirmPopover.ask(document.getElementById(id), OPTIONS);
+        ask = (id, options) => window.ConfirmPopover.ask(document.getElementById(id), { ...OPTIONS, ...options });
     });
 
     afterEach(() => window.close());
@@ -131,5 +131,40 @@ describe('test-confirmPopover', () => {
         nextFrame();
         assert.equal(await answer, false);
         assert.equal(popover(), null);
+    });
+
+    it('shows a title over the text, and a button that is not red for light actions', () => {
+        ask('bin-1', { title: 'Mute?', text: 'They can unmute', destructive: false });
+        const label = (attribute) => document.getElementById(popover().getAttribute(attribute)).textContent;
+        assert.equal(label('aria-labelledby'), 'Mute?');
+        assert.equal(label('aria-describedby'), 'They can unmute');
+        assert.ok(document.querySelector('.confirm-popover-primary'));
+        assert.equal(document.querySelector('.confirm-popover-destructive'), null);
+    });
+
+    it('moves to the new button when its list is rendered anew', async () => {
+        const bin = () => document.getElementById('bin-1');
+        const answer = ask('bin-1', { findAnchor: bin });
+        assert.ok(bin().hasAttribute('data-confirming'));
+        bin().replaceWith(bin().cloneNode());
+        bin().removeAttribute('data-confirming');
+        moveBin('bin-1', 250, 780);
+        nextFrame();
+        assert.equal(popover().style.top, '290px');
+        assert.ok(bin().hasAttribute('data-confirming'));
+        click('.confirm-popover-destructive');
+        assert.equal(await answer, true);
+        assert.equal(bin().hasAttribute('data-confirming'), false);
+    });
+
+    it('knows when a button is not in view', () => {
+        const { isVisible } = window.ConfirmPopover;
+        const bin = document.getElementById('bin-1');
+        assert.equal(isVisible(bin), true);
+        moveBin('bin-1', 40, 780);
+        assert.equal(isVisible(bin), false);
+        bin.remove();
+        assert.equal(isVisible(bin), false);
+        assert.equal(isVisible(null), false);
     });
 });

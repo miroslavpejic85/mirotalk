@@ -12,7 +12,9 @@ class ConfirmPopover {
 
     /**
      * @param {HTMLElement} anchor the clicked button, a second click on it cancels
-     * @param {object} options same names as Swal.fire: text, confirmButtonText, cancelButtonText
+     * @param {object} options same names as Swal.fire: title (optional), text, confirmButtonText, cancelButtonText
+     * @param {boolean} [options.destructive] red confirm button, default true
+     * @param {() => HTMLElement|null} [options.findAnchor] the button again, when its list is rendered anew
      * @returns {Promise<boolean>} true when confirmed
      */
     static ask(anchor, options) {
@@ -24,19 +26,44 @@ class ConfirmPopover {
         });
     }
 
+    /**
+     * @param {HTMLElement} [anchor]
+     * @returns {boolean} false when the question can't be next to it
+     */
+    static isVisible(anchor) {
+        if (!anchor?.isConnected) return false;
+        const rect = anchor.getBoundingClientRect();
+        if (!rect.width || anchor.checkVisibility?.({ visibilityProperty: true }) === false) return false;
+        const area = ConfirmPopover.getArea(ConfirmPopover.getScroller(anchor));
+        const middle = rect.top + rect.height / 2;
+        return middle >= area.top && middle <= area.bottom;
+    }
+
     constructor(anchor, options, resolve) {
-        this.anchor = anchor;
         this.resolve = resolve;
-        this.scroller = ConfirmPopover.getScroller(anchor);
+        this.findAnchor = options.findAnchor;
         this.events = new AbortController();
+        this.attach(anchor);
         this.build(options);
         this.listen();
-        // The tooltip of the button would cover the question
-        anchor._tippy?.disable();
         document.body.appendChild(this.element);
         this.place(anchor.getBoundingClientRect());
         this.cancelButton.focus({ preventScroll: true });
         this.frame = requestAnimationFrame(() => this.follow());
+    }
+
+    attach(anchor) {
+        this.anchor = anchor;
+        this.scroller = ConfirmPopover.getScroller(anchor);
+        // Buttons shown only on hover stay while the pointer is on the question
+        anchor.toggleAttribute('data-confirming', true);
+        // The tooltip of the button would cover the question
+        anchor._tippy?.disable();
+    }
+
+    detach() {
+        this.anchor.toggleAttribute('data-confirming', false);
+        this.anchor._tippy?.enable();
     }
 
     static getScroller(element) {
@@ -46,7 +73,7 @@ class ConfirmPopover {
         return null;
     }
 
-    build({ text, confirmButtonText, cancelButtonText }) {
+    build({ title, text, confirmButtonText, cancelButtonText, destructive = true }) {
         const t = (value) => window.i18n?.t?.(value, 'dialogs') || value;
         const create = (tag, className, value) => {
             const el = document.createElement(tag);
@@ -56,15 +83,25 @@ class ConfirmPopover {
         };
         this.element = create('div', 'confirm-popover');
         this.element.setAttribute('role', 'alertdialog');
-        this.element.setAttribute('aria-labelledby', 'confirmPopoverText');
-        const question = create('p', 'confirm-popover-text', text);
-        question.id = 'confirmPopoverText';
+        const addText = (className, id, value, role) => {
+            if (!value) return;
+            const el = create('p', className, value);
+            el.id = id;
+            this.element.setAttribute(role, id);
+            this.element.append(el);
+        };
+        addText('confirm-popover-title', 'confirmPopoverTitle', title, 'aria-labelledby');
+        addText('confirm-popover-text', 'confirmPopoverText', text, title ? 'aria-describedby' : 'aria-labelledby');
         this.cancelButton = create('button', 'confirm-popover-btn', cancelButtonText);
-        this.confirmButton = create('button', 'confirm-popover-btn confirm-popover-destructive', confirmButtonText);
+        this.confirmButton = create(
+            'button',
+            `confirm-popover-btn confirm-popover-${destructive ? 'destructive' : 'primary'}`,
+            confirmButtonText
+        );
         this.cancelButton.type = this.confirmButton.type = 'button';
         const actions = create('div', 'confirm-popover-actions');
         actions.append(this.cancelButton, this.confirmButton);
-        this.element.append(question, actions);
+        this.element.append(actions);
     }
 
     listen() {
@@ -98,23 +135,22 @@ class ConfirmPopover {
 
     // The button moves when the chat scrolls or is dragged, and goes away with its message or panel
     follow() {
+        if (!this.anchor.isConnected) {
+            const anchor = this.findAnchor?.();
+            if (anchor) {
+                this.detach();
+                this.attach(anchor);
+            }
+        }
+        if (!ConfirmPopover.isVisible(this.anchor)) return this.close(false, false);
         const rect = this.anchor.getBoundingClientRect();
-        if (!this.isAnchorVisible(rect)) return this.close(false, false);
         if (rect.top !== this.rect.top || rect.left !== this.rect.left) this.place(rect);
         this.frame = requestAnimationFrame(() => this.follow());
     }
 
-    isAnchorVisible(rect) {
-        if (!this.anchor.isConnected || !rect.width) return false;
-        if (this.anchor.checkVisibility?.({ visibilityProperty: true }) === false) return false;
-        const area = this.getArea();
-        const middle = rect.top + rect.height / 2;
-        return middle >= area.top && middle <= area.bottom;
-    }
-
     // The visible part of the panel
-    getArea() {
-        const area = this.scroller?.getBoundingClientRect();
+    static getArea(scroller) {
+        const area = scroller?.getBoundingClientRect();
         return {
             top: Math.max(0, area?.top ?? 0),
             left: Math.max(0, area?.left ?? 0),
@@ -127,7 +163,7 @@ class ConfirmPopover {
         this.rect = rect;
         const { GAP, MARGIN } = ConfirmPopover;
         const { offsetWidth: width, offsetHeight: height } = this.element;
-        const area = this.getArea();
+        const area = ConfirmPopover.getArea(this.scroller);
         // Below, so the message above its button stays readable
         const isAbove = rect.bottom + GAP + height + MARGIN > window.innerHeight;
         const center = rect.left + rect.width / 2;
@@ -147,7 +183,7 @@ class ConfirmPopover {
         this.events.abort();
         this.element.remove();
         if (returnFocus) this.anchor.focus({ preventScroll: true });
-        this.anchor._tippy?.enable();
+        this.detach();
         this.resolve(confirmed);
     }
 }

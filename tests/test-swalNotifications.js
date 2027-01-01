@@ -605,14 +605,7 @@ describe('SweetAlert notification UX', function () {
         });
     }
 
-    for (const name of [
-        'cleanMessages',
-        'cleanCaptions',
-        'disableAllPeers',
-        'disablePeer',
-        'confirmCleanBoard',
-        'kickOut',
-    ]) {
+    for (const name of ['cleanMessages', 'cleanCaptions', 'confirmCleanBoard', 'kickOut']) {
         it(`centers ${name} while preserving confirmation controls`, () => {
             const functionStart = client.indexOf(`function ${name}(`);
             const functionEnd = client.indexOf('\nfunction ', functionStart + 1);
@@ -622,6 +615,75 @@ describe('SweetAlert notification UX', function () {
             assert.match(source, /if \(!?result.isConfirmed/);
         });
     }
+
+    describe('light confirmations', () => {
+        const load = (name) => {
+            const from = client.search(new RegExp(`^(async )?function ${name}\\(`, 'm'));
+            vm.runInContext(client.slice(from, client.indexOf('\n}\n', from) + 3), context);
+        };
+        const button = { inView: true };
+        const hidden = { inView: false };
+
+        beforeEach(() => {
+            context.ConfirmPopover = {
+                isVisible: (element) => !!element?.inView,
+                ask: sinon.stub().resolves(true),
+            };
+            load('confirmInline');
+        });
+
+        it('asks next to the first button in view', async () => {
+            const options = { text: 'Sure?' };
+            assert.equal(await context.confirmInline([null, hidden, button], options), true);
+            sinon.assert.calledOnceWithExactly(context.ConfirmPopover.ask, button, options);
+            sinon.assert.notCalled(swal.fire);
+        });
+
+        for (const destructive of [true, false]) {
+            it(`asks in a dialog when no button is in view, ${destructive ? 'red' : 'not red'}`, async () => {
+                const answer = context.confirmInline(hidden, {
+                    title: 'Sure?',
+                    confirmButtonText: 'Yes',
+                    destructive,
+                    findAnchor: () => null,
+                });
+                sinon.assert.notCalled(context.ConfirmPopover.ask);
+                const options = swal.fire.firstCall.args[0];
+                assert.equal(options.title, 'Sure?');
+                assert.equal(options.focusCancel, true);
+                assert.equal(options.customClass?.confirmButton, destructive ? 'mirotalk-swal-destructive' : undefined);
+                assert.ok(!('destructive' in options) && !('findAnchor' in options));
+                close({ isConfirmed: false });
+                assert.equal(await answer, false);
+            });
+        }
+
+        for (const confirmed of [true, false]) {
+            it(`${confirmed ? 'mutes' : 'does not mute'} a participant, or everyone, after the answer`, async () => {
+                context.ConfirmPopover.ask.resolves(confirmed);
+                Object.assign(context, {
+                    thereArePeerConnections: () => true,
+                    closeMsgerDropdownMenus: sinon.spy(),
+                    closeAllMsgerParticipantDropdownMenus: sinon.spy(),
+                    msgerSidebarDropDownMenuBtn: hidden,
+                    msgerCPDropDownMenuBtn: button,
+                    emitPeerAction: sinon.spy(),
+                    emitPeersAction: sinon.spy(),
+                    userLog: sinon.spy(),
+                });
+                load('disablePeer');
+                load('disableAllPeers');
+                await context.disablePeer('peer-1', 'audio', button);
+                await context.disableAllPeers('video');
+                assert.deepEqual(context.emitPeerAction.args, confirmed ? [['peer-1', 'muteAudio']] : []);
+                assert.deepEqual(context.emitPeersAction.args, confirmed ? [['hideVideo']] : []);
+                assert.deepEqual(
+                    context.ConfirmPopover.ask.args.map(([anchor]) => anchor),
+                    [button, button]
+                );
+            });
+        }
+    });
 
     for (const view of ['landing', 'newcall', 'login']) {
         it(`loads the shared renderer before utility alerts on ${view}`, () => {
