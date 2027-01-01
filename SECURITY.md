@@ -21,6 +21,7 @@ We would like to extend our gratitude to the following individuals for their res
 
 ### 2026
 
+- [Khan khanwhlee](https://github.com/khanwhlee)
 - [orshih6](https://github.com/orshih6)
 - [Liam-G](https://github.com/Liam-G)
 - [waterhunter2000-svg](https://github.com/waterhunter2000-svg)
