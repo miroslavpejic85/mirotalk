@@ -3529,6 +3529,12 @@
                             <span>Redo</span>
                         </button>
                     </div>
+                    <button
+                        id="whiteboard__pin"
+                        class="fas fa-map-pin whiteboard-pin-button"
+                        aria-label="Toggle pin"
+                        aria-pressed="false"
+                    ></button>
                     <div class="whiteboard-dropdown">
                         <button
                             class="whiteboard-dropdown-toggle"
@@ -3621,12 +3627,6 @@
                             </button>
                         </div>
                     </div>
-                    <button
-                        id="whiteboard__pin"
-                        class="fas fa-map-pin whiteboard-pin-button"
-                        aria-label="Toggle pin"
-                        aria-pressed="false"
-                    ></button>
                     <button
                         id="whiteboardCloseBtn"
                         class="fas fa-times whiteboard-close-button panel-close-button"
@@ -3728,6 +3728,8 @@
                 <div class="editor-header-title">
                     <span class="editor-title-mark" aria-hidden="true"><i class="fas fa-file-pen"></i></span>
                     <span class="editor-title-text">Editor</span>
+                    <button id="editorLockBtn" class="fas fa-lock-open" aria-label="Lock the editor"></button>
+                    <button id="editorUnlockBtn" class="fas fa-lock" aria-label="Unlock the editor"></button>
                     <span id="editorLockStatus" class="editor-lock-status" aria-label="Read only">
                         <i class="fas fa-lock"></i>
                     </span>
@@ -3738,8 +3740,6 @@
                         class="fas fa-share-from-square"
                         aria-label="Open the editor for everyone"
                     ></button>
-                    <button id="editorLockBtn" class="fas fa-lock-open" aria-label="Lock the editor"></button>
-                    <button id="editorUnlockBtn" class="fas fa-lock" aria-label="Unlock the editor"></button>
                     <button id="editorCopyBtn" class="fas fa-copy" aria-label="Copy text"></button>
                     <button id="editorSaveBtn" class="fas fa-file-arrow-down" aria-label="Save as HTML"></button>
                     <button id="editorClearBtn" class="fas fa-trash" aria-label="Clear the editor"></button>

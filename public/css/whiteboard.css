@@ -708,12 +708,12 @@
         order: 3;
     }
 
+    .whiteboard-pin-button,
     .whiteboard-dropdown {
         order: 4;
     }
 
-    .whiteboard-close-button,
-    .whiteboard-pin-button {
+    .whiteboard-close-button {
         order: 5;
     }
 
