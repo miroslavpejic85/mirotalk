@@ -15,7 +15,7 @@ http://patorjk.com/software/taag/#p=display&f=ANSI%20Regular&t=Client
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.7.31
+ * @version 2.7.32
  *
  */
 
@@ -27716,10 +27716,12 @@ function attachLocalFileShareControls(tile) {
     seek.setAttribute('aria-label', 'Seek');
     const time = document.createElement('span');
     time.className = 'fileShareTime notranslate';
+    const loop = document.createElement('button');
+    loop.className = 'fas fa-repeat';
     const mute = document.createElement('button');
     const stop = document.createElement('button');
     stop.className = 'fas fa-stop';
-    bar.append(play, seek, time, mute, stop);
+    bar.append(play, seek, time, loop, mute, stop);
 
     const { source } = share;
     play.addEventListener('click', () => {
@@ -27734,6 +27736,10 @@ function attachLocalFileShareControls(tile) {
         source.currentTime = Number(seek.value);
     });
     seek.addEventListener('change', () => (share.seeking = false));
+    loop.addEventListener('click', () => {
+        source.loop = !source.loop;
+        updateLocalFileShareControls();
+    });
     mute.addEventListener('click', () => (source.muted = !source.muted));
     stop.addEventListener('click', () => stopLocalFileShare());
     // Keep tile gestures (zoom, pin, menus) away from the player controls
@@ -27742,10 +27748,11 @@ function attachLocalFileShareControls(tile) {
     );
 
     tile.appendChild(bar);
-    share.ui = { bar, play, seek, time, mute };
+    share.ui = { bar, play, seek, time, loop, mute };
     updateLocalFileShareControls();
 
     setTippy(play, 'Play / Pause', 'top');
+    setTippy(loop, 'Loop', 'top');
     setTippy(mute, 'Mute local playback (viewers still hear it)', 'top');
     setTippy(stop, 'Stop sharing file', 'top');
 }
@@ -27771,6 +27778,7 @@ function updateLocalFileShareControls() {
     const { source } = share;
     const playing = !source.paused && !source.ended;
     ui.play.className = playing ? 'fas fa-pause' : 'fas fa-play';
+    ui.loop.setAttribute('aria-pressed', String(source.loop));
     ui.mute.className = source.muted ? 'fas fa-volume-xmark' : 'fas fa-volume-high';
     const duration = Number.isFinite(source.duration) ? source.duration : 0;
     ui.seek.max = duration;

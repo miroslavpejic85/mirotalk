@@ -47,13 +47,21 @@ describe('share a video/audio file from the device', () => {
             URL: { revokeObjectURL: sinon.spy() },
             clearInterval,
             handleRtcOffer: sinon.spy(),
+            setTippy: () => {},
             console: { warn() {} },
             localFileShare: null,
             localScreenMediaStream: null,
             peerConnections: {},
         });
         vm.runInContext(
-            ['replaceLocalFileShareTrack', 'removeLocalFileShareControls', 'cleanupLocalFileShare']
+            [
+                'replaceLocalFileShareTrack',
+                'attachLocalFileShareControls',
+                'removeLocalFileShareControls',
+                'updateLocalFileShareControls',
+                'formatMediaTime',
+                'cleanupLocalFileShare',
+            ]
                 .map(extractFunction)
                 .join('\n'),
             context
@@ -112,6 +120,22 @@ describe('share a video/audio file from the device', () => {
         assert.deepEqual(pc.addTrack.firstCall.args, [audio, screenStream]);
         assert.ok(pc._screenAudioSender);
         assert.ok(context.handleRtcOffer.calledWith('bob'));
+    });
+
+    it('toggles looping from the player controls', () => {
+        const source = { paused: false, ended: false, muted: false, loop: false, currentTime: 0, duration: 10 };
+        context.localFileShare = { source, ui: null };
+        const tile = dom.window.document.createElement('div');
+        context.attachLocalFileShareControls(tile);
+        const loop = tile.querySelector('.fa-repeat');
+
+        assert.equal(loop.getAttribute('aria-pressed'), 'false');
+        loop.click();
+        assert.equal(source.loop, true);
+        assert.equal(loop.getAttribute('aria-pressed'), 'true');
+        loop.click();
+        assert.equal(source.loop, false);
+        assert.equal(loop.getAttribute('aria-pressed'), 'false');
     });
 
     it('releases the file: playback, tracks, object URL and the controls tooltips', () => {

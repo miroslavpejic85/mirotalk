@@ -1800,8 +1800,13 @@ video[id$='___screen']::-webkit-media-controls-volume-control-container {
     cursor: pointer;
 }
 
-.fileShareControls button:hover {
+.fileShareControls button:hover,
+.fileShareControls button[aria-pressed='true'] {
     background: rgba(255, 255, 255, 0.12);
+}
+
+.fileShareControls button[aria-pressed='false'] {
+    opacity: 0.5;
 }
 
 .fileShareControls input[type='range'] {
