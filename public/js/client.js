@@ -2401,9 +2401,10 @@ function handleServerInfo(config) {
 }
 
 /**
- * HOST_USER_AUTH enabled and peer not match valid username and password
+ * HOST_USER_AUTH enabled and peer not match valid username and password, or OIDC login required and session expired
+ * @param {object} [data] { oidc: true } when the OIDC login is missing
  */
-function handleUnauthorized() {
+function handleUnauthorized(data) {
     // e.g. the server restarted and the host didn't open the protected room again yet
     if (retryRejoin()) return;
     playSound('alert');
@@ -2418,8 +2419,8 @@ function handleUnauthorized() {
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then(() => {
-        // Login required to join room
-        openURL(`/login/?room=${encodeURIComponent(roomId)}`);
+        // Login required to join room. With OIDC, opening this page again goes through the login and comes back here
+        openURL(data?.oidc ? window.location.href : `/login/?room=${encodeURIComponent(roomId)}`);
     });
 }
 
@@ -3137,12 +3138,15 @@ async function refreshLsDevices() {
  * @returns boolean
  */
 async function checkUserName(peer_name = null) {
+    // Proof of the OIDC login, asked by the server when every route requires it
+    const { userToken } = await getOidcTokens(roomId);
     return signalingSocket
         .request('data', {
             room_id: roomId,
             peer_id: myPeerId,
             peer_name: peer_name ? peer_name : myPeerName,
             method: 'checkPeerName',
+            oidc_user_token: userToken || null,
             params: {},
         })
         .then((response) => response);

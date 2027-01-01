@@ -344,6 +344,12 @@ function getOidcTokenUser(token, roomId) {
     }
 }
 
+// True when every route requires an OIDC login. The OIDC middleware covers only Express, so the Socket.IO events
+// available before the join must ask for the user token. Like express-openid-connect, authRequired defaults to true.
+function isOidcLoginRequired() {
+    return Boolean(OIDC.enabled) && String(OIDC.config?.authRequired).toLowerCase() !== 'false';
+}
+
 // Breakout rooms (disabled by default): when disabled every breakout request is ignored.
 // Config files created before this option fall back to the env variable.
 const breakoutRoomsEnabled = (config.breakoutRooms?.enabled ?? process.env.BREAKOUT_ROOMS_ENABLED === 'true') === true;
@@ -1964,6 +1970,14 @@ io.sockets.on('connect', async (socket) => {
         switch (method) {
             case 'checkPeerName':
                 log.debug('Check if peer name exists', { peer_name: peer_name, room_id: room_id });
+                // Security: same login as the join, otherwise the names in use are not revealed
+                if (
+                    isOidcLoginRequired() &&
+                    !isPeerInRoom(room_id, socket.id) &&
+                    !getOidcTokenUser(data.oidc_user_token, room_id)
+                ) {
+                    break;
+                }
                 for (let id in peers[room_id]) {
                     if (peer_id != id && peers[room_id][id]['peer_name'] == peer_name) {
                         log.debug('Peer name found', { peer_name: peer_name, room_id: room_id });
@@ -2124,6 +2138,22 @@ io.sockets.on('connect', async (socket) => {
 
         // Breakout rooms: proof that the server moved this peer to this room
         const breakoutTicket = getBreakoutTicket(breakout_token, channel, peer_uuid);
+        // Already in the room before losing the connection: the room access is not checked again
+        const isReturning = PeerSession.isReturningMember(channel, socket.id);
+
+        // Security: a peer_token does not replace the OIDC login, same as the HTTP routes. Already verified for
+        // the guests admitted from the lobby, the peers moved by a ticket and the members coming back.
+        if (
+            isOidcLoginRequired() &&
+            !lobbyAdmitted &&
+            !breakoutTicket &&
+            !isReturning &&
+            !getOidcTokenUser(oidc_user_token, channel)
+        ) {
+            log.warn('[' + socket.id + '] OIDC login required', { ip: peer_ip, channel });
+            return socket.emit('unauthorized', { oidc: true });
+        }
+
         // In the rooms of an open breakout session, and for peers moved by a ticket, the presenter role
         // is never granted to the first peer joining (rooms are briefly empty while peers move),
         // only by the ticket or the config.
@@ -2270,9 +2300,6 @@ io.sockets.on('connect', async (socket) => {
         // Logged-in OIDC user, bound to this room. A guest admitted from the lobby may have waited longer than its token lasts
         const lobbyOidcUser = lobbyAdmitted && socket.lobbyOidcUser?.channel === channel && socket.lobbyOidcUser.user;
         const oidcUser = getOidcTokenUser(oidc_user_token, channel) || lobbyOidcUser || null;
-
-        // Already in the room before losing the connection: the room access is not checked again
-        const isReturning = PeerSession.isReturningMember(channel, socket.id);
 
         // room locked by the participants can't join (peers moved by a breakout ticket were already in)
         if (peers[channel]['lock'] === true && !breakoutTicket && !isReturning) {
