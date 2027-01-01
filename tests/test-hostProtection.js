@@ -41,9 +41,14 @@ async function waitForServer(timeoutMs) {
     throw new Error('Server did not become ready in time');
 }
 
-function connectSocket() {
+function connectSocket(cookie) {
     return new Promise((resolve, reject) => {
-        const socket = io(BASE, { transports: ['websocket'], reconnection: false, forceNew: true });
+        const socket = io(BASE, {
+            transports: ['websocket'],
+            reconnection: false,
+            forceNew: true,
+            extraHeaders: cookie ? { cookie } : {},
+        });
         const timer = setTimeout(() => reject(new Error('socket connect timeout')), 8000);
         socket.on('connect', () => {
             clearTimeout(timer);
@@ -98,7 +103,7 @@ async function login(username, password) {
         body: JSON.stringify({ username, password }),
     });
     const data = await res.json().catch(() => ({}));
-    return { status: res.status, token: data.message };
+    return { status: res.status, token: data.message, cookie: (res.headers.get('set-cookie') || '').split(';')[0] };
 }
 
 describe('test-hostProtection (GHSA-8cwh-jg4g-8jg6)', function () {
@@ -200,5 +205,35 @@ describe('test-hostProtection (GHSA-8cwh-jg4g-8jg6)', function () {
         } finally {
             host.close();
         }
+    });
+
+    it('ties the login to the browser, not to the IP address', async () => {
+        const isLogged = async (cookie) => {
+            const res = await fetch(`${BASE}/logged`, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+            return res.headers.get('location') === '/';
+        };
+        const { cookie } = await login(HOST_USER, HOST_PASS);
+
+        (await isLogged(cookie)).should.be.true();
+        (await isLogged()).should.be.false();
+
+        // A guest with the same IP leaving doesn't log out the host
+        const guest = await connectSocket();
+        guest.close();
+        await sleep(300);
+        (await isLogged(cookie)).should.be.true();
+
+        // The host leaving does
+        const host = await connectSocket(cookie);
+        host.close();
+        await sleep(300);
+        (await isLogged(cookie)).should.be.false();
+    });
+
+    it('ends the login on logout', async () => {
+        const { cookie } = await login(HOST_USER, HOST_PASS);
+        await fetch(`${BASE}/logout`, { redirect: 'manual', headers: { cookie } });
+        const res = await fetch(`${BASE}/logged`, { redirect: 'manual', headers: { cookie } });
+        res.headers.get('location').should.equal('/login');
     });
 });
