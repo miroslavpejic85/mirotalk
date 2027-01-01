@@ -40,7 +40,7 @@ dependencies: {
  * @link    Official Live demo: https://p2p.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/p2p/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.7.35
+ * @version 2.7.36
  *
  */
 
@@ -73,6 +73,7 @@ const Validate = require('./validate');
 const PeerSession = require('./peerSession');
 const { PeerRelay, getClientConfig } = require('./peerRelay');
 const RoomPassword = require('./roomPassword');
+const { safeCompareSecret } = require('./safeCompare');
 const RoomTimeLimit = require('./roomTimeLimit');
 const RoomPolls = require('./roomPolls');
 const RoomQuizzes = require('./roomQuizzes');
@@ -487,13 +488,6 @@ const sentryTracesSampleRate = config.sentry.tracesSampleRate;
 const nodeCrypto = require('crypto');
 const slackEnabled = config.slack.enabled;
 const slackSigningSecret = config.slack.signingSecret;
-
-function safeCompareSecret(provided, expected) {
-    const a = Buffer.from(String(provided));
-    const b = Buffer.from(String(expected));
-    if (a.length !== b.length) return false;
-    return nodeCrypto.timingSafeEqual(a, b);
-}
 
 // Setup sentry client
 if (sentryEnabled && typeof sentryDSN === 'string' && sentryDSN.trim()) {
@@ -5669,7 +5663,11 @@ function isAuthPeer(username, password) {
  */
 function getAuthPeer(username, password) {
     if (!Array.isArray(hostCfg.users)) return null;
-    return hostCfg.users.find((user) => user && user.username === username && user.password === password) || null;
+    return (
+        hostCfg.users.find(
+            (user) => user && user.username === username && safeCompareSecret(password, user.password)
+        ) || null
+    );
 }
 
 /**

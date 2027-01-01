@@ -3,6 +3,7 @@
 const { Client4 } = require('@mattermost/client');
 const { v4: uuidV4 } = require('uuid');
 const TokenManager = require('./tokenManager');
+const { safeCompareSecret } = require('./safeCompare');
 const Logger = require('./logs');
 const log = new Logger('Mattermost');
 
@@ -140,8 +141,8 @@ class MattermostController {
             }
 
             const { token, text, command, channel_id, user_id } = req.body;
-            if (token !== this.token) {
-                log.error('Invalid token attempt', { token });
+            if (!safeCompareSecret(token, this.token)) {
+                log.error('Invalid token attempt');
                 return res.status(403).send('Invalid token');
             }
 

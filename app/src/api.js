@@ -8,6 +8,7 @@ const { v4: uuidV4 } = require('uuid');
 const config = require('./config');
 const { getJwtKeys } = require('./jwtSecret');
 const RoomBreakouts = require('./roomBreakouts');
+const { safeCompareSecret } = require('./safeCompare');
 const JWT_EXP = config.jwt.exp;
 // Published in the templates over time, never accepted
 const DEFAULT_API_KEY_SECRETS = ['mirotalkp2p_default_secret', 'mirotalk_default_secret'];
@@ -44,9 +45,7 @@ module.exports = class ServerApi {
 
     isAuthorized() {
         if (!ServerApi.isOwnSecret(this._api_key_secret)) return false;
-        if (!this._authorization || typeof this._authorization !== 'string') return false;
-        if (this._authorization !== this._api_key_secret) return false;
-        return true;
+        return safeCompareSecret(this._authorization, this._api_key_secret);
     }
 
     getUnauthorizedError() {
