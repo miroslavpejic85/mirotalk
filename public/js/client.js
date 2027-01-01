@@ -26677,7 +26677,6 @@ function updateWhiteboardLockUI() {
     elemDisplay(whiteboardBtn, canEdit && buttons.main.showWhiteboardBtn);
     elemDisplay(whiteboardLockBtn, canLock && !wbIsLock, 'flex');
     elemDisplay(whiteboardUnlockBtn, canLock && wbIsLock, 'flex');
-    setColor(whiteboardUnlockBtn, wbIsLock ? 'red' : 'var(--ink)');
 }
 
 /**

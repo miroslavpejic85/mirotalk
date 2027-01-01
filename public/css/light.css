@@ -252,6 +252,7 @@ html[data-scheme='light'] body .flatpickr-calendar {
         .network-quality--poor,
         .editor-lock-status,
         #editorUnlockBtn,
+        #whiteboardUnlockBtn,
         .poll-btn-danger:hover,
         .poll-form-option-remove:hover:not(:disabled),
         .poll-badge-closed,

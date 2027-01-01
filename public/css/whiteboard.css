@@ -235,6 +235,10 @@
     margin-right: 3px;
 }
 
+#whiteboardUnlockBtn {
+    color: #ff8a8a;
+}
+
 .whiteboard-header-title button,
 .whiteboard-header-options button {
     display: inline-flex;
