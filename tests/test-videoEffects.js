@@ -301,6 +301,28 @@ describe('visual effects panel', () => {
         panel.destroy();
     });
 
+    it('shows a tooltip on the tabs whose label is hidden', () => {
+        const style = window.document.createElement('style');
+        style.textContent = read('public/css/videoEffects.css');
+        window.document.head.appendChild(style);
+        window.tippy = (button, options) => (button.tooltip = options);
+        const panel = new window.VideoEffectsPanel(new window.MiroTalkVideoEffects());
+        const drawer = window.document.getElementById('drawer');
+        const hover = (tab) => {
+            const { content, onShow } = drawer.querySelector(`.vfx-tab[data-tab="${tab}"]`).tooltip;
+            return onShow() === false ? null : content;
+        };
+        panel.mount(drawer);
+        assert.equal(hover('avatar'), null);
+        panel.mount(drawer, { compact: true });
+        assert.equal(hover('face'), null);
+        assert.equal(hover('avatar'), 'Avatars');
+        drawer.querySelector('.vfx-tab[data-tab="avatar"]').click();
+        assert.equal(hover('avatar'), null);
+        assert.equal(hover('face'), 'Effects');
+        panel.destroy();
+    });
+
     it('hides the pre-join chips while the camera is off, and keeps the effect', async () => {
         const camera = { isOn: () => true };
         const panel = new window.VideoEffectsPanel(new window.MiroTalkVideoEffects(), { camera });

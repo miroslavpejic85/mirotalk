@@ -1037,6 +1037,16 @@ class VideoEffectsPanel {
             label.textContent = VideoEffectsPanel.tabLabel(tab);
             button.append(VideoEffectsPanel.icon(VideoEffectsPanel.tabIcon(tab)), label, dot);
             button.addEventListener('click', () => this.openTab(tab));
+            // Tooltip only while the label is hidden (compact panel, narrow screens)
+            if (typeof tippy === 'function') {
+                tippy(button, {
+                    content: VideoEffectsPanel.tabLabel(tab),
+                    placement: 'top',
+                    touch: false,
+                    aria: { content: null },
+                    onShow: () => (getComputedStyle(label).display === 'none' ? undefined : false),
+                });
+            }
             list.appendChild(button);
             view.tabs.set(tab, button);
         });
